@@ -1,0 +1,16 @@
+# Roadmap
+
+Um plano por versão, com o escopo, as issues e a ordem de execução. As mudanças acumulam na `main` e saem juntas na release da versão (tag `v*` com SemVer). O plano pode mudar até a implementação começar.
+
+As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos os itens de cada versão. A origem do projeto e as decisões iniciais estão em [../ideia.md](../ideia.md).
+
+## Fluxo (combinado em 2026-11-28)
+- **Aprovação antes de implementar.** Issues com tela ganham um **mock**; issues sem tela (infraestrutura, dados) ganham um **roteiro**, comentado na própria issue. A implementação só começa depois da aprovação do usuário, no chat ou nos comentários do canvas.
+- **Mocks:** um canvas por versão, com uma página de índice (o status de cada item) e uma página por issue. O plano da versão e cada issue apontam para ele.
+- **Execução:** issue → branch `<n>-<resumo>` → PR com `Closes #n` e título `tipo: descrição` → CI verde → **o Claude faz o squash merge** (autorizado pelo usuário) e segue para a próxima. Se a implementação precisar fugir do que foi aprovado, para e pergunta antes.
+- **Ritmo:** enquanto um PR roda na CI, o Claude já prepara o roteiro ou o mock da próxima issue; implementar continua dependendo da aprovação.
+- **Só o usuário:** aprovar a criação do ambiente de nuvem e cadastrar o secret `RELEASE_TOKEN` usado pelo workflow Release.
+
+| Versão | Status | Plano |
+| --- | --- | --- |
+| v0.1.0 | planejada (espresso: grãos, diário de extrações e receita de referência) | [v0.1.0.md](v0.1.0.md) |
