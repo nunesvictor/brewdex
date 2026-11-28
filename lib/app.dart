@@ -1,6 +1,7 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_theme.dart';
+import 'package:brewdex/core/theme/app_theme_mode.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,8 @@ class BrewDexApp extends ConsumerWidget {
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
     darkTheme: AppTheme.dark(),
+    // Claro, escuro ou o do aparelho, de Ajustes.
+    themeMode: ref.watch(appThemeModeProvider),
     // O idioma do aparelho: português vira pt-BR, o resto inglês.
     supportedLocales: supportedLocales,
     localeListResolutionCallback: (device, _) => resolveLocale(device),

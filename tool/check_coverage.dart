@@ -73,13 +73,23 @@ void main(List<String> args) {
   }
 }
 
-/// Interfaces (`abstract interface class`) e uniões do freezed só com
-/// `const factory` não têm linhas executáveis.
+/// Arquivos sem linhas executáveis: interfaces (`abstract interface
+/// class`), uniões do freezed só com `const factory` e arquivos só com
+/// constantes (`app_version.dart`). O lcov não lista nenhum deles.
 ///
 /// Um corpo de método aparece como `) {` ou `) async {`. Parâmetros nomeados
 /// (`metodo({`) não contam: vêm depois de `(`, não de `)`.
 bool _isInterfaceOnly(String source) =>
     (source.contains('abstract interface class') ||
-        source.contains('@freezed')) &&
+        source.contains('@freezed') ||
+        _onlyConstants(source)) &&
     !source.contains('=>') &&
     !RegExp(r'\)\s*(async\s*)?\{').hasMatch(source);
+
+/// Só declarações `const` no nível de cima (fora comentários e imports).
+bool _onlyConstants(String source) => source
+    .split('\n')
+    .map((line) => line.trim())
+    .where((line) => line.isNotEmpty && !line.startsWith('//'))
+    .where((line) => !line.startsWith('import ') && !line.startsWith('export '))
+    .every((line) => line.startsWith('const ') || !line.contains('='));
