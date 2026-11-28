@@ -26,13 +26,26 @@ dependencies:
   intl: ^0.20.3
   # Material fora do SDK desde o Flutter 3.50 (como no iShinyDex).
   material_ui: ^1.5.0
+  # Modelos imutáveis com ==, copyWith e JSON gerados (#5).
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
+  # Onde o documento fica salvo: no navegador, o localStorage (#5).
+  shared_preferences: ^2.5.6
+  # IDs que não colidem entre aparelhos (#5).
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
+  # Geradores dos modelos: `dart run build_runner build -d` (#5).
+  build_runner: ^2.17.1
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
   mocktail: ^1.0.5
   very_good_analysis: ^11.0.0
+  # Para simular, nos testes, o navegador recusando gravar.
+  shared_preferences_platform_interface: ^2.4.2
 
 flutter:
   uses-material-design: true

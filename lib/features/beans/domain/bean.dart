@@ -1,0 +1,34 @@
+import 'package:brewdex/core/json/date_only.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'bean.freezed.dart';
+part 'bean.g.dart';
+
+/// O processo do café depois da colheita. Os nomes ficam nos `.arb` (ver
+/// `CoffeeProcessLabel`); no JSON vai o nome do valor (`natural`).
+enum CoffeeProcess { natural, washed, honey, anaerobic, other }
+
+/// Um grão (um pacote de café).
+@freezed
+abstract class Bean with _$Bean {
+  const factory Bean({
+    required String id,
+    required String roaster,
+    required String name,
+    required DateTime createdAt,
+    String? origin,
+    // Um processo que este app não conhece (de um arquivo de uma versão
+    // mais nova) vira `other` em vez de quebrar a leitura.
+    @JsonKey(unknownEnumValue: CoffeeProcess.other) CoffeeProcess? process,
+    String? variety,
+    @DateOnlyConverter() DateTime? roastDate,
+    // A extração de referência mora no grão, e não como um `isReference` em
+    // cada extração: assim o próprio formato garante no máximo uma.
+    String? referenceShotId,
+    // Pacote acabou: sai da lista, mas as extrações continuam guardadas.
+    @Default(false) bool archived,
+    String? notes,
+  }) = _Bean;
+
+  factory Bean.fromJson(Map<String, dynamic> json) => _$BeanFromJson(json);
+}

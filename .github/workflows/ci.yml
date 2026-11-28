@@ -23,6 +23,8 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      # Gera o código dos modelos (freezed/json_serializable), fora do git.
+      - run: dart run build_runner build -d
       - run: dart format --set-exit-if-changed lib test tool
       - run: flutter analyze
       - run: flutter test --coverage

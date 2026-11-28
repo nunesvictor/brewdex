@@ -6,6 +6,7 @@ O usuário está aprendendo Flutter: explique as decisões e mantenha `docs/` at
 
 ## Comandos
 - `flutter pub get` gera também as traduções (`lib/l10n/app_localizations*.dart`, fora do git).
+- `dart run build_runner build -d`: obrigatório depois de mudar um modelo freezed (os `*.freezed.dart`/`*.g.dart` ficam fora do git).
 - `dart format lib test tool` e `flutter analyze`: o CI confere os dois.
 - `flutter test --coverage && dart run tool/check_coverage.dart`: gate de 100% de linhas (exclui os arquivos gerados e o `main.dart`).
 - `flutter run -d chrome`: roda o app.
