@@ -12,6 +12,10 @@ O usuário está aprendendo Flutter: explique as decisões e mantenha `docs/` at
 - `tool/build_pages.sh <versão> <base-href> <saída>`: o build do Pages (o CI roda o mesmo).
 - A versão do Flutter fica só no `pubspec.yaml` (`environment.flutter`); CI, Pages e ambiente de nuvem leem dali.
 
+## Na nuvem (claude.ai/code)
+- Ambiente pessoal **`brewdex`** (rede limitada: registros de pacotes + `storage.googleapis.com`). O setup script roda `bash brewdex/tool/cloud_setup.sh`, que instala o Flutter do `pubspec.yaml` em `/opt/flutter` e faz o `pub get`. Faltou algo? Rode o script de novo: é idempotente.
+- GitHub (issues, PRs, merge, `workflow_dispatch`) pelo GitHub MCP; push de branch funciona com a credencial da sessão.
+
 ## Convenções
 - Feature-first: `lib/features/<feature>/{domain,data,presentation}` + `<feature>_providers.dart`; o que é de todas as features fica em `lib/core/` (tema, router, responsive, l10n, widgets).
 - Riverpod 3 com providers escritos à mão (sem `riverpod_generator`); `ProviderScope(retry: noRetry)`.
