@@ -1,8 +1,18 @@
+import 'dart:convert';
+
 import 'package:brewdex/app.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/theme/app_theme_mode.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:brewdex/features/local/local_providers.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:brewdex/core/l10n/l10n.dart' show english, portuguese;
@@ -29,6 +39,22 @@ ProviderContainer createContainer({List<Override> overrides = const []}) {
   return container;
 }
 
+/// Um armazenamento em memória já com [data] salvo.
+MemoryLocalStore storeWith(BrewData data) =>
+    MemoryLocalStore(jsonEncode(encodeBrewData(data)));
+
+/// Um armazenamento que recusa gravar (a gravação falha).
+class FailingLocalStore extends MemoryLocalStore {
+  FailingLocalStore([super.raw]);
+
+  @override
+  Future<void> write(String raw) => Future.error(StateError('disco cheio'));
+}
+
+/// O documento como está gravado em [store].
+BrewData savedData(MemoryLocalStore store) =>
+    decodeBrewData(jsonDecode(store.raw!));
+
 /// Monta um widget isolado com tema, tradução (pt-BR por padrão; `locale:
 /// english` para os testes em inglês) e Riverpod.
 Future<void> pumpWidgetApp(
@@ -37,12 +63,16 @@ Future<void> pumpWidgetApp(
   List<Override> overrides = const [],
   Size size = compactSize,
   Locale locale = portuguese,
+  LocalStore? store,
 }) async {
   await setScreenSize(tester, size);
   await tester.pumpWidget(
     ProviderScope(
       retry: noRetry,
-      overrides: overrides,
+      overrides: [
+        localStoreProvider.overrideWithValue(store ?? MemoryLocalStore()),
+        ...overrides,
+      ],
       child: MaterialApp(
         locale: locale,
         supportedLocales: supportedLocales,
@@ -53,12 +83,18 @@ Future<void> pumpWidgetApp(
   );
 }
 
-/// Monta o app completo (rotas, tema e tradução). O idioma vem do
-/// "aparelho" do teste: [locales], em ordem de preferência.
+/// Monta o app completo (rotas, tema e tradução), sobre um armazenamento em
+/// memória ([store]; vazio por padrão). O idioma vem do "aparelho" do
+/// teste: [locales], em ordem de preferência. Com [location], já abre
+/// nessa rota.
 Future<void> pumpFullApp(
   WidgetTester tester, {
   Size size = compactSize,
   List<Locale> locales = const [portuguese],
+  LocalStore? store,
+  ThemeModeStorage? themeStorage,
+  ThemeMode initialTheme = ThemeMode.system,
+  String? location,
   List<Override> overrides = const [],
 }) async {
   await setScreenSize(tester, size);
@@ -67,9 +103,22 @@ Future<void> pumpFullApp(
   await tester.pumpWidget(
     ProviderScope(
       retry: noRetry,
-      overrides: overrides,
+      overrides: [
+        localStoreProvider.overrideWithValue(store ?? MemoryLocalStore()),
+        themeModeStorageProvider.overrideWithValue(
+          themeStorage ?? MemoryThemeModeStorage(),
+        ),
+        initialThemeModeProvider.overrideWithValue(initialTheme),
+        ...overrides,
+      ],
       child: const BrewDexApp(),
     ),
   );
+  if (location != null) appRouter(tester).go(location);
   await tester.pumpAndSettle();
 }
+
+/// O router do app montado por [pumpFullApp].
+GoRouter appRouter(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(BrewDexApp)))
+        .read(routerProvider);

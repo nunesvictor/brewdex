@@ -36,7 +36,8 @@ dart run build_runner build -d
 # --no-web-resources-cdn: o motor vai junto no site em vez de vir do
 # www.gstatic.com, como no iShinyDex.
 flutter build web --release --wasm --no-web-resources-cdn \
-  --base-href "$base_href" "${names[@]}"
+  --base-href "$base_href" "${names[@]}" \
+  --dart-define=APP_VERSION="$version"
 
 rm -rf "$out"
 mkdir -p "$out"

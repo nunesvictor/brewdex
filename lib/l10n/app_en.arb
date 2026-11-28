@@ -27,5 +27,180 @@
   "processOther": "Other",
   "@processOther": {
     "description": "Coffee processing method (bean form and details)."
+  },
+  "navBeans": "Beans",
+  "@navBeans": {
+    "description": "Settings and grinders (#6)."
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "Settings and grinders (#6)."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Settings and grinders (#6)."
+  },
+  "settingsEquipment": "Equipment",
+  "@settingsEquipment": {
+    "description": "Settings and grinders (#6)."
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grindersTitle": "Grinders",
+  "@grindersTitle": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grinderCount": "{count, plural, =0{No grinders} =1{1 grinder} other{{count} grinders}}",
+  "@grinderCount": {
+    "description": "Settings and grinders (#6).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "themeLabel": "Theme",
+  "@themeLabel": {
+    "description": "Settings and grinders (#6)."
+  },
+  "themeSystem": "Automatic",
+  "@themeSystem": {
+    "description": "Settings and grinders (#6)."
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Settings and grinders (#6)."
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "Settings and grinders (#6)."
+  },
+  "themeSystemHint": "Automatic follows your device's theme.",
+  "@themeSystemHint": {
+    "description": "Settings and grinders (#6)."
+  },
+  "appVersion": "BrewDex {version}",
+  "@appVersion": {
+    "description": "Settings and grinders (#6).",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "grindersEmptyTitle": "No grinders yet",
+  "@grindersEmptyTitle": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grindersEmptyBody": "Add your grinder to keep the grind setting of each shot.",
+  "@grindersEmptyBody": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grinderNew": "New grinder",
+  "@grinderNew": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grinderRenameTitle": "Rename grinder",
+  "@grinderRenameTitle": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grinderNameLabel": "Name",
+  "@grinderNameLabel": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grinderNameEmpty": "Enter a name",
+  "@grinderNameEmpty": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grinderNameDuplicate": "A grinder with this name already exists",
+  "@grinderNameDuplicate": {
+    "description": "Settings and grinders (#6)."
+  },
+  "grinderShotCount": "{count, plural, =0{No shots} =1{1 shot} other{{count} shots}}",
+  "@grinderShotCount": {
+    "description": "Settings and grinders (#6).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "grinderActions": "Actions for {name}",
+  "@grinderActions": {
+    "description": "Settings and grinders (#6).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "grinderDeleteTitle": "Delete {name}?",
+  "@grinderDeleteTitle": {
+    "description": "Settings and grinders (#6).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "grinderInUseTitle": "Can't delete {name}",
+  "@grinderInUseTitle": {
+    "description": "Settings and grinders (#6).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "grinderInUseBody": "{count, plural, =1{It appears in 1 shot. Deleting the grinder would leave that shot without knowing which grinder its setting was for.} other{It appears in {count} shots. Deleting the grinder would leave those shots without knowing which grinder their setting was for.}}",
+  "@grinderInUseBody": {
+    "description": "Settings and grinders (#6).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionCancel": "Cancel",
+  "@actionCancel": {
+    "description": "Settings and grinders (#6)."
+  },
+  "actionSave": "Save",
+  "@actionSave": {
+    "description": "Settings and grinders (#6)."
+  },
+  "actionRename": "Rename",
+  "@actionRename": {
+    "description": "Settings and grinders (#6)."
+  },
+  "actionDelete": "Delete",
+  "@actionDelete": {
+    "description": "Settings and grinders (#6)."
+  },
+  "actionOk": "Got it",
+  "@actionOk": {
+    "description": "Settings and grinders (#6)."
+  },
+  "saveError": "Couldn't save. Try again.",
+  "@saveError": {
+    "description": "Settings and grinders (#6)."
+  },
+  "dataLoadError": "Couldn't read your saved data",
+  "@dataLoadError": {
+    "description": "Settings and grinders (#6)."
+  },
+  "dataUnreadable": "The saved data are damaged. Nothing was erased.",
+  "@dataUnreadable": {
+    "description": "Settings and grinders (#6)."
+  },
+  "dataNewerVersion": "Your data come from a newer version of BrewDex. Update the app to open them. Nothing was erased.",
+  "@dataNewerVersion": {
+    "description": "Settings and grinders (#6)."
+  },
+  "dataUnknownError": "Something went wrong while reading. Nothing was erased.",
+  "@dataUnknownError": {
+    "description": "Settings and grinders (#6)."
   }
 }
