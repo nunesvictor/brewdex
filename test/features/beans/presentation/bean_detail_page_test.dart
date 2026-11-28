@@ -1,0 +1,124 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
+import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
+import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/fixtures.dart';
+import '../../../helpers/helpers.dart';
+
+Future<void> openBean(
+  WidgetTester tester,
+  String id, {
+  LocalStore? store,
+  Size size = compactSize,
+  List<Locale> locales = const [portuguese],
+}) => pumpFullApp(
+  tester,
+  store: store ?? storeWith(beansData()),
+  size: size,
+  locales: locales,
+  location: Routes.bean(id),
+  overrides: [clockProvider.overrideWithValue(() => today)],
+);
+
+Future<void> openMenu(WidgetTester tester, String name) async {
+  await tester.tap(find.byTooltip(ptText.beanActions(name)));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('mostra os dados do grão', (tester) async {
+    await openBean(tester, 'b1');
+
+    expect(find.text('Torrefação Exemplo'), findsOneWidget);
+    expect(find.text('Mantiqueira'), findsOneWidget);
+    expect(
+      find.text('Sul de Minas · Natural · Catuaí Amarelo'),
+      findsOneWidget,
+    );
+    expect(find.text('Torrado em 20/11/2026 · há 8 dias'), findsOneWidget);
+    expect(find.text('Doce, chocolate ao leite.'), findsOneWidget);
+    expect(find.text(ptText.beanShotCount(1)), findsOneWidget);
+  });
+
+  testWidgets('sem os opcionais, só o que existe', (tester) async {
+    await openBean(tester, 'b3');
+
+    expect(find.text('Sítio Exemplo'), findsOneWidget);
+    expect(find.textContaining('Torrado em'), findsNothing);
+    expect(find.text(ptText.beanShotCount(0)), findsOneWidget);
+  });
+
+  testWidgets('Editar abre o formulário preenchido', (tester) async {
+    await openBean(tester, 'b1');
+    await openMenu(tester, 'Mantiqueira');
+    await tester.tap(find.text(ptText.actionEdit));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BeanFormPage), findsOneWidget);
+    expect(find.text(ptText.beanEditTitle), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Mantiqueira'), findsOneWidget);
+  });
+
+  testWidgets('Arquivar volta à lista e oferece Desfazer', (tester) async {
+    final store = storeWith(beansData());
+    await openBean(tester, 'b1', store: store);
+    await openMenu(tester, 'Mantiqueira');
+    await tester.tap(find.text(ptText.actionArchive));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BeansPage), findsOneWidget);
+    expect(find.text('Mantiqueira'), findsNothing);
+    expect(find.text(ptText.beanArchived('Mantiqueira')), findsOneWidget);
+    expect(
+      savedData(store).beans.firstWhere((b) => b.id == 'b1').archived,
+      isTrue,
+    );
+
+    await tester.tap(find.text(ptText.actionUndo));
+    await tester.pumpAndSettle();
+    expect(find.text('Mantiqueira'), findsOneWidget);
+    expect(
+      savedData(store).beans.firstWhere((b) => b.id == 'b1').archived,
+      isFalse,
+    );
+  });
+
+  testWidgets('Arquivar que falha: avisa e fica no grão', (tester) async {
+    await openBean(
+      tester,
+      'b1',
+      store: FailingLocalStore(storeWith(beansData()).raw),
+    );
+    await openMenu(tester, 'Mantiqueira');
+    await tester.tap(find.text(ptText.actionArchive));
+    await tester.pumpAndSettle();
+
+    expect(find.text(ptText.saveError), findsOneWidget);
+    expect(find.byType(BeanDetailPane), findsOneWidget);
+  });
+
+  testWidgets('grão arquivado: sem menu', (tester) async {
+    await openBean(tester, 'b4');
+
+    expect(find.text('Bourbon Amarelo'), findsOneWidget);
+    expect(find.byTooltip(ptText.beanActions('Bourbon Amarelo')), findsNothing);
+  });
+
+  testWidgets('grão que não existe', (tester) async {
+    await openBean(tester, 'nada');
+
+    expect(find.text(ptText.beanNotFound), findsOneWidget);
+  });
+
+  testWidgets('em inglês', (tester) async {
+    await openBean(tester, 'b1', locales: const [english]);
+
+    expect(find.text('Roasted on 11/20/2026 · 8 days ago'), findsOneWidget);
+    expect(find.text(enText.shotsTitle), findsOneWidget);
+  });
+}

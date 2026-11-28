@@ -1,0 +1,162 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/responsive/breakpoints.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/widgets/save_action.dart';
+import 'package:brewdex/features/beans/beans_providers.dart';
+import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/presentation/bean_text.dart';
+import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/beans/presentation/process_label.dart';
+import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A rota de um grão: no celular, a tela do grão; em tela larga, a lista
+/// com o grão aberto ao lado.
+class BeanDetailPage extends StatelessWidget {
+  const BeanDetailPage({required this.beanId, super.key});
+
+  final String beanId;
+
+  @override
+  Widget build(BuildContext context) => WindowSize.of(context).isCompact
+      ? BeanDetailPane(beanId: beanId)
+      : BeansPage(selectedId: beanId);
+}
+
+enum _Action { edit, archive }
+
+/// Os dados de um grão. As extrações (#8) e a referência (#9) entram
+/// embaixo.
+class BeanDetailPane extends ConsumerWidget {
+  const BeanDetailPane({required this.beanId, this.showBack = true, super.key});
+
+  final String beanId;
+
+  /// No celular, a seta de voltar; em tela larga, a lista já está ao lado.
+  final bool showBack;
+
+  Future<void> _archive(BuildContext context, WidgetRef ref, Bean bean) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final actions = ref.read(beanActionsProvider);
+    final archived = await runSave(
+      context,
+      () => actions.setArchived(bean.id, archived: true),
+    );
+    if (!archived || !context.mounted) return;
+    context.go(Routes.home);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.beanArchived(bean.name)),
+        action: SnackBarAction(
+          label: l10n.actionUndo,
+          onPressed: () => actions.setArchived(bean.id, archived: false),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return BrewDataView(
+      builder: (context, data) {
+        final bean = beanById(data, beanId);
+        return Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: showBack,
+            actions: [
+              if (bean != null && !bean.archived)
+                PopupMenuButton<_Action>(
+                  tooltip: l10n.beanActions(bean.name),
+                  onSelected: (action) => switch (action) {
+                    _Action.edit => context.go(Routes.editBean(bean.id)),
+                    _Action.archive => _archive(context, ref, bean),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: _Action.edit,
+                      child: ListTile(
+                        leading: const Icon(Icons.edit_outlined),
+                        title: Text(l10n.actionEdit),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: _Action.archive,
+                      child: ListTile(
+                        leading: const Icon(Icons.archive_outlined),
+                        title: Text(l10n.actionArchive),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          body: bean == null
+              ? Center(child: Text(l10n.beanNotFound))
+              : _Details(bean: bean, shots: shotsOfBean(data, bean.id)),
+        );
+      },
+    );
+  }
+}
+
+class _Details extends ConsumerWidget {
+  const _Details({required this.bean, required this.shots});
+
+  final Bean bean;
+  final int shots;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final today = ref.watch(clockProvider)();
+    final facts = [
+      ?bean.origin,
+      if (bean.process case final process?) process.label(l10n),
+      ?bean.variety,
+    ].join(' · ');
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      children: [
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(bean.roaster, style: muted),
+                Text(bean.name, style: theme.textTheme.headlineSmall),
+                if (facts.isNotEmpty) Text(facts, style: muted),
+                if (bean.roastDate case final date?)
+                  Text(
+                    l10n.roastedOn(
+                      formatDate(l10n, date),
+                      l10n.daysAgo(daysSinceRoast(date, today)),
+                    ),
+                    style: muted,
+                  ),
+                if (bean.notes case final notes?) ...[
+                  const SizedBox(height: 8),
+                  Text(notes),
+                ],
+                const Divider(height: 32),
+                Text(l10n.shotsTitle, style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                // A lista de extrações entra na #8.
+                Text(l10n.beanShotCount(shots), style: muted),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

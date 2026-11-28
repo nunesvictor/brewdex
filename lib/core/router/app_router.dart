@@ -1,22 +1,37 @@
 import 'package:brewdex/core/responsive/adaptive_shell.dart';
+import 'package:brewdex/features/beans/presentation/archived_beans_page.dart';
+import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
+import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
+import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
-import 'package:brewdex/features/home/presentation/home_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract final class Routes {
+  /// Grãos, a tela inicial.
   static const home = '/';
+  static const newBean = '/beans/new';
+  static const archivedBeans = '/beans/archived';
+  static String bean(String id) => '/beans/$id';
+  static String editBean(String id) => '/beans/$id/edit';
+
   static const settings = '/settings';
 
   /// Ajustes → Moedores.
   static const grinders = '$settings/grinders';
 }
 
+/// O navegador de cima, por cima das abas: os formulários abrem nele, em
+/// tela cheia, sem a barra de navegação.
+final _rootKey = GlobalKey<NavigatorState>();
+
 /// As rotas do app. Um provider (e não uma variável global) para que cada
 /// teste ganhe um router novo, sem herdar a navegação do teste anterior.
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
+    navigatorKey: _rootKey,
     routes: [
       // Uma aba por ramo, cada uma com a própria pilha de telas.
       StatefulShellRoute.indexedStack(
@@ -24,7 +39,34 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(
             routes: [
-              GoRoute(path: Routes.home, builder: (_, _) => const HomePage()),
+              GoRoute(
+                path: Routes.home,
+                builder: (_, _) => const BeansPage(),
+                routes: [
+                  GoRoute(
+                    path: 'beans/new',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const BeanFormPage(),
+                  ),
+                  GoRoute(
+                    path: 'beans/archived',
+                    builder: (_, _) => const ArchivedBeansPage(),
+                  ),
+                  GoRoute(
+                    path: 'beans/:id',
+                    builder: (_, state) =>
+                        BeanDetailPage(beanId: state.pathParameters['id']!),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: _rootKey,
+                        builder: (_, state) =>
+                            BeanFormPage(beanId: state.pathParameters['id']),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

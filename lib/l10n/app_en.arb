@@ -4,10 +4,6 @@
   "@appTitle": {
     "description": "The app name, shown in the title bar."
   },
-  "homeMessage": "Your coffee diary is brewing.",
-  "@homeMessage": {
-    "description": "Placeholder message on the temporary home screen (until the bean list arrives)."
-  },
   "processNatural": "Natural",
   "@processNatural": {
     "description": "Coffee processing method (bean form and details)."
@@ -202,5 +198,182 @@
   "dataUnknownError": "Something went wrong while reading. Nothing was erased.",
   "@dataUnknownError": {
     "description": "Settings and grinders (#6)."
+  },
+  "beansTitle": "Beans",
+  "@beansTitle": {
+    "description": "Beans (#7)."
+  },
+  "beansArchivedTitle": "Archived",
+  "@beansArchivedTitle": {
+    "description": "Beans (#7)."
+  },
+  "beansArchivedHint": "Bags you've finished. Their shots are still saved; unarchive if you buy the same coffee again.",
+  "@beansArchivedHint": {
+    "description": "Beans (#7)."
+  },
+  "beansArchivedEmpty": "No archived beans. When a bag runs out, archive it from its menu.",
+  "@beansArchivedEmpty": {
+    "description": "Beans (#7)."
+  },
+  "beansEmptyTitle": "No beans yet",
+  "@beansEmptyTitle": {
+    "description": "Beans (#7)."
+  },
+  "beansEmptyBody": "Add the bag you have open to start logging shots.",
+  "@beansEmptyBody": {
+    "description": "Beans (#7)."
+  },
+  "beanNew": "New bean",
+  "@beanNew": {
+    "description": "Beans (#7)."
+  },
+  "beanEditTitle": "Edit bean",
+  "@beanEditTitle": {
+    "description": "Beans (#7)."
+  },
+  "beanNoReference": "No reference yet",
+  "@beanNoReference": {
+    "description": "Beans (#7)."
+  },
+  "beanNotFound": "This bean doesn't exist anymore.",
+  "@beanNotFound": {
+    "description": "Beans (#7)."
+  },
+  "beanActions": "Actions for {name}",
+  "@beanActions": {
+    "description": "Beans (#7).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "beanArchived": "{name} archived",
+  "@beanArchived": {
+    "description": "Beans (#7).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roastedDaysAgo": "{days, plural, =0{roasted today} =1{roasted yesterday} other{roasted {days} days ago}}",
+  "@roastedDaysAgo": {
+    "description": "Beans (#7).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{days, plural, =0{today} =1{yesterday} other{{days} days ago}}",
+  "@daysAgo": {
+    "description": "Beans (#7).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "roastedOn": "Roasted on {date} · {ago}",
+  "@roastedOn": {
+    "description": "Beans (#7).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "shotsTitle": "Shots",
+  "@shotsTitle": {
+    "description": "Beans (#7)."
+  },
+  "beanShotCount": "{count, plural, =0{No shots yet} =1{1 shot} other{{count} shots}}",
+  "@beanShotCount": {
+    "description": "Beans (#7).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "beanRoasterLabel": "Roaster *",
+  "@beanRoasterLabel": {
+    "description": "Beans (#7)."
+  },
+  "beanNameLabel": "Name *",
+  "@beanNameLabel": {
+    "description": "Beans (#7)."
+  },
+  "beanOriginLabel": "Origin",
+  "@beanOriginLabel": {
+    "description": "Beans (#7)."
+  },
+  "beanProcessLabel": "Process",
+  "@beanProcessLabel": {
+    "description": "Beans (#7)."
+  },
+  "beanProcessUnknown": "Don't know",
+  "@beanProcessUnknown": {
+    "description": "Beans (#7)."
+  },
+  "beanVarietyLabel": "Variety",
+  "@beanVarietyLabel": {
+    "description": "Beans (#7)."
+  },
+  "beanVarietyHint": "E.g. Yellow Catuaí",
+  "@beanVarietyHint": {
+    "description": "Beans (#7)."
+  },
+  "beanRoastDateLabel": "Roast date",
+  "@beanRoastDateLabel": {
+    "description": "Beans (#7)."
+  },
+  "beanRoastDateClear": "Clear roast date",
+  "@beanRoastDateClear": {
+    "description": "Beans (#7)."
+  },
+  "beanNotesLabel": "Notes",
+  "@beanNotesLabel": {
+    "description": "Beans (#7)."
+  },
+  "beanNotesHint": "What you think of this bag",
+  "@beanNotesHint": {
+    "description": "Beans (#7)."
+  },
+  "beanRoasterEmpty": "Enter the roaster",
+  "@beanRoasterEmpty": {
+    "description": "Beans (#7)."
+  },
+  "beanNameEmpty": "Enter the coffee's name",
+  "@beanNameEmpty": {
+    "description": "Beans (#7)."
+  },
+  "beanRoastDateFuture": "The roast date can't be in the future",
+  "@beanRoastDateFuture": {
+    "description": "Beans (#7)."
+  },
+  "actionEdit": "Edit",
+  "@actionEdit": {
+    "description": "Beans (#7)."
+  },
+  "actionArchive": "Archive",
+  "@actionArchive": {
+    "description": "Beans (#7)."
+  },
+  "actionUnarchive": "Unarchive",
+  "@actionUnarchive": {
+    "description": "Beans (#7)."
+  },
+  "actionUndo": "Undo",
+  "@actionUndo": {
+    "description": "Beans (#7)."
+  },
+  "actionClose": "Close",
+  "@actionClose": {
+    "description": "Beans (#7)."
   }
 }

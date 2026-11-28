@@ -1,0 +1,134 @@
+import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+
+/// O que o formulário de grão preenche. O resto do [Bean] (id, data de
+/// criação, referência, arquivado) não é do formulário.
+class BeanDraft {
+  const BeanDraft({
+    required this.roaster,
+    required this.name,
+    this.origin,
+    this.process,
+    this.variety,
+    this.roastDate,
+    this.notes,
+  });
+
+  /// O rascunho de um grão existente (para editar).
+  BeanDraft.of(Bean bean)
+    : roaster = bean.roaster,
+      name = bean.name,
+      origin = bean.origin,
+      process = bean.process,
+      variety = bean.variety,
+      roastDate = bean.roastDate,
+      notes = bean.notes;
+
+  final String roaster;
+  final String name;
+  final String? origin;
+  final CoffeeProcess? process;
+  final String? variety;
+  final DateTime? roastDate;
+  final String? notes;
+
+  /// [bean] com os campos do rascunho: textos sem espaços nas pontas, e
+  /// vazio vira `null`.
+  Bean applyTo(Bean bean) => bean.copyWith(
+    roaster: roaster.trim(),
+    name: name.trim(),
+    origin: _clean(origin),
+    process: process,
+    variety: _clean(variety),
+    roastDate: roastDate,
+    notes: _clean(notes),
+  );
+}
+
+String? _clean(String? text) {
+  final clean = text?.trim();
+  return clean == null || clean.isEmpty ? null : clean;
+}
+
+/// Por que um campo do formulário foi recusado. A tela traduz.
+enum BeanFieldProblem { roasterEmpty, nameEmpty, roastDateInFuture }
+
+/// Os problemas do rascunho, para mostrar em cada campo. Vazio = pode
+/// salvar. [today] é o dia de hoje (do relógio do app).
+Set<BeanFieldProblem> checkBean(BeanDraft draft, DateTime today) => {
+  if (draft.roaster.trim().isEmpty) BeanFieldProblem.roasterEmpty,
+  if (draft.name.trim().isEmpty) BeanFieldProblem.nameEmpty,
+  if (draft.roastDate case final date? when _day(date).isAfter(_day(today)))
+    BeanFieldProblem.roastDateInFuture,
+};
+
+DateTime _day(DateTime date) => DateTime(date.year, date.month, date.day);
+
+/// Dias de calendário entre a torra e [today] (de 20/11 a 28/11: 8),
+/// sem depender da hora do dia.
+int daysSinceRoast(DateTime roastDate, DateTime today) =>
+    _day(today).difference(_day(roastDate)).inDays;
+
+/// O grão [id], ou `null`.
+Bean? beanById(BrewData data, String id) {
+  for (final bean in data.beans) {
+    if (bean.id == id) return bean;
+  }
+  return null;
+}
+
+/// Quando o grão foi usado por último: a extração mais recente dele; sem
+/// extração, a data de cadastro.
+DateTime lastUsed(BrewData data, Bean bean) => data.shots
+    .where((shot) => shot.beanId == bean.id)
+    .map((shot) => shot.createdAt)
+    .fold(bean.createdAt, (last, at) => at.isAfter(last) ? at : last);
+
+/// Os grãos abertos, o usado mais recentemente no topo: o pacote aberto
+/// fica sempre em cima.
+List<Bean> activeBeans(BrewData data) =>
+    data.beans.where((bean) => !bean.archived).toList()
+      ..sort((a, b) => lastUsed(data, b).compareTo(lastUsed(data, a)));
+
+/// Os grãos arquivados, também do usado mais recentemente para o mais
+/// antigo.
+List<Bean> archivedBeans(BrewData data) =>
+    data.beans.where((bean) => bean.archived).toList()
+      ..sort((a, b) => lastUsed(data, b).compareTo(lastUsed(data, a)));
+
+/// Quantas extrações o grão tem.
+int shotsOfBean(BrewData data, String beanId) =>
+    data.shots.where((shot) => shot.beanId == beanId).length;
+
+/// As torrefações já digitadas, sem repetir (sem diferenciar maiúsculas),
+/// em ordem alfabética: as sugestões do campo Torrefação.
+List<String> knownRoasters(BrewData data) {
+  final byKey = <String, String>{};
+  for (final bean in data.beans) {
+    byKey.putIfAbsent(bean.roaster.toLowerCase(), () => bean.roaster);
+  }
+  return byKey.values.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+}
+
+/// As sugestões para o que já foi digitado: as que contêm o texto, menos a
+/// idêntica (já está escrita).
+List<String> roasterSuggestions(BrewData data, String typed) {
+  final query = typed.trim().toLowerCase();
+  if (query.isEmpty) return const [];
+  return knownRoasters(data)
+      .where((r) => r.toLowerCase().contains(query))
+      .where((r) => r.toLowerCase() != query)
+      .toList();
+}
+
+BrewData addBean(BrewData data, Bean bean) =>
+    data.copyWith(beans: [...data.beans, bean]);
+
+BrewData updateBean(BrewData data, String id, Bean Function(Bean) change) =>
+    data.copyWith(
+      beans: [
+        for (final bean in data.beans)
+          if (bean.id == id) change(bean) else bean,
+      ],
+    );

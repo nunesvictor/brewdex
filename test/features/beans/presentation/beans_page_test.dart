@@ -1,0 +1,146 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
+import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/fixtures.dart';
+import '../../../helpers/helpers.dart';
+
+Future<void> openBeans(
+  WidgetTester tester, {
+  LocalStore? store,
+  Size size = compactSize,
+  String? location,
+  List<Locale> locales = const [portuguese],
+}) => pumpFullApp(
+  tester,
+  store: store ?? storeWith(beansData()),
+  size: size,
+  location: location,
+  locales: locales,
+  overrides: [clockProvider.overrideWithValue(() => today)],
+);
+
+void main() {
+  group('no celular', () {
+    testWidgets('a tela inicial lista os grãos abertos, o mais usado no topo', (
+      tester,
+    ) async {
+      await openBeans(tester);
+
+      final names = ['Cerrado Mineiro', 'Mantiqueira', 'Sítio Exemplo'];
+      final tops = [for (final n in names) tester.getTopLeft(find.text(n)).dy];
+      expect(tops, orderedEquals([...tops]..sort()));
+      expect(find.text('Bourbon Amarelo'), findsNothing);
+      expect(find.text('Natural · torrado há 8 dias'), findsOneWidget);
+      expect(find.text('Lavado · torrado há 15 dias'), findsOneWidget);
+      expect(find.text(ptText.beanNoReference), findsNWidgets(3));
+    });
+
+    testWidgets('tocar num grão abre o detalhe', (tester) async {
+      await openBeans(tester);
+
+      await tester.tap(find.text('Mantiqueira'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BeanDetailPane), findsOneWidget);
+      expect(find.byType(BeansPage), findsNothing);
+      expect(
+        find.text('Sul de Minas · Natural · Catuaí Amarelo'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sem grãos: o convite abre o formulário', (tester) async {
+      await openBeans(tester, store: MemoryLocalStore());
+
+      expect(find.text(ptText.beansEmptyTitle), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, ptText.beanNew));
+      await tester.pumpAndSettle();
+      expect(find.text(ptText.beanRoasterLabel), findsOneWidget);
+    });
+
+    testWidgets('o botão flutuante abre o formulário, por cima das abas', (
+      tester,
+    ) async {
+      await openBeans(tester);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ptText.beanRoasterLabel), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+    });
+
+    testWidgets('o ícone de caixa abre os arquivados', (tester) async {
+      await openBeans(tester);
+
+      await tester.tap(find.byTooltip(ptText.beansArchivedTitle));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bourbon Amarelo'), findsOneWidget);
+    });
+
+    testWidgets('em inglês', (tester) async {
+      await openBeans(tester, locales: const [english]);
+
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(enText.beansTitle),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Natural · roasted 8 days ago'), findsOneWidget);
+    });
+  });
+
+  group('em tela larga', () {
+    testWidgets('sem escolha, abre o primeiro da lista ao lado', (
+      tester,
+    ) async {
+      await openBeans(tester, size: expandedSize);
+
+      expect(find.byType(BeanDetailPane), findsOneWidget);
+      // O nome aparece no cartão e no detalhe.
+      expect(find.text('Cerrado Mineiro'), findsNWidgets(2));
+    });
+
+    testWidgets(
+      'tocar em outro grão troca o detalhe, e o cartão fica marcado',
+      (tester) async {
+        await openBeans(tester, size: expandedSize);
+
+        await tester.tap(find.text('Mantiqueira'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mantiqueira'), findsNWidgets(2));
+        final card = tester.widget<BeanCard>(
+          find.ancestor(
+            of: find.text('Mantiqueira').first,
+            matching: find.byType(BeanCard),
+          ),
+        );
+        expect(card.selected, isTrue);
+        // Sem seta de voltar: a lista está ao lado.
+        expect(find.byType(BackButton), findsNothing);
+      },
+    );
+
+    testWidgets('sem grãos, nada ao lado', (tester) async {
+      await openBeans(
+        tester,
+        store: MemoryLocalStore(),
+        size: expandedSize,
+        location: Routes.home,
+      );
+
+      expect(find.byType(BeanDetailPane), findsNothing);
+      expect(find.text(ptText.beansEmptyTitle), findsOneWidget);
+    });
+  });
+}
