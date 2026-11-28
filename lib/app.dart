@@ -1,0 +1,33 @@
+import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Desliga o retry automático do Riverpod 3: as telas vão ter o próprio
+/// "Tentar novamente", e um erro de validação não deve ser repetido.
+Duration? noRetry(int retryCount, Object error) => null;
+
+class BrewDexApp extends ConsumerWidget {
+  const BrewDexApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
+    title: 'BrewDex',
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light(),
+    darkTheme: AppTheme.dark(),
+    // O idioma do aparelho: português vira pt-BR, o resto inglês.
+    supportedLocales: supportedLocales,
+    localeListResolutionCallback: (device, _) => resolveLocale(device),
+    localizationsDelegates: appLocalizationsDelegates,
+    routerConfig: ref.watch(routerProvider),
+    builder: (context, child) {
+      // Datas e números formatados sem `locale` explícito (`DateFormat`,
+      // `NumberFormat`) seguem o idioma da interface.
+      Intl.defaultLocale = Localizations.localeOf(context).toString();
+      return child!;
+    },
+  );
+}

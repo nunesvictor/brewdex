@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "appTitle": "BrewDex",
+  "@appTitle": {
+    "description": "The app name, shown in the title bar."
+  },
+  "homeMessage": "Your coffee diary is brewing.",
+  "@homeMessage": {
+    "description": "Placeholder message on the temporary home screen (until the bean list arrives)."
+  }
+}
