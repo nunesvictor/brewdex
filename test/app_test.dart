@@ -35,6 +35,15 @@ void main() {
     expect(Theme.of(context).brightness, Brightness.dark);
   });
 
+  test('o construtor roda de verdade (não só como const)', () {
+    // Um `const BrewDexApp()` pode ser resolvido na compilação, e a cobertura
+    // às vezes não conta a linha do construtor. Com uma chave criada na hora,
+    // ele roda sempre.
+    final key = UniqueKey();
+
+    expect(BrewDexApp(key: key).key, key);
+  });
+
   test('o Riverpod não repete o que falhou', () {
     expect(noRetry(0, Exception()), isNull);
   });
