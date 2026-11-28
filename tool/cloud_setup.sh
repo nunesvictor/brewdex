@@ -34,7 +34,7 @@ ln -sf "$FLUTTER_HOME/bin/flutter" "$FLUTTER_HOME/bin/dart" /usr/local/bin/
 flutter --disable-analytics >/dev/null
 flutter precache --web >/dev/null
 
-# Dependências e traduções geradas (fora do git).
-(cd "$root" && flutter pub get >/dev/null)
+# Dependências, traduções e o código dos modelos, tudo gerado (fora do git).
+(cd "$root" && flutter pub get >/dev/null && dart run build_runner build -d >/dev/null)
 
 echo "Ambiente pronto: $(flutter --version 2>/dev/null | head -1)"

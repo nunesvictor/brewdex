@@ -7,5 +7,25 @@
   "homeMessage": "Your coffee diary is brewing.",
   "@homeMessage": {
     "description": "Placeholder message on the temporary home screen (until the bean list arrives)."
+  },
+  "processNatural": "Natural",
+  "@processNatural": {
+    "description": "Coffee processing method (bean form and details)."
+  },
+  "processWashed": "Washed",
+  "@processWashed": {
+    "description": "Coffee processing method (bean form and details)."
+  },
+  "processHoney": "Honey",
+  "@processHoney": {
+    "description": "Coffee processing method (bean form and details)."
+  },
+  "processAnaerobic": "Anaerobic",
+  "@processAnaerobic": {
+    "description": "Coffee processing method (bean form and details)."
+  },
+  "processOther": "Other",
+  "@processOther": {
+    "description": "Coffee processing method (bean form and details)."
   }
 }

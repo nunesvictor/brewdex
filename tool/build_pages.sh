@@ -30,6 +30,8 @@ fi
 
 cd "$root"
 flutter pub get
+# O código gerado dos modelos (freezed/json_serializable) fica fora do git.
+dart run build_runner build -d
 # --wasm: mais rápido nos navegadores que aceitam (cai no JS nos outros).
 # --no-web-resources-cdn: o motor vai junto no site em vez de vir do
 # www.gstatic.com, como no iShinyDex.

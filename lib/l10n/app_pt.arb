@@ -1,5 +1,10 @@
 {
   "@@locale": "pt",
   "appTitle": "BrewDex",
-  "homeMessage": "Seu diário de café está passando."
+  "homeMessage": "Seu diário de café está passando.",
+  "processNatural": "Natural",
+  "processWashed": "Lavado",
+  "processHoney": "Honey",
+  "processAnaerobic": "Fermentado",
+  "processOther": "Outro"
 }

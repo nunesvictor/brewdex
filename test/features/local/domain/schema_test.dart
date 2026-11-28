@@ -1,0 +1,89 @@
+import 'package:brewdex/features/grinders/domain/grinder.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Matcher failsWith(DataProblem problem, {int? version}) => throwsA(
+  isA<DataFailure>()
+      .having((f) => f.problem, 'problem', problem)
+      .having((f) => f.version, 'version', version),
+);
+
+void main() {
+  final data = BrewData(
+    grinders: [
+      Grinder(id: 'g1', name: 'K6', createdAt: DateTime.utc(2026, 11, 28)),
+    ],
+  );
+
+  test('grava com a versão atual e lê de volta', () {
+    final json = encodeBrewData(data);
+
+    expect(json['schemaVersion'], currentSchemaVersion);
+    expect(json.keys, containsAll(['grinders', 'beans', 'shots']));
+    expect(decodeBrewData(json), data);
+  });
+
+  test('listas que faltam começam vazias', () {
+    expect(decodeBrewData({'schemaVersion': 1}), const BrewData());
+  });
+
+  test('o que não é um documento do BrewDex é ilegível', () {
+    expect(() => decodeBrewData([1, 2]), failsWith(DataProblem.unreadable));
+    expect(
+      () => decodeBrewData({'beans': <Object>[]}),
+      failsWith(DataProblem.unreadable),
+    );
+    expect(
+      () => decodeBrewData({'schemaVersion': '1'}),
+      failsWith(DataProblem.unreadable),
+    );
+    expect(
+      () => decodeBrewData({'schemaVersion': 0}),
+      failsWith(DataProblem.unreadable),
+    );
+    expect(
+      () => decodeBrewData({
+        'schemaVersion': 1,
+        'grinders': [
+          {'id': 'g1'},
+        ],
+      }),
+      failsWith(DataProblem.unreadable),
+    );
+  });
+
+  test('recusa um documento de uma versão mais nova do app', () {
+    expect(
+      () => decodeBrewData({'schemaVersion': currentSchemaVersion + 1}),
+      failsWith(DataProblem.newerVersion, version: currentSchemaVersion + 1),
+    );
+  });
+
+  test('migra passo a passo um documento antigo', () {
+    // Uma v3 de mentira: a v1→2 renomeia `mills` para `grinders`; a v2→3
+    // não muda nada.
+    final steps = <int, Migration>{
+      1: (json) => {...json, 'grinders': json['mills']}..remove('mills'),
+      2: (json) => json,
+    };
+
+    final migrated = decodeBrewData(
+      {
+        'schemaVersion': 1,
+        'mills': [data.grinders.single.toJson()],
+      },
+      current: 3,
+      steps: steps,
+    );
+
+    expect(migrated, data);
+  });
+
+  test('a falha diz o problema', () {
+    expect(
+      const DataFailure(DataProblem.newerVersion, version: 9).toString(),
+      'DataFailure(DataProblem.newerVersion, version: 9)',
+    );
+  });
+}

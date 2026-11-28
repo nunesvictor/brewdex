@@ -1,0 +1,179 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:brewdex/features/grinders/domain/grinder.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:brewdex/features/local/local_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/helpers.dart';
+
+/// Um armazenamento que segura cada gravação até o teste liberar, e pode
+/// falhar.
+class ControlledStore implements LocalStore {
+  ControlledStore([this.raw]);
+
+  String? raw;
+  final pending = <(String, Completer<void>)>[];
+  bool fail = false;
+
+  @override
+  Future<String?> read() async => raw;
+
+  @override
+  Future<void> write(String raw) {
+    if (fail) return Future.error(StateError('disco cheio'));
+    final done = Completer<void>();
+    pending.add((raw, done));
+    return done.future.then((_) => this.raw = raw);
+  }
+}
+
+final grinder = Grinder(
+  id: 'g1',
+  name: 'K6',
+  createdAt: DateTime.utc(2026, 11, 28),
+);
+
+ProviderContainer containerWith(LocalStore store) =>
+    createContainer(overrides: [localStoreProvider.overrideWithValue(store)]);
+
+BrewData addGrinder(BrewData data) =>
+    data.copyWith(grinders: [...data.grinders, grinder]);
+
+void main() {
+  test('o armazenamento padrão é o do aparelho', () {
+    expect(createContainer().read(localStoreProvider), isA<PrefsLocalStore>());
+  });
+
+  test('aparelho novo: dados vazios', () async {
+    final container = containerWith(MemoryLocalStore());
+
+    expect(await container.read(brewDataProvider.future), const BrewData());
+  });
+
+  test('carrega o documento salvo', () async {
+    final saved = jsonEncode(encodeBrewData(BrewData(grinders: [grinder])));
+    final container = containerWith(MemoryLocalStore(saved));
+
+    final data = await container.read(brewDataProvider.future);
+
+    expect(data.grinders, [grinder]);
+  });
+
+  test('grava cada mudança, com a versão do formato', () async {
+    final store = MemoryLocalStore();
+    final container = containerWith(store);
+
+    await container.read(brewDataProvider.notifier).change(addGrinder);
+
+    expect(container.read(brewDataProvider).value?.grinders, [grinder]);
+    final saved = jsonDecode(store.raw!) as Map<String, dynamic>;
+    expect(saved['schemaVersion'], currentSchemaVersion);
+    expect(decodeBrewData(saved).grinders, [grinder]);
+  });
+
+  for (final (name, raw, problem) in [
+    ('JSON quebrado', '{"schemaVer', DataProblem.unreadable),
+    ('versão mais nova', '{"schemaVersion":99}', DataProblem.newerVersion),
+  ]) {
+    test('$name: a leitura falha e nada é gravado por cima', () async {
+      final store = MemoryLocalStore(raw);
+      final container = containerWith(store);
+
+      await expectLater(
+        container.read(brewDataProvider.future),
+        throwsA(
+          isA<DataFailure>().having((f) => f.problem, 'problem', problem),
+        ),
+      );
+      await expectLater(
+        container.read(brewDataProvider.notifier).change(addGrinder),
+        throwsA(isA<DataFailure>()),
+      );
+      expect(store.raw, raw);
+      expect(store.writes, 0);
+    });
+  }
+
+  test('mostra a mudança na hora, antes de terminar de gravar', () async {
+    final store = ControlledStore();
+    final container = containerWith(store);
+    await container.read(brewDataProvider.future);
+
+    final saving = container.read(brewDataProvider.notifier).change(addGrinder);
+    await pumpEventQueue();
+
+    expect(container.read(brewDataProvider).value?.grinders, [grinder]);
+    expect(store.raw, isNull);
+    store.pending.single.$2.complete();
+    await saving;
+    expect(store.raw, isNotNull);
+  });
+
+  test('as gravações saem na ordem, uma de cada vez', () async {
+    final store = ControlledStore();
+    final container = containerWith(store);
+    final notifier = container.read(brewDataProvider.notifier);
+    await container.read(brewDataProvider.future);
+
+    final first = notifier.change(addGrinder);
+    final second = notifier.change((data) => data.copyWith(grinders: const []));
+    await pumpEventQueue();
+
+    // A segunda só começa depois da primeira.
+    expect(store.pending, hasLength(1));
+    store.pending[0].$2.complete();
+    await first;
+    await pumpEventQueue();
+    expect(store.pending, hasLength(2));
+    store.pending[1].$2.complete();
+    await second;
+
+    expect(decodeBrewData(jsonDecode(store.raw!)).grinders, isEmpty);
+  });
+
+  test('gravação que falha volta os dados ao que estavam', () async {
+    final store = ControlledStore()..fail = true;
+    final container = containerWith(store);
+    await container.read(brewDataProvider.future);
+
+    await expectLater(
+      container.read(brewDataProvider.notifier).change(addGrinder),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(container.read(brewDataProvider).value, const BrewData());
+    // A próxima gravação não fica presa na que falhou.
+    store.fail = false;
+    final next = container.read(brewDataProvider.notifier).change(addGrinder);
+    await pumpEventQueue();
+    store.pending.single.$2.complete();
+    await next;
+    expect(container.read(brewDataProvider).value?.grinders, [grinder]);
+  });
+
+  test('falha antiga não desfaz uma mudança que veio depois', () async {
+    final store = ControlledStore();
+    final container = containerWith(store);
+    final notifier = container.read(brewDataProvider.notifier);
+    await container.read(brewDataProvider.future);
+
+    final first = notifier.change(addGrinder);
+    await pumpEventQueue();
+    final second = notifier.change((data) => data.copyWith(grinders: const []));
+    await pumpEventQueue();
+    store.pending[0].$2.completeError(StateError('disco cheio'));
+
+    await expectLater(first, throwsA(isA<StateError>()));
+    // A segunda mudança continua na tela e é gravada.
+    expect(container.read(brewDataProvider).value?.grinders, isEmpty);
+    await pumpEventQueue();
+    store.pending[1].$2.complete();
+    await second;
+    expect(decodeBrewData(jsonDecode(store.raw!)).grinders, isEmpty);
+  });
+}

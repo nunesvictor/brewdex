@@ -19,6 +19,7 @@
 ## Antes do PR
 ```sh
 flutter pub get
+dart run build_runner build -d
 dart format lib test tool
 flutter analyze
 flutter test --coverage && dart run tool/check_coverage.dart

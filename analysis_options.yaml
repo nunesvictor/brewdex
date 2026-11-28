@@ -8,6 +8,9 @@ analyzer:
     - lib/l10n/app_localizations*.dart
     - build/**
     - web/**
+  errors:
+    # O @JsonKey nos parâmetros do construtor do freezed é o uso documentado.
+    invalid_annotation_target: ignore
 
 linter:
   rules:
