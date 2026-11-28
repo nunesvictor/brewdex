@@ -1,0 +1,40 @@
+name: brewdex
+description: "Companion para o hobby de café: diário de grãos, preparos e degustações."
+publish_to: 'none'
+
+# A versão publicada vem da tag (tool/build_pages.sh passa --build-name e
+# --build-number); este número só vale para `flutter run`.
+version: 0.0.0+1
+
+environment:
+  sdk: ^3.14.0
+  # A versão do Flutter de todo o projeto: a CI e o Pages leem daqui
+  # (flutter-version-file), e o ambiente de nuvem (#3) também.
+  flutter: 3.50.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Os ícones do Cupertino, que o material_ui referencia (sem eles, o build
+  # web avisa que faltam as fontes).
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.4.3
+  go_router: ^18.0.2
+  intl: ^0.20.3
+  # Material fora do SDK desde o Flutter 3.50 (como no iShinyDex).
+  material_ui: ^1.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  mocktail: ^1.0.5
+  very_good_analysis: ^11.0.0
+
+flutter:
+  uses-material-design: true
+  # Gera as traduções (l10n.yaml) a cada pub get, build e run.
+  generate: true

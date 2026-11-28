@@ -1,0 +1,59 @@
+# Cria uma release: a tag na main e a release do GitHub (tool/release.py), e
+# depois publica essa tag no Pages.
+#
+# Primeiro com "dry_run" (confere e mostra as notas no log), depois sem.
+# Usa só o token do próprio Actions: com um repositório só, não precisa de
+# token pessoal.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Versão (ex.: v0.1.0 ou v0.2.0-beta.1)"
+        required: true
+      dry_run:
+        description: "Só conferir e mostrar as notas, sem criar nada"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Sempre a main: o script recusa outro commit.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # Autor da tag anotada.
+      - run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: tool/release.py "$TAG" $DRY_RUN
+
+  pages:
+    needs: release
+    if: ${{ !inputs.dry_run }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ inputs.tag }}

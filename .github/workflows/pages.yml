@@ -1,0 +1,85 @@
+# Publica o app no GitHub Pages (https://<dono>.github.io/<repositório>/).
+#
+# Só versões marcadas, nunca a cada merge na main:
+#   - chamado pelo workflow Release, logo depois de criar a tag;
+#   - ou à mão (Actions → Pages → Run workflow), por exemplo para republicar
+#     uma tag.
+#
+# Por que não `on: push: tags`? A tag criada pelo Release usa o token do
+# próprio Actions, e um push feito com ele não dispara outros workflows. O
+# Release chama este workflow direto, e assim não precisa de um token
+# pessoal (o RELEASE_TOKEN do iShinyDex).
+name: Pages
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Tag a publicar"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag, branch ou commit a publicar (vazio: a main)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Uma publicação por vez; a mais nova vale.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          # Histórico e tags para o `git describe`.
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Montar o site
+        run: |
+          version=$(git describe --tags --always)
+          tool/build_pages.sh "$version" "/${{ github.event.repository.name }}/" _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      # O deploy pode ficar verde sem trocar o site (aconteceu no iShinyDex,
+      # #115). Confere se o version.json publicado é o deste build. Repete
+      # por até 12 min, o tempo do cache do Pages; o parâmetro na URL pede
+      # uma cópia nova.
+      - name: Conferir o site publicado
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          url="${PAGE_URL%/}/version.json"
+          for _ in $(seq 24); do
+            if curl -fsSL "$url?run=$GITHUB_RUN_ID-$RANDOM" | cmp -s - _site/version.json; then
+              echo "Publicado: $url é o deste build."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::$url não é o deste build: o Pages não trocou o site."
+          exit 1
