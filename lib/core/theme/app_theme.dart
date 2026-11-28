@@ -1,18 +1,20 @@
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Tema Material 3 do app, montado a partir de uma [AppPalette].
+/// Tema Material 3 do app, montado a partir de uma [AppPalette] (por
+/// padrão, a A · Creme).
 abstract final class AppTheme {
-  static ThemeData light([AppPalette palette = AppPalette.coffee]) =>
-      _build(palette, Brightness.light);
+  static ThemeData light([AppPalette palette = AppPalette.creme]) =>
+      _build(palette.light, Brightness.light);
 
-  static ThemeData dark([AppPalette palette = AppPalette.coffee]) =>
-      _build(palette, Brightness.dark);
+  static ThemeData dark([AppPalette palette = AppPalette.creme]) =>
+      _build(palette.dark, Brightness.dark);
 
-  static ThemeData _build(AppPalette palette, Brightness brightness) {
-    final scheme = palette.scheme(brightness);
+  static ThemeData _build(PaletteColors colors, Brightness brightness) {
+    final scheme = colors.scheme(brightness);
     return ThemeData(
       colorScheme: scheme,
+      extensions: [colors.extension],
       cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surfaceContainerLow,
