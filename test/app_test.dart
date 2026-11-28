@@ -1,5 +1,5 @@
 import 'package:brewdex/app.dart';
-import 'package:brewdex/features/home/presentation/home_page.dart';
+import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,8 +12,8 @@ void main() {
   ) async {
     await pumpFullApp(tester);
 
-    expect(find.byType(HomePage), findsOneWidget);
-    expect(find.text(ptText.homeMessage), findsOneWidget);
+    expect(find.byType(BeansPage), findsOneWidget);
+    expect(find.text(ptText.beansEmptyTitle), findsOneWidget);
     // Datas e números seguem o idioma da interface.
     expect(Intl.defaultLocale, 'pt_BR');
   });
@@ -21,7 +21,7 @@ void main() {
   testWidgets('em inglês num aparelho sem português', (tester) async {
     await pumpFullApp(tester, locales: const [Locale('de'), english]);
 
-    expect(find.text(enText.homeMessage), findsOneWidget);
+    expect(find.text(enText.beansEmptyTitle), findsOneWidget);
     expect(Intl.defaultLocale, 'en');
   });
 
@@ -31,8 +31,17 @@ void main() {
 
     await pumpFullApp(tester);
 
-    final context = tester.element(find.byType(HomePage));
+    final context = tester.element(find.byType(BeansPage));
     expect(Theme.of(context).brightness, Brightness.dark);
+  });
+
+  test('o construtor roda de verdade (não só como const)', () {
+    // Um `const BrewDexApp()` pode ser resolvido na compilação, e a cobertura
+    // às vezes não conta a linha do construtor. Com uma chave criada na hora,
+    // ele roda sempre.
+    final key = UniqueKey();
+
+    expect(BrewDexApp(key: key).key, key);
   });
 
   test('o Riverpod não repete o que falhou', () {

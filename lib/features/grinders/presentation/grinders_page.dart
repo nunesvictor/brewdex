@@ -1,5 +1,6 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
+import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
 import 'package:brewdex/features/grinders/grinders_providers.dart';
@@ -58,19 +59,7 @@ Future<void> _create(BuildContext context, WidgetRef ref) async {
         checkGrinderName(ref.read(brewDataProvider).requireValue, name),
   );
   if (name == null || !context.mounted) return;
-  await _save(context, () => ref.read(grinderActionsProvider).create(name));
-}
-
-/// Roda [action]; se a gravação falhar, avisa (os dados voltam sozinhos ao
-/// que estavam).
-Future<void> _save(BuildContext context, Future<void> Function() action) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final message = context.l10n.saveError;
-  try {
-    await action();
-  } on Object {
-    messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
+  await runSave(context, () => ref.read(grinderActionsProvider).create(name));
 }
 
 class _Empty extends StatelessWidget {
@@ -157,7 +146,7 @@ class _GrinderCard extends ConsumerWidget {
       ),
     );
     if (name == null || !context.mounted) return;
-    await _save(
+    await runSave(
       context,
       () => ref.read(grinderActionsProvider).rename(grinder.id, name),
     );
@@ -198,7 +187,7 @@ class _GrinderCard extends ConsumerWidget {
       ),
     );
     if ((confirmed ?? false) && context.mounted) {
-      await _save(
+      await runSave(
         context,
         () => ref.read(grinderActionsProvider).delete(grinder.id),
       );

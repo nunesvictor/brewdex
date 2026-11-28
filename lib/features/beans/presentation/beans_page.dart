@@ -1,0 +1,172 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/responsive/breakpoints.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/widgets/bean_icon.dart';
+import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
+import 'package:brewdex/features/beans/presentation/bean_text.dart';
+import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Grãos, a tela inicial. Em tela larga, o detalhe do grão escolhido
+/// ([selectedId]; sem escolha, o primeiro da lista) fica ao lado.
+class BeansPage extends StatelessWidget {
+  const BeansPage({super.key, this.selectedId});
+
+  final String? selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    if (WindowSize.of(context).isCompact) return const _BeanList();
+    return BrewDataView(
+      builder: (context, data) {
+        final beans = activeBeans(data);
+        final shown = selectedId ?? (beans.isEmpty ? null : beans.first.id);
+        return Row(
+          children: [
+            SizedBox(width: 400, child: _BeanList(selectedId: shown)),
+            const VerticalDivider(width: 1),
+            Expanded(
+              child: shown == null
+                  ? const SizedBox.shrink()
+                  : BeanDetailPane(beanId: shown, showBack: false),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _BeanList extends StatelessWidget {
+  const _BeanList({this.selectedId});
+
+  final String? selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return BrewDataView(
+      builder: (context, data) {
+        final beans = activeBeans(data);
+        return Scaffold(
+          appBar: AppBar(
+            // É o começo da aba: sem seta, mesmo com um grão aberto ao lado
+            // (em tela larga, a rota do grão fica por cima desta).
+            automaticallyImplyLeading: false,
+            title: Text(l10n.beansTitle),
+            actions: [
+              IconButton(
+                tooltip: l10n.beansArchivedTitle,
+                icon: const Icon(Icons.archive_outlined),
+                onPressed: () => context.go(Routes.archivedBeans),
+              ),
+            ],
+          ),
+          body: beans.isEmpty
+              ? const _Empty()
+              : ListView.separated(
+                  // Espaço embaixo para o botão flutuante não cobrir o último.
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                  itemCount: beans.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, i) => BeanCard(
+                    bean: beans[i],
+                    selected: beans[i].id == selectedId,
+                  ),
+                ),
+          // Na lista vazia, o convite já tem o botão.
+          floatingActionButton: beans.isEmpty
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: () => context.go(Routes.newBean),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.beanNew),
+                ),
+        );
+      },
+    );
+  }
+}
+
+/// O cartão de um grão na lista.
+class BeanCard extends ConsumerWidget {
+  const BeanCard({required this.bean, this.selected = false, super.key});
+
+  final Bean bean;
+
+  /// Em tela larga, o grão aberto ao lado.
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurfaceVariant;
+    final summary = beanSummary(l10n, bean, ref.watch(clockProvider)());
+    return Card(
+      margin: EdgeInsets.zero,
+      color: selected ? scheme.secondaryContainer : null,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.go(Routes.bean(bean.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(bean.roaster, style: TextStyle(color: muted)),
+              Text(bean.name, style: theme.textTheme.titleMedium),
+              if (summary.isNotEmpty)
+                Text(summary, style: TextStyle(color: muted)),
+              const SizedBox(height: 8),
+              // A receita de referência entra aqui na #9.
+              Text(l10n.beanNoReference, style: TextStyle(color: muted)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            BeanIcon(size: 56, color: theme.colorScheme.primary),
+            const SizedBox(height: 12),
+            Text(l10n.beansEmptyTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(
+              l10n.beansEmptyBody,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => context.go(Routes.newBean),
+              child: Text(l10n.beanNew),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
