@@ -1,0 +1,521 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/theme/app_palette.dart';
+import 'package:brewdex/core/widgets/save_action.dart';
+import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/shot_text.dart';
+import 'package:brewdex/features/shots/shots_providers.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Nova extração do grão [beanId] ou, com [shotId], editar uma. Tela
+/// cheia, por cima da navegação.
+class ShotFormPage extends StatelessWidget {
+  const ShotFormPage({required this.beanId, super.key, this.shotId});
+
+  final String beanId;
+  final String? shotId;
+
+  @override
+  Widget build(BuildContext context) => BrewDataView(
+    builder: (context, data) {
+      final bean = beanById(data, beanId);
+      final shot = shotId == null ? null : shotById(data, shotId!);
+      if (bean == null || (shotId != null && shot == null)) {
+        return Scaffold(
+          appBar: AppBar(),
+          body: Center(child: Text(context.l10n.shotNotFound)),
+        );
+      }
+      return _ShotForm(data: data, bean: bean, shot: shot);
+    },
+  );
+}
+
+class _ShotForm extends ConsumerStatefulWidget {
+  const _ShotForm({required this.data, required this.bean, this.shot});
+
+  final BrewData data;
+  final Bean bean;
+
+  /// A extração sendo editada; `null` numa nova.
+  final Shot? shot;
+
+  @override
+  ConsumerState<_ShotForm> createState() => _ShotFormState();
+}
+
+class _ShotFormState extends ConsumerState<_ShotForm> {
+  /// A extração de onde a nova copiou a receita (a última do grão), ou
+  /// `null` (editando, ou a primeira do grão).
+  late final Shot? _source = widget.shot == null
+      ? shotsOfBeanNewestFirst(widget.data, widget.bean.id).firstOrNull
+      : null;
+
+  late final ShotDraft _initial = switch ((widget.shot, _source)) {
+    (final shot?, _) => ShotDraft.of(shot),
+    (null, final source?) => ShotDraft.prefilledFrom(source),
+    (null, null) => ShotDraft(grinderId: defaultGrinderId(widget.data)),
+  };
+
+  late final _dose = TextEditingController(text: _grams(_initial.doseGrams));
+  late final _yield = TextEditingController(text: _grams(_initial.yieldGrams));
+  late final _time = TextEditingController(
+    text: _initial.timeSeconds?.toString(),
+  );
+  late final _grind = TextEditingController(text: _initial.grindSetting);
+  late final _temperature = TextEditingController(
+    text: _initial.temperatureC?.toString(),
+  );
+  late final _notes = TextEditingController(text: _initial.notes);
+
+  /// Com um moedor só, é sempre ele (o campo nem aparece).
+  late String? _grinderId = switch (widget.data.grinders) {
+    [final only] => only.id,
+    _ => _initial.grinderId,
+  };
+  late int? _rating = _initial.rating;
+
+  /// Os erros aparecem só depois da primeira tentativa de salvar.
+  Set<ShotFieldProblem> _problems = const {};
+  bool _saving = false;
+
+  /// Os controladores são `late`: criados no primeiro `build`, quando o
+  /// idioma da tela já existe.
+  String? _grams(double? grams) =>
+      grams == null ? null : formatGrams(context.l10n, grams);
+
+  @override
+  void dispose() {
+    for (final c in [_dose, _yield, _time, _grind, _temperature, _notes]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  ShotDraft get _draft => ShotDraft(
+    doseGrams: parseDecimal(_dose.text),
+    yieldGrams: parseDecimal(_yield.text),
+    timeSeconds: int.tryParse(_time.text.trim()),
+    grinderId: _grinderId,
+    grindSetting: _grind.text,
+    temperatureC: int.tryParse(_temperature.text.trim()),
+    rating: _rating,
+    notes: _notes.text,
+  );
+
+  void _close() => context.go(Routes.bean(widget.bean.id));
+
+  Future<void> _save() async {
+    final draft = _draft;
+    final problems = checkShot(draft);
+    setState(() => _problems = problems);
+    if (problems.isNotEmpty || _saving) return;
+    setState(() => _saving = true);
+    final actions = ref.read(shotActionsProvider);
+    final saved = await runSave(
+      context,
+      () => switch (widget.shot) {
+        final shot? => actions.update(shot.id, draft),
+        null => actions.create(widget.bean.id, draft),
+      },
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (saved) _close();
+  }
+
+  /// Soma [delta] gramas ao campo (vazio conta como zero; nunca abaixo de 0).
+  void _stepGrams(TextEditingController field, double delta) {
+    final next = roundGrams((parseDecimal(field.text) ?? 0) + delta);
+    setState(() => field.text = formatGrams(context.l10n, next < 0 ? 0 : next));
+  }
+
+  void _stepSeconds(int delta) {
+    final next = (int.tryParse(_time.text.trim()) ?? 0) + delta;
+    setState(() => _time.text = '${next < 0 ? 0 : next}');
+  }
+
+  String? _error(ShotFieldProblem problem, String message) =>
+      _problems.contains(problem) ? message : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final grinders = grindersByName(widget.data);
+    final ratio = _draft.ratio;
+    const gap = SizedBox(height: 16);
+    final grams = l10n.unitGrams;
+    final source = _source;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: l10n.actionClose,
+          icon: const Icon(Icons.close),
+          onPressed: _close,
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.shot == null ? l10n.shotNew : l10n.shotEditTitle),
+            Text(
+              widget.bean.name,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: _save, child: Text(l10n.actionSave)),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (source != null) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.history,
+                              size: 18,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.shotPrefilled(
+                                  shotWhen(
+                                    l10n,
+                                    source.createdAt,
+                                    ref.read(clockProvider)(),
+                                  ),
+                                ),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    gap,
+                  ],
+                  _StepperField(
+                    controller: _dose,
+                    label: l10n.shotDoseLabel,
+                    unit: grams,
+                    decimal: true,
+                    minusLabel: l10n.shotDoseLess,
+                    plusLabel: l10n.shotDoseMore,
+                    onMinus: () => _stepGrams(_dose, -gramsStep),
+                    onPlus: () => _stepGrams(_dose, gramsStep),
+                    onChanged: () => setState(() {}),
+                    errorText: _error(
+                      ShotFieldProblem.dose,
+                      l10n.shotDoseError,
+                    ),
+                  ),
+                  gap,
+                  _StepperField(
+                    controller: _yield,
+                    label: l10n.shotYieldLabel,
+                    unit: grams,
+                    decimal: true,
+                    minusLabel: l10n.shotYieldLess,
+                    plusLabel: l10n.shotYieldMore,
+                    onMinus: () => _stepGrams(_yield, -gramsStep),
+                    onPlus: () => _stepGrams(_yield, gramsStep),
+                    onChanged: () => setState(() {}),
+                    errorText: _error(
+                      ShotFieldProblem.yield,
+                      l10n.shotYieldError,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        child: Text.rich(
+                          TextSpan(
+                            text: '${l10n.shotRatioLabel}  ',
+                            children: [
+                              TextSpan(
+                                text: ratio == null
+                                    ? '—'
+                                    : formatRatio(l10n, ratio),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSecondaryContainer,
+                                ),
+                              ),
+                            ],
+                          ),
+                          style: TextStyle(color: scheme.onSecondaryContainer),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _StepperField(
+                    controller: _time,
+                    label: l10n.shotTimeLabel,
+                    unit: l10n.unitSeconds,
+                    decimal: false,
+                    minusLabel: l10n.shotTimeLess,
+                    plusLabel: l10n.shotTimeMore,
+                    onMinus: () => _stepSeconds(-1),
+                    onPlus: () => _stepSeconds(1),
+                    onChanged: () {},
+                    errorText: _error(
+                      ShotFieldProblem.time,
+                      l10n.shotTimeError,
+                    ),
+                  ),
+                  gap,
+                  if (grinders.isEmpty) ...[
+                    TextField(
+                      controller: _grind,
+                      decoration: InputDecoration(
+                        labelText: l10n.shotGrindLabel,
+                        hintText: l10n.shotGrindHint,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => context.go(Routes.grinders),
+                        child: Text(l10n.shotNoGrinder),
+                      ),
+                    ),
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Com um moedor só, ele já vem escolhido: sem lista.
+                        if (grinders.length > 1) ...[
+                          Expanded(
+                            flex: 3,
+                            child: DropdownButtonFormField<String?>(
+                              initialValue: _grinderId,
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                labelText: l10n.shotGrinderLabel,
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  child: Text(l10n.shotGrinderNone),
+                                ),
+                                for (final g in grinders)
+                                  DropdownMenuItem(
+                                    value: g.id,
+                                    child: Text(
+                                      g.name,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (id) =>
+                                  setState(() => _grinderId = id),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: _grind,
+                            decoration: InputDecoration(
+                              labelText: grinders.length == 1
+                                  ? l10n.shotGrindOn(grinders.single.name)
+                                  : l10n.shotGrindLabel,
+                              hintText: l10n.shotGrindHint,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  gap,
+                  TextField(
+                    controller: _temperature,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(
+                      labelText: l10n.shotTemperatureLabel,
+                      suffixText: '°C',
+                      errorText: _error(
+                        ShotFieldProblem.temperature,
+                        l10n.shotTemperatureError(
+                          minTemperatureC,
+                          maxTemperatureC,
+                        ),
+                      ),
+                    ),
+                  ),
+                  gap,
+                  _RatingField(
+                    rating: _rating,
+                    onChanged: (rating) => setState(() => _rating = rating),
+                  ),
+                  gap,
+                  TextField(
+                    controller: _notes,
+                    minLines: 2,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l10n.shotNotesLabel,
+                      hintText: l10n.shotNotesHint,
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Um número com botões −/+ dos lados (área de toque de 48 px).
+class _StepperField extends StatelessWidget {
+  const _StepperField({
+    required this.controller,
+    required this.label,
+    required this.unit,
+    required this.decimal,
+    required this.minusLabel,
+    required this.plusLabel,
+    required this.onMinus,
+    required this.onPlus,
+    required this.onChanged,
+    required this.errorText,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String unit;
+
+  /// Aceita vírgula ou ponto (gramas); senão, só inteiros (segundos).
+  final bool decimal;
+  final String minusLabel;
+  final String plusLabel;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
+  final VoidCallback onChanged;
+  final String? errorText;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      IconButton.outlined(
+        tooltip: minusLabel,
+        onPressed: onMinus,
+        icon: const Icon(Icons.remove),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: TextField(
+          controller: controller,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge,
+          keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(
+              decimal ? RegExp('[0-9.,]') : RegExp('[0-9]'),
+            ),
+          ],
+          onChanged: (_) => onChanged(),
+          decoration: InputDecoration(
+            labelText: label,
+            suffixText: unit,
+            errorText: errorText,
+          ),
+        ),
+      ),
+      const SizedBox(width: 8),
+      IconButton.outlined(
+        tooltip: plusLabel,
+        onPressed: onPlus,
+        icon: const Icon(Icons.add),
+      ),
+    ],
+  );
+}
+
+/// A nota de 1 a 5 em estrelas; tocar na estrela já escolhida tira a nota.
+class _RatingField extends StatelessWidget {
+  const _RatingField({required this.rating, required this.onChanged});
+
+  final int? rating;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final color = AppColors.of(context).highlight;
+    return Row(
+      children: [
+        Text(
+          l10n.shotRatingTitle,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: 8),
+        for (var i = 1; i <= 5; i++)
+          IconButton(
+            tooltip: l10n.shotRatingLabel(i),
+            isSelected: rating == i,
+            onPressed: () => onChanged(rating == i ? null : i),
+            icon: Icon(
+              i <= (rating ?? 0) ? Icons.star : Icons.star_border,
+              color: color,
+            ),
+          ),
+      ],
+    );
+  }
+}

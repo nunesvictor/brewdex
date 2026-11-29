@@ -9,7 +9,9 @@ import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/presentation/shot_list.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,7 +100,19 @@ class BeanDetailPane extends ConsumerWidget {
           ),
           body: bean == null
               ? Center(child: Text(l10n.beanNotFound))
-              : _Details(bean: bean, shots: shotsOfBean(data, bean.id)),
+              : _Details(bean: bean, data: data),
+          // Grão arquivado: o pacote acabou, sem extração nova.
+          floatingActionButton: bean == null || bean.archived
+              ? null
+              : FloatingActionButton.extended(
+                  // Em tela larga há dois botões flutuantes na tela (lista e
+                  // detalhe); sem tag, a troca de tela não tenta animá-los
+                  // como o mesmo botão.
+                  heroTag: null,
+                  onPressed: () => context.go(Routes.newShot(bean.id)),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.shotNew),
+                ),
         );
       },
     );
@@ -106,10 +120,10 @@ class BeanDetailPane extends ConsumerWidget {
 }
 
 class _Details extends ConsumerWidget {
-  const _Details({required this.bean, required this.shots});
+  const _Details({required this.bean, required this.data});
 
   final Bean bean;
-  final int shots;
+  final BrewData data;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -122,8 +136,10 @@ class _Details extends ConsumerWidget {
       if (bean.process case final process?) process.label(l10n),
       ?bean.variety,
     ].join(' · ');
+    final shots = shotsOfBean(data, bean.id);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      // Espaço embaixo para o botão flutuante não cobrir a última extração.
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
       children: [
         Align(
           alignment: Alignment.topLeft,
@@ -148,10 +164,22 @@ class _Details extends ConsumerWidget {
                   Text(notes),
                 ],
                 const Divider(height: 32),
-                Text(l10n.shotsTitle, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                // A lista de extrações entra na #8.
-                Text(l10n.beanShotCount(shots), style: muted),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.shotsTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    if (shots > 0)
+                      Text(l10n.beanShotCount(shots), style: muted),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ShotList(beanId: bean.id, data: data),
               ],
             ),
           ),

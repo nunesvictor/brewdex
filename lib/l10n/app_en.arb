@@ -375,5 +375,238 @@
   "actionClose": "Close",
   "@actionClose": {
     "description": "Beans (#7)."
+  },
+  "shotNew": "New shot",
+  "@shotNew": {
+    "description": "Shots (#8)."
+  },
+  "shotEditTitle": "Edit shot",
+  "@shotEditTitle": {
+    "description": "Shots (#8)."
+  },
+  "shotNotFound": "This shot doesn't exist anymore.",
+  "@shotNotFound": {
+    "description": "Shots (#8)."
+  },
+  "shotsEmptyTitle": "No shots yet",
+  "@shotsEmptyTitle": {
+    "description": "Shots (#8)."
+  },
+  "shotsEmptyBody": "Pull your first shot and log dose, yield, time and grind.",
+  "@shotsEmptyBody": {
+    "description": "Shots (#8)."
+  },
+  "shotRecipe": "{dose} g → {yield} g · {seconds} s",
+  "@shotRecipe": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "yield": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "shotGrinderAt": "{grinder} at {setting}",
+  "@shotGrinderAt": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "grinder": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "shotGrindOnly": "Grind {setting}",
+  "@shotGrindOnly": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "shotToday": "today, {time}",
+  "@shotToday": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "shotYesterday": "yesterday, {time}",
+  "@shotYesterday": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "shotOnDay": "{day}, {time}",
+  "@shotOnDay": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "shotNoRating": "no rating",
+  "@shotNoRating": {
+    "description": "Shots (#8)."
+  },
+  "shotRatingLabel": "{rating, plural, =1{1 star} other{{rating} stars}}",
+  "@shotRatingLabel": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "shotActions": "Shot actions",
+  "@shotActions": {
+    "description": "Shots (#8)."
+  },
+  "shotDeleteTitle": "Delete this shot?",
+  "@shotDeleteTitle": {
+    "description": "Shots (#8)."
+  },
+  "shotPrefilled": "Filled in from your last shot ({when}). Change only what you adjusted.",
+  "@shotPrefilled": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "shotDoseLabel": "Dose",
+  "@shotDoseLabel": {
+    "description": "Shots (#8)."
+  },
+  "shotYieldLabel": "Yield",
+  "@shotYieldLabel": {
+    "description": "Shots (#8)."
+  },
+  "shotTimeLabel": "Time",
+  "@shotTimeLabel": {
+    "description": "Shots (#8)."
+  },
+  "unitGrams": "g",
+  "@unitGrams": {
+    "description": "Shots (#8)."
+  },
+  "unitSeconds": "s",
+  "@unitSeconds": {
+    "description": "Shots (#8)."
+  },
+  "shotDoseLess": "0.1 g less dose",
+  "@shotDoseLess": {
+    "description": "Shots (#8)."
+  },
+  "shotDoseMore": "0.1 g more dose",
+  "@shotDoseMore": {
+    "description": "Shots (#8)."
+  },
+  "shotYieldLess": "0.1 g less yield",
+  "@shotYieldLess": {
+    "description": "Shots (#8)."
+  },
+  "shotYieldMore": "0.1 g more yield",
+  "@shotYieldMore": {
+    "description": "Shots (#8)."
+  },
+  "shotTimeLess": "1 second less",
+  "@shotTimeLess": {
+    "description": "Shots (#8)."
+  },
+  "shotTimeMore": "1 second more",
+  "@shotTimeMore": {
+    "description": "Shots (#8)."
+  },
+  "shotDoseError": "Enter the dose",
+  "@shotDoseError": {
+    "description": "Shots (#8)."
+  },
+  "shotYieldError": "Enter the yield",
+  "@shotYieldError": {
+    "description": "Shots (#8)."
+  },
+  "shotTimeError": "Enter the time",
+  "@shotTimeError": {
+    "description": "Shots (#8)."
+  },
+  "shotRatioLabel": "Ratio",
+  "@shotRatioLabel": {
+    "description": "Shots (#8)."
+  },
+  "shotGrinderLabel": "Grinder",
+  "@shotGrinderLabel": {
+    "description": "Shots (#8)."
+  },
+  "shotGrinderNone": "No grinder",
+  "@shotGrinderNone": {
+    "description": "Shots (#8)."
+  },
+  "shotGrindLabel": "Grind setting",
+  "@shotGrindLabel": {
+    "description": "Shots (#8)."
+  },
+  "shotGrindOn": "Setting on {grinder}",
+  "@shotGrindOn": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "grinder": {
+        "type": "String"
+      }
+    }
+  },
+  "shotGrindHint": "E.g. 12",
+  "@shotGrindHint": {
+    "description": "Shots (#8)."
+  },
+  "shotNoGrinder": "No grinder yet. Add one in Settings to know which grinder the setting is for.",
+  "@shotNoGrinder": {
+    "description": "Shots (#8)."
+  },
+  "shotTemperatureLabel": "Temperature (optional)",
+  "@shotTemperatureLabel": {
+    "description": "Shots (#8)."
+  },
+  "shotTemperatureError": "Between {min} and {max} °C",
+  "@shotTemperatureError": {
+    "description": "Shots (#8).",
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shotRatingTitle": "Rating",
+  "@shotRatingTitle": {
+    "description": "Shots (#8)."
+  },
+  "shotNotesLabel": "Comment",
+  "@shotNotesLabel": {
+    "description": "Shots (#8)."
+  },
+  "shotNotesHint": "How was it? Sour, bitter, sweet…",
+  "@shotNotesHint": {
+    "description": "Shots (#8)."
   }
 }

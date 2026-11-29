@@ -84,3 +84,62 @@ BrewData beansData() => BrewData(
       ),
   ],
 );
+
+/// O Mantiqueira (b1) com três extrações em dois moedores; o Cerrado (b2)
+/// sem nenhuma. "Agora" é [today] (28/11, 10h, horário local).
+BrewData shotsData({List<Grinder>? grinders}) => BrewData(
+  grinders:
+      grinders ??
+      [
+        Grinder(id: 'g1', name: 'Kingrinder K6', createdAt: fixtureDate),
+        Grinder(id: 'g2', name: 'Comandante', createdAt: fixtureDate),
+      ],
+  beans: [
+    Bean(
+      id: 'b1',
+      roaster: 'Torrefação Exemplo',
+      name: 'Mantiqueira',
+      createdAt: DateTime.utc(2026, 11, 20),
+      referenceShotId: 's2',
+    ),
+    Bean(
+      id: 'b2',
+      roaster: 'Torrefação Exemplo',
+      name: 'Cerrado Mineiro',
+      createdAt: DateTime.utc(2026, 11, 10),
+    ),
+  ],
+  shots: [
+    Shot(
+      id: 's1',
+      beanId: 'b1',
+      doseGrams: 18,
+      yieldGrams: 36,
+      timeSeconds: 28,
+      createdAt: DateTime(2026, 11, 28, 9, 5).toUtc(),
+      grinderId: 'g1',
+      grindSetting: '12',
+      temperatureC: 93,
+      rating: 4,
+      notes: 'Doce, um pouco ácido no fim',
+    ),
+    Shot(
+      id: 's2',
+      beanId: 'b1',
+      doseGrams: 18.5,
+      yieldGrams: 38,
+      timeSeconds: 24,
+      createdAt: DateTime(2026, 11, 27, 9, 10).toUtc(),
+      grinderId: 'g2',
+    ),
+    Shot(
+      id: 's3',
+      beanId: 'b1',
+      doseGrams: 18,
+      yieldGrams: 34,
+      timeSeconds: 33,
+      createdAt: DateTime(2026, 11, 25, 8, 40).toUtc(),
+      grindSetting: '11',
+    ),
+  ],
+);

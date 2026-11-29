@@ -5,6 +5,7 @@ import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
+import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,9 @@ abstract final class Routes {
   static const archivedBeans = '/beans/archived';
   static String bean(String id) => '/beans/$id';
   static String editBean(String id) => '/beans/$id/edit';
+  static String newShot(String beanId) => '/beans/$beanId/shots/new';
+  static String editShot(String beanId, String shotId) =>
+      '/beans/$beanId/shots/$shotId/edit';
 
   static const settings = '/settings';
 
@@ -62,6 +66,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: _rootKey,
                         builder: (_, state) =>
                             BeanFormPage(beanId: state.pathParameters['id']),
+                      ),
+                      GoRoute(
+                        path: 'shots/new',
+                        parentNavigatorKey: _rootKey,
+                        builder: (_, state) =>
+                            ShotFormPage(beanId: state.pathParameters['id']!),
+                      ),
+                      GoRoute(
+                        path: 'shots/:shotId/edit',
+                        parentNavigatorKey: _rootKey,
+                        builder: (_, state) => ShotFormPage(
+                          beanId: state.pathParameters['id']!,
+                          shotId: state.pathParameters['shotId'],
+                        ),
                       ),
                     ],
                   ),

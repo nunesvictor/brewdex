@@ -1,0 +1,164 @@
+import 'package:brewdex/features/grinders/domain/grinder.dart';
+import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
+
+/// O passo dos botões −/+ de dose e rendimento: a precisão da balança
+/// (decidido no mock da #8). O tempo anda de 1 em 1 segundo.
+const gramsStep = 0.1;
+
+/// A faixa aceita para a temperatura da água, em °C.
+const minTemperatureC = 70;
+const maxTemperatureC = 100;
+
+/// O que o formulário de extração preenche.
+class ShotDraft {
+  const ShotDraft({
+    this.doseGrams,
+    this.yieldGrams,
+    this.timeSeconds,
+    this.grinderId,
+    this.grindSetting,
+    this.temperatureC,
+    this.rating,
+    this.notes,
+  });
+
+  /// Os campos de uma extração existente (para editar).
+  ShotDraft.of(Shot shot)
+    : doseGrams = shot.doseGrams,
+      yieldGrams = shot.yieldGrams,
+      timeSeconds = shot.timeSeconds,
+      grinderId = shot.grinderId,
+      grindSetting = shot.grindSetting,
+      temperatureC = shot.temperatureC,
+      rating = shot.rating,
+      notes = shot.notes;
+
+  /// O ponto de partida de uma nova extração a partir de [shot]: copia a
+  /// receita (dose, rendimento, tempo, moedor, regulagem e temperatura),
+  /// não a nota nem o comentário, que são daquela xícara.
+  ShotDraft.prefilledFrom(Shot shot)
+    : doseGrams = shot.doseGrams,
+      yieldGrams = shot.yieldGrams,
+      timeSeconds = shot.timeSeconds,
+      grinderId = shot.grinderId,
+      grindSetting = shot.grindSetting,
+      temperatureC = shot.temperatureC,
+      rating = null,
+      notes = null;
+
+  final double? doseGrams;
+  final double? yieldGrams;
+  final int? timeSeconds;
+  final String? grinderId;
+  final String? grindSetting;
+  final int? temperatureC;
+  final int? rating;
+  final String? notes;
+
+  /// A proporção, quando dose e rendimento são válidos.
+  double? get ratio => switch ((doseGrams, yieldGrams)) {
+    (final dose?, final out?) when dose > 0 && out > 0 => out / dose,
+    _ => null,
+  };
+}
+
+/// Por que um campo foi recusado. A tela traduz.
+enum ShotFieldProblem { dose, yield, time, temperature }
+
+/// Os problemas do rascunho. Vazio = pode salvar.
+Set<ShotFieldProblem> checkShot(ShotDraft draft) => {
+  if ((draft.doseGrams ?? 0) <= 0) ShotFieldProblem.dose,
+  if ((draft.yieldGrams ?? 0) <= 0) ShotFieldProblem.yield,
+  if ((draft.timeSeconds ?? 0) <= 0) ShotFieldProblem.time,
+  if (draft.temperatureC case final t?
+      when t < minTemperatureC || t > maxTemperatureC)
+    ShotFieldProblem.temperature,
+};
+
+/// Lê um número digitado com vírgula ou ponto ("18,5" ou "18.5"); vazio ou
+/// inválido vira `null`.
+double? parseDecimal(String text) =>
+    double.tryParse(text.trim().replaceAll(',', '.'));
+
+/// Arredonda para o décimo de grama, sem os restos do ponto flutuante
+/// (18,1 + 0,1 dá 18,200000000000003).
+double roundGrams(double grams) => (grams * 10).roundToDouble() / 10;
+
+/// As extrações do grão, da mais recente para a mais antiga.
+List<Shot> shotsOfBeanNewestFirst(BrewData data, String beanId) =>
+    data.shots.where((shot) => shot.beanId == beanId).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+/// A extração [id], ou `null`.
+Shot? shotById(BrewData data, String id) {
+  for (final shot in data.shots) {
+    if (shot.id == id) return shot;
+  }
+  return null;
+}
+
+/// O moedor que uma extração nova começa usando, quando não há uma anterior
+/// do grão para copiar: o da extração mais recente de qualquer grão; sem
+/// nenhuma, o primeiro em ordem alfabética.
+String? defaultGrinderId(BrewData data) {
+  final existing = {for (final g in data.grinders) g.id};
+  final recent = [...data.shots]
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  for (final shot in recent) {
+    if (existing.contains(shot.grinderId)) return shot.grinderId;
+  }
+  final byName = grindersByName(data);
+  return byName.isEmpty ? null : byName.first.id;
+}
+
+/// O moedor [id], ou `null` (apagado, ou nenhum).
+Grinder? grinderById(BrewData data, String? id) {
+  for (final grinder in data.grinders) {
+    if (grinder.id == id) return grinder;
+  }
+  return null;
+}
+
+/// [shot] com os campos do rascunho (já validado por [checkShot]).
+Shot applyDraft(Shot shot, ShotDraft draft) {
+  final grind = draft.grindSetting?.trim();
+  final notes = draft.notes?.trim();
+  return shot.copyWith(
+    doseGrams: draft.doseGrams!,
+    yieldGrams: draft.yieldGrams!,
+    timeSeconds: draft.timeSeconds!,
+    grinderId: draft.grinderId,
+    grindSetting: grind == null || grind.isEmpty ? null : grind,
+    temperatureC: draft.temperatureC,
+    rating: draft.rating,
+    notes: notes == null || notes.isEmpty ? null : notes,
+  );
+}
+
+BrewData addShot(BrewData data, Shot shot) =>
+    data.copyWith(shots: [...data.shots, shot]);
+
+BrewData updateShot(BrewData data, String id, ShotDraft draft) => data.copyWith(
+  shots: [
+    for (final shot in data.shots)
+      if (shot.id == id) applyDraft(shot, draft) else shot,
+  ],
+);
+
+/// Apaga a extração. Se era a referência do grão, o grão fica sem
+/// referência (a referência nunca aponta para uma extração que não existe).
+BrewData deleteShot(BrewData data, String id) => data.copyWith(
+  shots: [
+    for (final shot in data.shots)
+      if (shot.id != id) shot,
+  ],
+  beans: [
+    for (final bean in data.beans)
+      if (bean.referenceShotId == id)
+        bean.copyWith(referenceShotId: null)
+      else
+        bean,
+  ],
+);
