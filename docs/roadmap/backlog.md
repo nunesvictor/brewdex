@@ -8,6 +8,7 @@ Tudo que queremos fazer e ainda não tem versão. Ao planejar uma versão, os it
 | Peso restante do pacote | Descontar a dose de cada extração; avisar quando estiver acabando. |
 | Indicador de frescor | "Descansando", "no auge", "passando do ponto" pela data de torra. No espresso, o descanso costuma ser maior que no coado: as faixas dependem do método. |
 | Variedades como lista de referência | Na v0.1 é texto livre; virar lista quando houver dados para sugerir. |
+| Esconder a variedade igual ao nome ([#23](https://github.com/nunesvictor/brewdex/issues/23)) | Nos varietais (Orfeu Catucaí, Japy), o nome do café é a variedade, e o detalhe do grão repete "Catucaí". Não mostrar a variedade quando for igual ao nome; o dado continua salvo. Visto no teste da v0.1.0. |
 
 ## Preparo
 | Ideia | Notas |
