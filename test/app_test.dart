@@ -1,4 +1,5 @@
 import 'package:brewdex/app.dart';
+import 'package:brewdex/core/theme/app_theme.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -23,6 +24,17 @@ void main() {
 
     expect(find.text(enText.beansEmptyTitle), findsOneWidget);
     expect(Intl.defaultLocale, 'en');
+  });
+
+  testWidgets('o Title leva a cor do fundo do tema em uso (theme-color)', (
+    tester,
+  ) async {
+    await pumpFullApp(tester, initialTheme: ThemeMode.dark);
+
+    final title = tester.widget<Title>(
+      find.byWidgetPredicate((w) => w is Title && w.title == 'BrewDex').last,
+    );
+    expect(title.color, AppTheme.dark().colorScheme.surface);
   });
 
   testWidgets('segue o tema escuro do aparelho', (tester) async {

@@ -30,7 +30,15 @@ class BrewDexApp extends ConsumerWidget {
       // Datas e números formatados sem `locale` explícito (`DateFormat`,
       // `NumberFormat`) seguem o idioma da interface.
       Intl.defaultLocale = Localizations.localeOf(context).toString();
-      return child!;
+      // Na web, o `Title` grava o `<meta name="theme-color">`, que o iPhone
+      // usa na faixa da hora (#21). O do MaterialApp usa sempre o tema
+      // claro; este, abaixo dele, usa o fundo do tema em uso e é refeito
+      // quando o tema muda (Ajustes, ou o aparelho em Automático).
+      return Title(
+        title: 'BrewDex',
+        color: Theme.of(context).colorScheme.surface,
+        child: child!,
+      );
     },
   );
 }
