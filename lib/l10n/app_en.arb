@@ -608,5 +608,56 @@
   "shotNotesHint": "How was it? Sour, bitter, sweet…",
   "@shotNotesHint": {
     "description": "Shots (#8)."
+  },
+  "referenceRecipe": "{dose} g → {yield} g in {seconds} s",
+  "@referenceRecipe": {
+    "description": "Reference recipe (#9).",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "yield": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "referenceBadge": "Reference",
+  "@referenceBadge": {
+    "description": "Reference recipe (#9)."
+  },
+  "referenceTitle": "Reference recipe",
+  "@referenceTitle": {
+    "description": "Reference recipe (#9)."
+  },
+  "referenceRepeat": "Repeat",
+  "@referenceRepeat": {
+    "description": "Reference recipe (#9)."
+  },
+  "referenceHint": "When you nail it, mark the shot as the reference in its ⋮ menu. It shows up here, with a Repeat button.",
+  "@referenceHint": {
+    "description": "Reference recipe (#9)."
+  },
+  "shotPrefilledReference": "Filled in from the reference recipe.",
+  "@shotPrefilledReference": {
+    "description": "Reference recipe (#9)."
+  },
+  "referenceUse": "Use as reference",
+  "@referenceUse": {
+    "description": "Reference recipe (#9)."
+  },
+  "referenceUnset": "Stop using as reference",
+  "@referenceUnset": {
+    "description": "Reference recipe (#9)."
+  },
+  "referenceMarked": "This is now the reference",
+  "@referenceMarked": {
+    "description": "Reference recipe (#9)."
+  },
+  "referenceRemoved": "No reference anymore",
+  "@referenceRemoved": {
+    "description": "Reference recipe (#9)."
   }
 }

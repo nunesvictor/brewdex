@@ -118,5 +118,15 @@
   "shotTemperatureError": "Entre {min} e {max} °C",
   "shotRatingTitle": "Nota",
   "shotNotesLabel": "Comentário",
-  "shotNotesHint": "Como ficou? Ácido, amargo, doce…"
+  "shotNotesHint": "Como ficou? Ácido, amargo, doce…",
+  "referenceRecipe": "{dose} g → {yield} g em {seconds} s",
+  "referenceBadge": "Referência",
+  "referenceTitle": "Receita de referência",
+  "referenceRepeat": "Repetir",
+  "referenceHint": "Quando acertar a mão, marque a extração no ⋮ como referência. Ela aparece aqui, com o botão Repetir.",
+  "shotPrefilledReference": "Preenchido com a receita de referência.",
+  "referenceUse": "Usar como referência",
+  "referenceUnset": "Deixar de ser referência",
+  "referenceMarked": "Agora é a referência",
+  "referenceRemoved": "Sem referência agora"
 }
