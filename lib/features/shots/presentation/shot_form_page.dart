@@ -20,10 +20,19 @@ import 'package:material_ui/material_ui.dart';
 /// Nova extração do grão [beanId] ou, com [shotId], editar uma. Tela
 /// cheia, por cima da navegação.
 class ShotFormPage extends StatelessWidget {
-  const ShotFormPage({required this.beanId, super.key, this.shotId});
+  const ShotFormPage({
+    required this.beanId,
+    super.key,
+    this.shotId,
+    this.fromShotId,
+  });
 
   final String beanId;
   final String? shotId;
+
+  /// Numa nova, a extração de onde copiar a receita (o Repetir da
+  /// referência); sem ela, a última do grão.
+  final String? fromShotId;
 
   @override
   Widget build(BuildContext context) => BrewDataView(
@@ -36,16 +45,27 @@ class ShotFormPage extends StatelessWidget {
           body: Center(child: Text(context.l10n.shotNotFound)),
         );
       }
-      return _ShotForm(data: data, bean: bean, shot: shot);
+      return _ShotForm(
+        data: data,
+        bean: bean,
+        shot: shot,
+        fromShotId: fromShotId,
+      );
     },
   );
 }
 
 class _ShotForm extends ConsumerStatefulWidget {
-  const _ShotForm({required this.data, required this.bean, this.shot});
+  const _ShotForm({
+    required this.data,
+    required this.bean,
+    this.shot,
+    this.fromShotId,
+  });
 
   final BrewData data;
   final Bean bean;
+  final String? fromShotId;
 
   /// A extração sendo editada; `null` numa nova.
   final Shot? shot;
@@ -55,11 +75,27 @@ class _ShotForm extends ConsumerStatefulWidget {
 }
 
 class _ShotFormState extends ConsumerState<_ShotForm> {
-  /// A extração de onde a nova copiou a receita (a última do grão), ou
-  /// `null` (editando, ou a primeira do grão).
+  /// A extração de onde a nova copiou a receita: a pedida (o Repetir), se
+  /// for deste grão; senão, a última do grão. `null` editando, ou na
+  /// primeira do grão.
   late final Shot? _source = widget.shot == null
-      ? shotsOfBeanNewestFirst(widget.data, widget.bean.id).firstOrNull
+      ? _requestedSource ??
+            shotsOfBeanNewestFirst(widget.data, widget.bean.id).firstOrNull
       : null;
+
+  Shot? get _requestedSource => switch (widget.fromShotId) {
+    final id? => switch (shotById(widget.data, id)) {
+      final shot? when shot.beanId == widget.bean.id => shot,
+      _ => null,
+    },
+    null => null,
+  };
+
+  /// A nova veio do Repetir da referência.
+  bool get _fromReference =>
+      widget.fromShotId != null &&
+      _source?.id == widget.fromShotId &&
+      _source?.id == widget.bean.referenceShotId;
 
   late final ShotDraft _initial = switch ((widget.shot, _source)) {
     (final shot?, _) => ShotDraft.of(shot),
@@ -194,7 +230,9 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   if (source != null) ...[
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: scheme.surfaceContainerLow,
+                        color: _fromReference
+                            ? AppColors.of(context).highlightContainer
+                            : scheme.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Padding(
@@ -205,20 +243,24 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         child: Row(
                           children: [
                             Icon(
-                              Icons.history,
+                              _fromReference ? Icons.star : Icons.history,
                               size: 18,
-                              color: scheme.onSurfaceVariant,
+                              color: _fromReference
+                                  ? AppColors.of(context).highlight
+                                  : scheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                l10n.shotPrefilled(
-                                  shotWhen(
-                                    l10n,
-                                    source.createdAt,
-                                    ref.read(clockProvider)(),
-                                  ),
-                                ),
+                                _fromReference
+                                    ? l10n.shotPrefilledReference
+                                    : l10n.shotPrefilled(
+                                        shotWhen(
+                                          l10n,
+                                          source.createdAt,
+                                          ref.read(clockProvider)(),
+                                        ),
+                                      ),
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: scheme.onSurfaceVariant,

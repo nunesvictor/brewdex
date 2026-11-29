@@ -33,6 +33,10 @@ class BeanActions {
   Future<void> update(String id, BeanDraft draft) =>
       _data.change((data) => updateBean(data, id, draft.applyTo));
 
+  /// Marca [shotId] como a referência do grão (ou tira, com `null`).
+  Future<void> markReference(String beanId, String? shotId) =>
+      _data.change((data) => setReference(data, beanId, shotId));
+
   /// Arquivar não apaga nada: o grão sai da lista, as extrações ficam.
   Future<void> setArchived(String id, {required bool archived}) => _data.change(
     (data) => updateBean(data, id, (bean) => bean.copyWith(archived: archived)),

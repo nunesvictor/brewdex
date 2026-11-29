@@ -6,6 +6,7 @@ import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/local_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/fixtures.dart';
 import '../../helpers/helpers.dart';
 
 void main() {
@@ -39,5 +40,19 @@ void main() {
     expect(savedData(store).beans.single.archived, isTrue);
     await actions.setArchived('b1', archived: false);
     expect(savedData(store).beans.single.archived, isFalse);
+  });
+
+  test('marca e tira a referência', () async {
+    final store = storeWith(shotsData());
+    final container = createContainer(
+      overrides: [localStoreProvider.overrideWithValue(store)],
+    );
+    final actions = container.read(beanActionsProvider);
+    await container.read(brewDataProvider.future);
+
+    await actions.markReference('b1', 's1');
+    expect(beanById(savedData(store), 'b1')!.referenceShotId, 's1');
+    await actions.markReference('b1', null);
+    expect(beanById(savedData(store), 'b1')!.referenceShotId, isNull);
   });
 }

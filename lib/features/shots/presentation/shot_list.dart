@@ -3,9 +3,12 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
+import 'package:brewdex/features/beans/beans_providers.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +17,18 @@ import 'package:material_ui/material_ui.dart';
 
 /// As extrações de um grão, da mais recente para a mais antiga.
 class ShotList extends StatelessWidget {
-  const ShotList({required this.beanId, required this.data, super.key});
+  const ShotList({
+    required this.beanId,
+    required this.data,
+    this.referenceShotId,
+    super.key,
+  });
 
   final String beanId;
   final BrewData data;
+
+  /// A referência do grão, marcada na lista.
+  final String? referenceShotId;
 
   @override
   Widget build(BuildContext context) {
@@ -45,20 +56,59 @@ class ShotList extends StatelessWidget {
         for (final shot in shots)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: ShotCard(shot: shot, data: data),
+            child: ShotCard(
+              shot: shot,
+              data: data,
+              isReference: shot.id == referenceShotId,
+            ),
           ),
       ],
     );
   }
 }
 
-enum _Action { edit, delete }
+enum _Action { reference, edit, delete }
 
 class ShotCard extends ConsumerWidget {
-  const ShotCard({required this.shot, required this.data, super.key});
+  const ShotCard({
+    required this.shot,
+    required this.data,
+    this.isReference = false,
+    super.key,
+  });
 
   final Shot shot;
   final BrewData data;
+  final bool isReference;
+
+  /// Marca (ou desmarca) como referência, sem confirmação: o aviso tem
+  /// Desfazer, que volta à referência de antes.
+  Future<void> _toggleReference(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final actions = ref.read(beanActionsProvider);
+    final previous = switch (beanById(data, shot.beanId)) {
+      final bean? => bean.referenceShotId,
+      null => null,
+    };
+    final next = isReference ? null : shot.id;
+    final saved = await runSave(
+      context,
+      () => actions.markReference(shot.beanId, next),
+    );
+    if (!saved) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          next == null ? l10n.referenceRemoved : l10n.referenceMarked,
+        ),
+        action: SnackBarAction(
+          label: l10n.actionUndo,
+          onPressed: () => actions.markReference(shot.beanId, previous),
+        ),
+      ),
+    );
+  }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
@@ -99,8 +149,16 @@ class ShotCard extends ConsumerWidget {
       (null, null) => null,
     };
     final now = ref.watch(clockProvider)();
+    final highlight = AppColors.of(context).highlight;
     return Card(
       margin: EdgeInsets.zero,
+      // A referência ganha um contorno dourado.
+      shape: isReference
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: highlight, width: 2),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
         child: Row(
@@ -123,6 +181,7 @@ class ShotCard extends ConsumerWidget {
                         style: theme.textTheme.titleMedium,
                       ),
                       Text(formatRatio(l10n, shot.ratio), style: muted),
+                      if (isReference) const ReferenceBadge(small: true),
                     ],
                   ),
                   if (grind != null) Text(grind, style: muted),
@@ -149,12 +208,25 @@ class ShotCard extends ConsumerWidget {
             PopupMenuButton<_Action>(
               tooltip: l10n.shotActions,
               onSelected: (action) => switch (action) {
+                _Action.reference => _toggleReference(context, ref),
                 _Action.edit => context.go(
                   Routes.editShot(shot.beanId, shot.id),
                 ),
                 _Action.delete => _delete(context, ref),
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: _Action.reference,
+                  child: ListTile(
+                    leading: Icon(
+                      isReference ? Icons.star : Icons.star_border,
+                      color: highlight,
+                    ),
+                    title: Text(
+                      isReference ? l10n.referenceUnset : l10n.referenceUse,
+                    ),
+                  ),
+                ),
                 PopupMenuItem(
                   value: _Action.edit,
                   child: ListTile(

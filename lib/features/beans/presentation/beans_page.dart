@@ -7,7 +7,9 @@ import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,6 +78,7 @@ class _BeanList extends StatelessWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, i) => BeanCard(
                     bean: beans[i],
+                    data: data,
                     selected: beans[i].id == selectedId,
                   ),
                 ),
@@ -99,9 +102,15 @@ class _BeanList extends StatelessWidget {
 
 /// O cartão de um grão na lista.
 class BeanCard extends ConsumerWidget {
-  const BeanCard({required this.bean, this.selected = false, super.key});
+  const BeanCard({
+    required this.bean,
+    required this.data,
+    this.selected = false,
+    super.key,
+  });
 
   final Bean bean;
+  final BrewData data;
 
   /// Em tela larga, o grão aberto ao lado.
   final bool selected;
@@ -131,8 +140,25 @@ class BeanCard extends ConsumerWidget {
               if (summary.isNotEmpty)
                 Text(summary, style: TextStyle(color: muted)),
               const SizedBox(height: 8),
-              // A receita de referência entra aqui na #9.
-              Text(l10n.beanNoReference, style: TextStyle(color: muted)),
+              if (referenceShot(data, bean) case final reference?) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const ReferenceBadge(),
+                    Text(
+                      referenceRecipe(l10n, reference),
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+                Text(
+                  referenceDetails(l10n, data, reference),
+                  style: TextStyle(color: muted, fontSize: 13),
+                ),
+              ] else
+                Text(l10n.beanNoReference, style: TextStyle(color: muted)),
             ],
           ),
         ),

@@ -17,7 +17,13 @@ abstract final class Routes {
   static const archivedBeans = '/beans/archived';
   static String bean(String id) => '/beans/$id';
   static String editBean(String id) => '/beans/$id/edit';
-  static String newShot(String beanId) => '/beans/$beanId/shots/new';
+
+  /// Nova extração; com [from], começa pela receita dessa extração (o
+  /// Repetir da referência).
+  static String newShot(String beanId, {String? from}) => Uri(
+    path: '/beans/$beanId/shots/new',
+    queryParameters: from == null ? null : {'from': from},
+  ).toString();
   static String editShot(String beanId, String shotId) =>
       '/beans/$beanId/shots/$shotId/edit';
 
@@ -70,8 +76,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'shots/new',
                         parentNavigatorKey: _rootKey,
-                        builder: (_, state) =>
-                            ShotFormPage(beanId: state.pathParameters['id']!),
+                        builder: (_, state) => ShotFormPage(
+                          beanId: state.pathParameters['id']!,
+                          fromShotId: state.uri.queryParameters['from'],
+                        ),
                       ),
                       GoRoute(
                         path: 'shots/:shotId/edit',

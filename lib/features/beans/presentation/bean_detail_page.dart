@@ -11,6 +11,7 @@ import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_list.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -164,6 +165,13 @@ class _Details extends ConsumerWidget {
                   Text(notes),
                 ],
                 const Divider(height: 32),
+                if (referenceShot(data, bean) case final reference?) ...[
+                  ReferenceCard(beanId: bean.id, shot: reference, data: data),
+                  const SizedBox(height: 20),
+                ] else if (shots > 0) ...[
+                  const ReferenceHint(),
+                  const SizedBox(height: 20),
+                ],
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
@@ -179,7 +187,11 @@ class _Details extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                ShotList(beanId: bean.id, data: data),
+                ShotList(
+                  beanId: bean.id,
+                  data: data,
+                  referenceShotId: referenceShot(data, bean)?.id,
+                ),
               ],
             ),
           ),

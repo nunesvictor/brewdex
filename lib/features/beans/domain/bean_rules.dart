@@ -1,5 +1,6 @@
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 
 /// O que o formulário de grão preenche. O resto do [Bean] (id, data de
 /// criação, referência, arquivado) não é do formulário.
@@ -132,3 +133,29 @@ BrewData updateBean(BrewData data, String id, Bean Function(Bean) change) =>
           if (bean.id == id) change(bean) else bean,
       ],
     );
+
+/// A extração de referência do grão, ou `null` (sem referência, ou uma que
+/// não existe mais).
+Shot? referenceShot(BrewData data, Bean bean) {
+  final id = bean.referenceShotId;
+  if (id == null) return null;
+  for (final shot in data.shots) {
+    if (shot.id == id && shot.beanId == bean.id) return shot;
+  }
+  return null;
+}
+
+/// Marca [shotId] como a referência do grão [beanId] (ou tira a
+/// referência, com `null`). Cada grão tem no máximo uma: marcar outra
+/// troca. Uma extração de outro grão não pode ser a referência.
+BrewData setReference(BrewData data, String beanId, String? shotId) {
+  if (shotId != null &&
+      !data.shots.any((s) => s.id == shotId && s.beanId == beanId)) {
+    throw ArgumentError.value(shotId, 'shotId', 'não é uma extração do grão');
+  }
+  return updateBean(
+    data,
+    beanId,
+    (bean) => bean.copyWith(referenceShotId: shotId),
+  );
+}

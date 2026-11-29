@@ -22,3 +22,8 @@ String shotWhen(AppLocalizations l10n, DateTime at, DateTime now) {
     _ => l10n.shotOnDay(DateFormat.Md(l10n.localeName).format(local), time),
   };
 }
+
+/// Gramas sem o ",0" quando é redondo (18 g, 18,5 g): para o resumo da
+/// receita de referência.
+String formatGramsShort(AppLocalizations l10n, double grams) =>
+    NumberFormat('0.#', l10n.localeName).format(grams);
