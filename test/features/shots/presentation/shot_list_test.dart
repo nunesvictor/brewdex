@@ -1,0 +1,141 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/fixtures.dart';
+import '../../../helpers/helpers.dart';
+
+Future<void> openBean(
+  WidgetTester tester,
+  String id, {
+  LocalStore? store,
+  List<Locale> locales = const [portuguese],
+  Size size = compactSize,
+}) => pumpFullApp(
+  tester,
+  store: store ?? storeWith(shotsData()),
+  location: Routes.bean(id),
+  locales: locales,
+  size: size,
+  overrides: [clockProvider.overrideWithValue(() => today)],
+);
+
+Future<void> openMenu(WidgetTester tester, int index) async {
+  await tester.tap(find.byTooltip(ptText.shotActions).at(index));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('as extrações do grão, da mais recente para a mais antiga', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await openBean(tester, 'b1');
+
+    final recipes = [
+      '18,0 g → 36,0 g · 28 s',
+      '18,5 g → 38,0 g · 24 s',
+      '18,0 g → 34,0 g · 33 s',
+    ];
+    final tops = [for (final r in recipes) tester.getTopLeft(find.text(r)).dy];
+    expect(tops, orderedEquals([...tops]..sort()));
+    expect(find.text(ptText.beanShotCount(3)), findsOneWidget);
+    // Proporção, moedor e regulagem, quando, nota e comentário.
+    expect(find.text('1:2,0'), findsOneWidget);
+    expect(find.text('Kingrinder K6 na 12'), findsOneWidget);
+    expect(find.text('Comandante'), findsOneWidget);
+    expect(find.text('Regulagem 11'), findsOneWidget);
+    expect(find.text('hoje, 09:05'), findsOneWidget);
+    expect(find.text('ontem, 09:10'), findsOneWidget);
+    expect(find.bySemanticsLabel(ptText.shotRatingLabel(4)), findsOneWidget);
+    expect(find.text(ptText.shotNoRating), findsNWidgets(2));
+    expect(find.text('Doce, um pouco ácido no fim'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('extração sem moedor nem regulagem: só a receita', (
+    tester,
+  ) async {
+    final data = shotsData();
+    final bare = data.copyWith(
+      shots: [data.shots.last.copyWith(grinderId: null, grindSetting: null)],
+    );
+    await openBean(tester, 'b1', store: storeWith(bare));
+
+    expect(find.text('18,0 g → 34,0 g · 33 s'), findsOneWidget);
+    expect(find.textContaining('Regulagem'), findsNothing);
+  });
+
+  testWidgets('grão sem extrações: um convite', (tester) async {
+    await openBean(tester, 'b2');
+
+    expect(find.text(ptText.shotsEmptyTitle), findsOneWidget);
+    expect(find.text(ptText.shotsEmptyBody), findsOneWidget);
+  });
+
+  testWidgets('o botão flutuante abre a nova extração', (tester) async {
+    await openBean(tester, 'b2');
+
+    await tester.tap(find.widgetWithText(FloatingActionButton, ptText.shotNew));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ShotFormPage), findsOneWidget);
+  });
+
+  testWidgets('Editar abre a extração no formulário', (tester) async {
+    await openBean(tester, 'b1');
+    await openMenu(tester, 0);
+    await tester.tap(find.text(ptText.actionEdit));
+    await tester.pumpAndSettle();
+
+    expect(find.text(ptText.shotEditTitle), findsOneWidget);
+    expect(
+      find.widgetWithText(TextField, 'Doce, um pouco ácido no fim'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Apagar pede confirmação; cancelar não apaga', (tester) async {
+    final store = storeWith(shotsData());
+    await openBean(tester, 'b1', store: store);
+
+    await openMenu(tester, 0);
+    await tester.tap(find.text(ptText.actionDelete));
+    await tester.pumpAndSettle();
+    expect(find.text(ptText.shotDeleteTitle), findsOneWidget);
+    await tester.tap(find.text(ptText.actionCancel));
+    await tester.pumpAndSettle();
+    expect(store.writes, 0);
+
+    await openMenu(tester, 0);
+    await tester.tap(find.text(ptText.actionDelete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, ptText.actionDelete));
+    await tester.pumpAndSettle();
+
+    expect(find.text('18,0 g → 36,0 g · 28 s'), findsNothing);
+    expect(shotById(savedData(store), 's1'), isNull);
+  });
+
+  testWidgets('grão arquivado: sem nova extração', (tester) async {
+    final data = shotsData();
+    final archived = data.copyWith(
+      beans: [data.beans.first.copyWith(archived: true)],
+    );
+    await openBean(tester, 'b1', store: storeWith(archived));
+
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('em tela larga e em inglês', (tester) async {
+    await openBean(tester, 'b1', locales: const [english], size: expandedSize);
+
+    expect(find.text('18.0 g → 36.0 g · 28 s'), findsOneWidget);
+    expect(find.text('Kingrinder K6 at 12'), findsOneWidget);
+    expect(find.text('today, 09:05'), findsOneWidget);
+  });
+}

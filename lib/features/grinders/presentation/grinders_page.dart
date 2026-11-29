@@ -42,6 +42,10 @@ class GrindersPane extends ConsumerWidget {
       // Na lista vazia, o convite já tem o botão.
       floatingActionButton: hasGrinders
           ? FloatingActionButton.extended(
+              // Em tela larga há dois botões flutuantes na tela (lista e
+              // detalhe); sem tag, a troca de tela não tenta animá-los
+              // como o mesmo botão.
+              heroTag: null,
               onPressed: () => _create(context, ref),
               icon: const Icon(Icons.add),
               label: Text(l10n.grinderNew),

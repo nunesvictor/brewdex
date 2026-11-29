@@ -83,6 +83,10 @@ class _BeanList extends StatelessWidget {
           floatingActionButton: beans.isEmpty
               ? null
               : FloatingActionButton.extended(
+                  // Em tela larga há dois botões flutuantes na tela (lista e
+                  // detalhe); sem tag, a troca de tela não tenta animá-los
+                  // como o mesmo botão.
+                  heroTag: null,
                   onPressed: () => context.go(Routes.newBean),
                   icon: const Icon(Icons.add),
                   label: Text(l10n.beanNew),

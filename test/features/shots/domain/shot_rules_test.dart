@@ -1,0 +1,179 @@
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/fixtures.dart';
+
+void main() {
+  final data = shotsData();
+
+  group('rascunho', () {
+    test('dose, rendimento e tempo obrigatórios e maiores que zero', () {
+      expect(checkShot(const ShotDraft()), {
+        ShotFieldProblem.dose,
+        ShotFieldProblem.yield,
+        ShotFieldProblem.time,
+      });
+      expect(
+        checkShot(
+          const ShotDraft(doseGrams: 0, yieldGrams: 36, timeSeconds: 28),
+        ),
+        {ShotFieldProblem.dose},
+      );
+      expect(
+        checkShot(
+          const ShotDraft(doseGrams: 18, yieldGrams: 36, timeSeconds: 28),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('temperatura, se houver, entre 70 e 100 °C', () {
+      ShotDraft at(int t) => ShotDraft(
+        doseGrams: 18,
+        yieldGrams: 36,
+        timeSeconds: 28,
+        temperatureC: t,
+      );
+
+      expect(checkShot(at(69)), {ShotFieldProblem.temperature});
+      expect(checkShot(at(101)), {ShotFieldProblem.temperature});
+      expect(checkShot(at(70)), isEmpty);
+      expect(checkShot(at(100)), isEmpty);
+    });
+
+    test('a proporção só com dose e rendimento válidos', () {
+      expect(const ShotDraft(doseGrams: 18, yieldGrams: 36).ratio, 2);
+      expect(const ShotDraft(doseGrams: 18).ratio, isNull);
+      expect(const ShotDraft(doseGrams: 0, yieldGrams: 36).ratio, isNull);
+      expect(const ShotDraft(doseGrams: 18, yieldGrams: 0).ratio, isNull);
+    });
+
+    test(
+      'a partir da última: copia a receita, não a nota nem o comentário',
+      () {
+        final draft = ShotDraft.prefilledFrom(data.shots.first);
+
+        expect(draft.doseGrams, 18);
+        expect(draft.grinderId, 'g1');
+        expect(draft.grindSetting, '12');
+        expect(draft.temperatureC, 93);
+        expect(draft.rating, isNull);
+        expect(draft.notes, isNull);
+      },
+    );
+
+    test('para editar: todos os campos', () {
+      final shot = data.shots.first;
+
+      expect(applyDraft(shot, ShotDraft.of(shot)), shot);
+    });
+
+    test('aplica sem espaços nas pontas; vazio vira nulo', () {
+      final shot = applyDraft(
+        data.shots.first,
+        const ShotDraft(
+          doseGrams: 18.2,
+          yieldGrams: 36,
+          timeSeconds: 27,
+          grindSetting: '  ',
+          notes: ' bom ',
+        ),
+      );
+
+      expect(shot.doseGrams, 18.2);
+      expect(shot.grindSetting, isNull);
+      expect(shot.grinderId, isNull);
+      expect(shot.notes, 'bom');
+      expect(shot.rating, isNull);
+    });
+  });
+
+  test('lê números com vírgula ou ponto', () {
+    expect(parseDecimal('18,5'), 18.5);
+    expect(parseDecimal(' 18.5 '), 18.5);
+    expect(parseDecimal(''), isNull);
+    expect(parseDecimal('abc'), isNull);
+  });
+
+  test('arredonda ao décimo de grama', () {
+    expect(roundGrams(18.1 + gramsStep), 18.2);
+    expect(roundGrams(0.30000000000000004), 0.3);
+  });
+
+  test('extrações do grão, da mais recente para a mais antiga', () {
+    expect(shotsOfBeanNewestFirst(data, 'b1').map((s) => s.id), [
+      's1',
+      's2',
+      's3',
+    ]);
+    expect(shotsOfBeanNewestFirst(data, 'b2'), isEmpty);
+    expect(shotById(data, 's2')?.timeSeconds, 24);
+    expect(shotById(data, 'nada'), isNull);
+  });
+
+  group('moedor de uma extração nova', () {
+    test('o da extração mais recente de qualquer grão', () {
+      expect(defaultGrinderId(data), 'g1');
+    });
+
+    test('ignora extrações sem moedor', () {
+      final noGrinder = data.copyWith(
+        shots: [
+          ...data.shots,
+          data.shots.first.copyWith(
+            id: 's9',
+            grinderId: null,
+            createdAt: DateTime.utc(2026, 11, 29),
+          ),
+        ],
+      );
+
+      expect(defaultGrinderId(noGrinder), 'g1');
+    });
+
+    test('sem extração com moedor, o primeiro em ordem alfabética', () {
+      expect(defaultGrinderId(data.copyWith(shots: const [])), 'g2');
+    });
+
+    test('sem moedor nenhum, nenhum', () {
+      expect(defaultGrinderId(const BrewData()), isNull);
+    });
+
+    test('procura o moedor pelo id', () {
+      expect(grinderById(data, 'g2')?.name, 'Comandante');
+      expect(grinderById(data, null), isNull);
+    });
+  });
+
+  test('cria e edita', () {
+    final shot = Shot(
+      id: 's4',
+      beanId: 'b2',
+      doseGrams: 18,
+      yieldGrams: 36,
+      timeSeconds: 28,
+      createdAt: today,
+    );
+    final added = addShot(data, shot);
+    expect(shotById(added, 's4'), shot);
+
+    final updated = updateShot(
+      added,
+      's4',
+      const ShotDraft(doseGrams: 19, yieldGrams: 40, timeSeconds: 30),
+    );
+    expect(shotById(updated, 's4')?.doseGrams, 19);
+    expect(shotById(updated, 's1'), data.shots.first);
+  });
+
+  test('apagar a referência deixa o grão sem referência', () {
+    final deleted = deleteShot(data, 's2');
+
+    expect(shotById(deleted, 's2'), isNull);
+    expect(deleted.beans.first.referenceShotId, isNull);
+    // Apagar outra extração não mexe na referência.
+    expect(deleteShot(data, 's1').beans.first.referenceShotId, 's2');
+  });
+}
