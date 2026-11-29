@@ -128,5 +128,22 @@
   "referenceUse": "Usar como referência",
   "referenceUnset": "Deixar de ser referência",
   "referenceMarked": "Agora é a referência",
-  "referenceRemoved": "Sem referência agora"
+  "referenceRemoved": "Sem referência agora",
+  "settingsData": "Dados",
+  "backupHint": "Os dados ficam só neste navegador. Exporte de vez em quando para não perder nada.",
+  "backupExport": "Exportar backup",
+  "backupExportHint": "Baixa todos os dados num arquivo .json",
+  "backupImport": "Importar backup",
+  "backupImportHint": "Substitui os dados deste aparelho",
+  "backupExported": "Backup salvo: {name}",
+  "backupExportError": "Não foi possível exportar. Tente de novo.",
+  "backupRefusedTitle": "Não dá para importar",
+  "backupUnreadable": "Este arquivo não é um backup do BrewDex (ou está danificado). Nada foi mudado.",
+  "backupNewerVersion": "Este arquivo veio de uma versão mais nova do BrewDex. Atualize o app e tente de novo. Nada foi mudado.",
+  "backupConfirmTitle": "Substituir os dados?",
+  "backupNow": "Agora",
+  "backupFile": "Arquivo",
+  "backupConfirmBody": "Tudo o que está neste aparelho é trocado pelo arquivo {name}. Não dá para desfazer.",
+  "backupReplace": "Substituir",
+  "backupImported": "Backup importado"
 }

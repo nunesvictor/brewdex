@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:brewdex/features/local/data/backup_files.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
@@ -9,6 +10,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Onde o documento fica guardado. Nos testes, um [MemoryLocalStore].
 final localStoreProvider = Provider<LocalStore>(
   (ref) => const PrefsLocalStore(),
+);
+
+/// Baixar e escolher o arquivo de backup. Nos testes, um falso.
+final backupFilesProvider = Provider<BackupFiles>(
+  (ref) => const BrowserBackupFiles(),
 );
 
 /// Todos os dados do usuário, carregados do aparelho.
@@ -32,6 +38,18 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
       throw const DataFailure(DataProblem.unreadable);
     }
     return decodeBrewData(json);
+  }
+
+  /// Troca todos os dados por [data] (importar um backup). Funciona mesmo
+  /// se a leitura dos dados salvos falhou: é o jeito de sair desse estado.
+  /// Grava antes de mostrar: se a gravação falhar, nada muda.
+  Future<void> replaceAll(BrewData data) async {
+    final raw = jsonEncode(encodeBrewData(data));
+    final store = ref.read(localStoreProvider);
+    final write = _lastWrite.then((_) => store.write(raw));
+    _lastWrite = write.then<void>((_) {}, onError: (_) {});
+    await write;
+    state = AsyncData(data);
   }
 
   /// Aplica [change] aos dados e grava o documento inteiro.

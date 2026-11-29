@@ -176,4 +176,49 @@ void main() {
     await second;
     expect(decodeBrewData(jsonDecode(store.raw!)).grinders, isEmpty);
   });
+
+  group('substituir tudo (importar)', () {
+    test('grava e mostra os dados novos', () async {
+      final store = MemoryLocalStore();
+      final container = containerWith(store);
+      await container.read(brewDataProvider.future);
+
+      await container
+          .read(brewDataProvider.notifier)
+          .replaceAll(BrewData(grinders: [grinder]));
+
+      expect(container.read(brewDataProvider).value?.grinders, [grinder]);
+      expect(decodeBrewData(jsonDecode(store.raw!)).grinders, [grinder]);
+    });
+
+    test('funciona mesmo com os dados salvos ilegíveis', () async {
+      final store = MemoryLocalStore('{quebrado');
+      final container = containerWith(store);
+      await expectLater(
+        container.read(brewDataProvider.future),
+        throwsA(isA<DataFailure>()),
+      );
+
+      await container
+          .read(brewDataProvider.notifier)
+          .replaceAll(BrewData(grinders: [grinder]));
+
+      expect(container.read(brewDataProvider).value?.grinders, [grinder]);
+    });
+
+    test('se a gravação falhar, nada muda', () async {
+      final store = ControlledStore()..fail = true;
+      final container = containerWith(store);
+      await container.read(brewDataProvider.future);
+
+      await expectLater(
+        container
+            .read(brewDataProvider.notifier)
+            .replaceAll(BrewData(grinders: [grinder])),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(container.read(brewDataProvider).value, const BrewData());
+    });
+  });
 }
