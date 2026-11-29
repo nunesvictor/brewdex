@@ -12,6 +12,10 @@ const _excluded = [
   'lib/l10n/app_localizations_en.dart',
   'lib/l10n/app_localizations_pt.dart',
   'lib/main.dart',
+  // Só rodam no navegador: a VM dos testes não os carrega (browser.dart só
+  // os exporta).
+  'lib/core/web/browser.dart',
+  'lib/core/web/browser_web.dart',
 ];
 
 void main(List<String> args) {

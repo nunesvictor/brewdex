@@ -1,0 +1,70 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:typed_data';
+
+import 'package:web/web.dart' as web;
+
+/// Arquivo escolhido: nome e conteúdo.
+typedef PickedFile = ({String name, Uint8List bytes});
+
+/// Abre o seletor de arquivos do sistema; `null` se a pessoa desistir.
+///
+/// O `<input type=file>` fica na página até a escolha chegar: o Safari do
+/// iOS não avisa a escolha (evento `change`) a um input fora da página, que
+/// é o que o `file_picker` faz (lição do iShinyDex, frontend#120). Este
+/// arquivo só roda no navegador e fica fora da cobertura dos testes (VM).
+Future<PickedFile?> pickFileInPage({required String accept}) {
+  final completer = Completer<PickedFile?>();
+  final input = web.HTMLInputElement()
+    ..type = 'file'
+    ..accept = accept;
+  // Invisível, mas na página (sem display:none, que alguns navegadores
+  // tratam como fora dela).
+  input.style.cssText =
+      'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;'
+      'pointer-events:none';
+
+  void finish(PickedFile? file, [Object? error]) {
+    input.remove();
+    if (completer.isCompleted) return;
+    error == null ? completer.complete(file) : completer.completeError(error);
+  }
+
+  Future<void> read(web.File file) async {
+    try {
+      final buffer = await file.arrayBuffer().toDart;
+      finish((name: file.name, bytes: buffer.toDart.asUint8List()));
+    } on Object catch (error) {
+      finish(null, error);
+    }
+  }
+
+  input
+    ..addEventListener(
+      'change',
+      (web.Event _) {
+        final file = input.files?.item(0);
+        file == null ? finish(null) : unawaited(read(file));
+      }.toJS,
+    )
+    ..addEventListener('cancel', ((web.Event _) => finish(null)).toJS);
+  web.document.body!.append(input);
+  input.click();
+  return completer.future;
+}
+
+/// Baixa [bytes] como o arquivo [name]: um link temporário para um Blob.
+void downloadFile(String name, Uint8List bytes, {required String type}) {
+  final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: type));
+  final url = web.URL.createObjectURL(blob);
+  final link = web.HTMLAnchorElement()
+    ..href = url
+    ..download = name
+    ..style.display = 'none';
+  web.document.body!.append(link);
+  link
+    ..click()
+    ..remove();
+  // O navegador já começou o download; o endereço pode ser liberado depois.
+  Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
+}

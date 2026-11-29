@@ -5,6 +5,7 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_theme_mode.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/local/local_providers.dart';
+import 'package:brewdex/features/local/presentation/backup_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,6 +76,9 @@ class _SettingsList extends ConsumerWidget {
           const Divider(indent: 24, endIndent: 24, height: 24),
           header(l10n.settingsAppearance),
           const _ThemeChoice(),
+          const Divider(indent: 24, endIndent: 24, height: 24),
+          header(l10n.settingsData),
+          const BackupSection(),
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(

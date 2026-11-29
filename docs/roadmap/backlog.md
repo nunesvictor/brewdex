@@ -29,5 +29,6 @@ Tudo que queremos fazer e ainda não tem versão. Ao planejar uma versão, os it
 | --- | --- |
 | Sync pelo Dropbox | Reaproveitar o `features/sync` do iShinyDex; o documento da v0.1 já é o formato. Forte candidata à v0.2. |
 | Funcionar sem internet | Guardar o app no aparelho (service worker com cache por versão, como o `sw.js` do iShinyDex) para abrir offline. O esqueleto (#2) sai sem isso. |
+| Lembrete de backup | Um aviso no app depois de N dias sem exportar (decidido na #10: na v0.1, só o texto fixo em Ajustes → Dados). Perde o sentido quando o sync chegar; baixa prioridade. |
 | Modo de demonstração | Dados de exemplo em memória, como o `/demo/` do iShinyDex. |
 | App nativo (iOS) | Como o `.ipa` do iShinyDex, depois que o web estiver estável. |

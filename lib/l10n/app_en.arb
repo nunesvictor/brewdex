@@ -659,5 +659,83 @@
   "referenceRemoved": "No reference anymore",
   "@referenceRemoved": {
     "description": "Reference recipe (#9)."
+  },
+  "settingsData": "Data",
+  "@settingsData": {
+    "description": "Backup (#10)."
+  },
+  "backupHint": "Your data lives only in this browser. Export now and then so you don't lose anything.",
+  "@backupHint": {
+    "description": "Backup (#10)."
+  },
+  "backupExport": "Export backup",
+  "@backupExport": {
+    "description": "Backup (#10)."
+  },
+  "backupExportHint": "Downloads all your data as a .json file",
+  "@backupExportHint": {
+    "description": "Backup (#10)."
+  },
+  "backupImport": "Import backup",
+  "@backupImport": {
+    "description": "Backup (#10)."
+  },
+  "backupImportHint": "Replaces the data on this device",
+  "@backupImportHint": {
+    "description": "Backup (#10)."
+  },
+  "backupExported": "Backup saved: {name}",
+  "@backupExported": {
+    "description": "Backup (#10).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupExportError": "Couldn't export. Try again.",
+  "@backupExportError": {
+    "description": "Backup (#10)."
+  },
+  "backupRefusedTitle": "Can't import",
+  "@backupRefusedTitle": {
+    "description": "Backup (#10)."
+  },
+  "backupUnreadable": "This file isn't a BrewDex backup (or it's damaged). Nothing was changed.",
+  "@backupUnreadable": {
+    "description": "Backup (#10)."
+  },
+  "backupNewerVersion": "This file comes from a newer version of BrewDex. Update the app and try again. Nothing was changed.",
+  "@backupNewerVersion": {
+    "description": "Backup (#10)."
+  },
+  "backupConfirmTitle": "Replace your data?",
+  "@backupConfirmTitle": {
+    "description": "Backup (#10)."
+  },
+  "backupNow": "Now",
+  "@backupNow": {
+    "description": "Backup (#10)."
+  },
+  "backupFile": "File",
+  "@backupFile": {
+    "description": "Backup (#10)."
+  },
+  "backupConfirmBody": "Everything on this device is replaced by the file {name}. This can't be undone.",
+  "@backupConfirmBody": {
+    "description": "Backup (#10).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupReplace": "Replace",
+  "@backupReplace": {
+    "description": "Backup (#10)."
+  },
+  "backupImported": "Backup imported",
+  "@backupImported": {
+    "description": "Backup (#10)."
   }
 }
