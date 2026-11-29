@@ -55,6 +55,10 @@ class BeanDetailPane extends ConsumerWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.beanArchived(bean.name)),
+        // Com um botão, o Flutter deixa o aviso na tela até alguém tocar
+        // nele (persist); um Desfazer some sozinho depois de alguns
+        // segundos (#25).
+        persist: false,
         action: SnackBarAction(
           label: l10n.actionUndo,
           onPressed: () => actions.setArchived(bean.id, archived: false),

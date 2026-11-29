@@ -102,6 +102,10 @@ class ShotCard extends ConsumerWidget {
         content: Text(
           next == null ? l10n.referenceRemoved : l10n.referenceMarked,
         ),
+        // Com um botão, o Flutter deixa o aviso na tela até alguém tocar
+        // nele (persist); um Desfazer some sozinho depois de alguns
+        // segundos (#25).
+        persist: false,
         action: SnackBarAction(
           label: l10n.actionUndo,
           onPressed: () => actions.markReference(shot.beanId, previous),

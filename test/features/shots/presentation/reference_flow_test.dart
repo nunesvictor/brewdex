@@ -97,6 +97,20 @@ void main() {
     expect(referenceOf(store, 'b1'), 's2');
   });
 
+  testWidgets('o aviso com Desfazer some sozinho', (tester) async {
+    await open(tester, Routes.bean('b1'));
+
+    await openMenuOf(tester, '18,0 g → 36,0 g · 28 s');
+    await tester.tap(find.text(ptText.referenceUse));
+    await tester.pumpAndSettle();
+    expect(find.text(ptText.referenceMarked), findsOneWidget);
+
+    // A duração padrão do aviso é de 4 s.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(ptText.referenceMarked), findsNothing);
+  });
+
   testWidgets('deixar de ser referência: o grão fica com a dica', (
     tester,
   ) async {

@@ -88,6 +88,18 @@ void main() {
     );
   });
 
+  testWidgets('o aviso de arquivado some sozinho', (tester) async {
+    await openBean(tester, 'b1');
+    await openMenu(tester, 'Mantiqueira');
+    await tester.tap(find.text(ptText.actionArchive));
+    await tester.pumpAndSettle();
+    expect(find.text(ptText.beanArchived('Mantiqueira')), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(ptText.beanArchived('Mantiqueira')), findsNothing);
+  });
+
   testWidgets('Arquivar que falha: avisa e fica no grão', (tester) async {
     await openBean(
       tester,
