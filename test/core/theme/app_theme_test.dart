@@ -1,5 +1,6 @@
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/theme/app_theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,5 +66,23 @@ void main() {
     expect(theme.cardTheme.color, AppPalette.creme.light.surfaceContainerLow);
     expect(theme.inputDecorationTheme.border, isA<OutlineInputBorder>());
     expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
+  });
+
+  test('no iOS, a barra de título fica no fundo e não escurece ao rolar', () {
+    final scheme = AppTheme.dark().colorScheme;
+    final ios = AppTheme.appBarTheme(scheme, TargetPlatform.iOS)!;
+
+    expect(ios.backgroundColor, scheme.surface);
+    expect(ios.surfaceTintColor, Colors.transparent);
+    expect(ios.scrolledUnderElevation, 1);
+    expect(AppTheme.appBarTheme(scheme, TargetPlatform.android), isNull);
+  });
+
+  test('o tema usa a barra do iOS quando a plataforma é iOS', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final theme = AppTheme.light();
+    debugDefaultTargetPlatformOverride = null;
+
+    expect(theme.appBarTheme.backgroundColor, theme.colorScheme.surface);
   });
 }

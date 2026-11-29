@@ -19,25 +19,36 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Diário de café: grãos, extrações e a receita que deu certo.">
-  <!-- A barra do navegador (e a de status do iPhone) na cor do fundo do
-       app, no claro e no escuro: a mesma `surface` da paleta A · Creme. -->
-  <meta name="theme-color" content="#FBF7F2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1A1512" media="(prefers-color-scheme: dark)">
+  <!-- A faixa da hora do iPhone e a barra do navegador (#21): a cor do
+       fundo do app (colorScheme.surface da paleta A · Creme), no claro e no
+       escuro. Conferido em test/web_index_test.dart. O app atualiza a cor
+       quando o tema muda (o Title em app.dart). -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF7F2">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1A1512">
+  <!-- O fundo da página aparece atrás da faixa da hora e antes do primeiro
+       quadro do Flutter: sem ele, branco. -->
+  <style>
+    body { background-color: #FBF7F2; }
+    @media (prefers-color-scheme: dark) { body { background-color: #1A1512; } }
+    /* Tema fixo de Ajustes (o script no fim do head marca o <html>): vence
+       o do aparelho. */
+    :root[data-theme="light"] body { background-color: #FBF7F2; }
+    :root[data-theme="dark"] body { background-color: #1A1512; }
+  </style>
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <!-- viewport-fit=cover (#21, como no iShinyDex desde o Flutter 3.50): o
+       app ocupa a tela toda, inclusive atrás do relógio e do indicador de
+       home. Sem isto, o iPhone pinta a faixa do topo com o fundo da página e
+       desfoca o começo do app embaixo dela (o "esfumaçado" nas ações da
+       barra de título). Com isto, o MediaQuery enxerga o notch: a AppBar e a
+       NavigationBar reservam o espaço sozinhas. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <!-- "default": o iOS pinta a faixa da hora com o theme-color e escolhe o
+       texto que contrasta (escuro no claro, branco no escuro). -->
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="BrewDex">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
@@ -47,6 +58,25 @@
 
   <title>BrewDex</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Tema escolhido em Ajustes (shared_preferences no localStorage:
+       "flutter.brewdex.themeMode"): com Claro ou Escuro, o <html> ganha
+       data-theme e as duas metas theme-color passam a ter a cor desse tema,
+       para a faixa da hora não seguir o modo do aparelho. Em Automático,
+       valem os media queries. -->
+  <script>
+    (() => {
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem('flutter.brewdex.themeMode'));
+      } catch (_) {}
+      if (saved !== 'light' && saved !== 'dark') return;
+      document.documentElement.dataset.theme = saved;
+      const color = saved === 'dark' ? '#1A1512' : '#FBF7F2';
+      for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+        meta.content = color;
+      }
+    })();
+  </script>
 </head>
 <body>
   <!--
