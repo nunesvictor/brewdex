@@ -3,6 +3,7 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,8 @@ void main() {
     );
     expect(find.text('Torrado em 20/11/2026 · há 8 dias'), findsOneWidget);
     expect(find.text('Aberto em 25/11/2026 · há 3 dias'), findsOneWidget);
+    // Com as duas datas, o frescor vem da torra.
+    expect(find.text(ptText.freshPeak), findsOneWidget);
     expect(find.text('Doce, chocolate ao leite.'), findsOneWidget);
     expect(find.text(ptText.beanShotCount(1)), findsOneWidget);
   });
@@ -52,6 +55,7 @@ void main() {
     expect(find.text('Sítio Exemplo'), findsOneWidget);
     expect(find.textContaining('Torrado em'), findsNothing);
     expect(find.text('Aberto em 26/11/2026 · há 2 dias'), findsOneWidget);
+    expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
     expect(find.text(ptText.beanShotCount(0)), findsOneWidget);
   });
 
@@ -121,6 +125,7 @@ void main() {
 
     expect(find.text('Bourbon Amarelo'), findsOneWidget);
     expect(find.byTooltip(ptText.beanActions('Bourbon Amarelo')), findsNothing);
+    expect(find.byType(FreshnessChip), findsNothing);
   });
 
   testWidgets('grão que não existe', (tester) async {

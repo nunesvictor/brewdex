@@ -5,8 +5,10 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
+import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
@@ -123,7 +125,9 @@ class BeanCard extends ConsumerWidget {
     final muted = selected
         ? scheme.onSecondaryContainer
         : scheme.onSurfaceVariant;
-    final summary = beanSummary(l10n, bean, ref.watch(clockProvider)());
+    final today = ref.watch(clockProvider)();
+    final summary = beanSummary(l10n, bean, today);
+    final freshness = freshnessOf(bean, today);
     return Card(
       margin: EdgeInsets.zero,
       color: selected ? scheme.secondaryContainer : null,
@@ -135,7 +139,17 @@ class BeanCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(bean.roaster, style: TextStyle(color: muted)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(bean.roaster, style: TextStyle(color: muted)),
+                  ),
+                  if (freshness != null) ...[
+                    const SizedBox(width: 8),
+                    FreshnessChip(freshness),
+                  ],
+                ],
+              ),
               Text(bean.name, style: theme.textTheme.titleMedium),
               if (summary.isNotEmpty)
                 Text(summary, style: TextStyle(color: muted)),

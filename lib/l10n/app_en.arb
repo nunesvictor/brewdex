@@ -792,5 +792,25 @@
   "beanOpenedDateFuture": "The opening date can't be in the future",
   "@beanOpenedDateFuture": {
     "description": "Opening date (#30)."
+  },
+  "freshResting": "Resting",
+  "@freshResting": {
+    "description": "Freshness chip (#31)."
+  },
+  "freshPeak": "At its peak",
+  "@freshPeak": {
+    "description": "Freshness chip (#31)."
+  },
+  "freshOpenedRecently": "Recently opened",
+  "@freshOpenedRecently": {
+    "description": "Freshness chip (#31)."
+  },
+  "freshFinishSoon": "Finish it soon",
+  "@freshFinishSoon": {
+    "description": "Freshness chip (#31)."
+  },
+  "freshPast": "Past its best",
+  "@freshPast": {
+    "description": "Freshness chip (#31)."
   }
 }

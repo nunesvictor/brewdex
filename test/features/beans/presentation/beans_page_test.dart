@@ -40,6 +40,9 @@ void main() {
       // Sem data de torra, a idade vem da abertura (#30).
       expect(find.text('aberto há 2 dias'), findsOneWidget);
       expect(find.text(ptText.beanNoReference), findsNWidgets(3));
+      // O selo de frescor (#31): torrados há 8 e 15 dias, aberto há 2.
+      expect(find.text(ptText.freshPeak), findsNWidgets(2));
+      expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
     });
 
     testWidgets('tocar num grão abre o detalhe', (tester) async {
