@@ -22,6 +22,9 @@ abstract class Bean with _$Bean {
     @JsonKey(unknownEnumValue: CoffeeProcess.other) CoffeeProcess? process,
     String? variety,
     @DateOnlyConverter() DateTime? roastDate,
+    // Quando o pacote foi aberto: a idade do café quando o pacote não traz
+    // a data de torra (#30, formato v2).
+    @DateOnlyConverter() DateTime? openedDate,
     // A extração de referência mora no grão, e não como um `isReference` em
     // cada extração: assim o próprio formato garante no máximo uma.
     String? referenceShotId,

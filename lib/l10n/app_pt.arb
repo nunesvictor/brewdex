@@ -147,5 +147,11 @@
   "backupReplace": "Substituir",
   "backupImported": "Backup importado",
   "shotTimeReference": "Referência: {seconds} s",
-  "shotTimeLast": "Última: {seconds} s"
+  "shotTimeLast": "Última: {seconds} s",
+  "openedDaysAgo": "{days, plural, =0{aberto hoje} =1{aberto ontem} other{aberto há {days} dias}}",
+  "openedOn": "Aberto em {date} · {ago}",
+  "beanOpenedDateLabel": "Data de abertura",
+  "beanOpenedDateClear": "Limpar a data de abertura",
+  "beanOpenedDateHint": "Conta a idade do café quando o pacote não traz a data de torra.",
+  "beanOpenedDateFuture": "A data de abertura não pode ser no futuro"
 }

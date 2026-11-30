@@ -56,6 +56,13 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
   late CoffeeProcess? _process = widget.bean?.process;
   late DateTime? _roastDate = widget.bean?.roastDate;
 
+  /// No grão novo, hoje: o pacote costuma ser cadastrado quando é aberto
+  /// (#30). Dá para trocar ou limpar.
+  late DateTime? _openedDate = switch (widget.bean) {
+    final bean? => bean.openedDate,
+    null => DateUtils.dateOnly(_today),
+  };
+
   /// Os erros aparecem só depois da primeira tentativa de salvar.
   Set<BeanFieldProblem> _problems = const {};
   bool _saving = false;
@@ -75,6 +82,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     process: _process,
     variety: _variety.text,
     roastDate: _roastDate,
+    openedDate: _openedDate,
     notes: _notes.text,
   );
 
@@ -105,16 +113,26 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     if (saved) context.go(Routes.bean(id!));
   }
 
-  Future<void> _pickRoastDate() async {
+  /// Abre o calendário em [current] (ou hoje). Sem datas no futuro: o café
+  /// ainda não foi torrado, nem o pacote aberto.
+  Future<DateTime?> _pickDate(DateTime? current) {
     final today = _today;
-    final picked = await showDatePicker(
+    return showDatePicker(
       context: context,
-      initialDate: _roastDate ?? today,
+      initialDate: current ?? today,
       firstDate: DateTime(2000),
-      // Sem datas no futuro: o café ainda não foi torrado.
       lastDate: today,
     );
+  }
+
+  Future<void> _pickRoastDate() async {
+    final picked = await _pickDate(_roastDate);
     if (picked != null) setState(() => _roastDate = picked);
+  }
+
+  Future<void> _pickOpenedDate() async {
+    final picked = await _pickDate(_openedDate);
+    if (picked != null) setState(() => _openedDate = picked);
   }
 
   String? _error(BeanFieldProblem problem, String message) =>
@@ -200,13 +218,28 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                     ),
                   ),
                   gap,
-                  _RoastDateField(
+                  _DateField(
+                    label: l10n.beanRoastDateLabel,
+                    clearTooltip: l10n.beanRoastDateClear,
                     date: _roastDate,
                     onPick: _pickRoastDate,
                     onClear: () => setState(() => _roastDate = null),
                     errorText: _error(
                       BeanFieldProblem.roastDateInFuture,
                       l10n.beanRoastDateFuture,
+                    ),
+                  ),
+                  gap,
+                  _DateField(
+                    label: l10n.beanOpenedDateLabel,
+                    clearTooltip: l10n.beanOpenedDateClear,
+                    helperText: l10n.beanOpenedDateHint,
+                    date: _openedDate,
+                    onPick: _pickOpenedDate,
+                    onClear: () => setState(() => _openedDate = null),
+                    errorText: _error(
+                      BeanFieldProblem.openedDateInFuture,
+                      l10n.beanOpenedDateFuture,
                     ),
                   ),
                   gap,
@@ -295,15 +328,21 @@ class _RoasterFieldState extends State<_RoasterField> {
   );
 }
 
-/// Data de torra: abre o calendário; um botão limpa.
-class _RoastDateField extends StatelessWidget {
-  const _RoastDateField({
+/// Uma data (torra ou abertura): abre o calendário; um botão limpa.
+class _DateField extends StatelessWidget {
+  const _DateField({
+    required this.label,
+    required this.clearTooltip,
     required this.date,
     required this.onPick,
     required this.onClear,
     required this.errorText,
+    this.helperText,
   });
 
+  final String label;
+  final String clearTooltip;
+  final String? helperText;
   final DateTime? date;
   final VoidCallback onPick;
   final VoidCallback onClear;
@@ -318,12 +357,13 @@ class _RoastDateField extends StatelessWidget {
       child: InputDecorator(
         isEmpty: date == null,
         decoration: InputDecoration(
-          labelText: l10n.beanRoastDateLabel,
+          labelText: label,
+          helperText: helperText,
           errorText: errorText,
           suffixIcon: date == null
               ? const Icon(Icons.calendar_today_outlined)
               : IconButton(
-                  tooltip: l10n.beanRoastDateClear,
+                  tooltip: clearTooltip,
                   icon: const Icon(Icons.clear),
                   onPressed: onClear,
                 ),

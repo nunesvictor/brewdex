@@ -160,7 +160,15 @@ class _Details extends ConsumerWidget {
                   Text(
                     l10n.roastedOn(
                       formatDate(l10n, date),
-                      l10n.daysAgo(daysSinceRoast(date, today)),
+                      l10n.daysAgo(daysSince(date, today)),
+                    ),
+                    style: muted,
+                  ),
+                if (bean.openedDate case final date?)
+                  Text(
+                    l10n.openedOn(
+                      formatDate(l10n, date),
+                      l10n.daysAgo(daysSince(date, today)),
                     ),
                     style: muted,
                   ),

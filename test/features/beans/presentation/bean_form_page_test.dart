@@ -105,6 +105,43 @@ void main() {
     );
   });
 
+  testWidgets('grão novo: a data de abertura vem com hoje e pode mudar', (
+    tester,
+  ) async {
+    final store = storeWith(beansData());
+    await openForm(tester, store: store);
+
+    expect(find.text('28/11/2026'), findsOneWidget);
+    expect(find.text(ptText.beanOpenedDateHint), findsOneWidget);
+    await tester.tap(find.text('28/11/2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('21'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field(ptText.beanRoasterLabel), 'Orfeu');
+    await tester.enterText(field(ptText.beanNameLabel), 'Catucaí');
+    await save(tester);
+
+    final bean = savedData(store).beans.last;
+    expect(bean.openedDate, DateTime(2026, 11, 21));
+    expect(bean.roastDate, isNull);
+  });
+
+  testWidgets('a data de abertura pode ser limpa', (tester) async {
+    final store = storeWith(beansData());
+    await openForm(tester, store: store, location: Routes.editBean('b1'));
+
+    expect(find.text('25/11/2026'), findsOneWidget);
+    await tester.tap(find.byTooltip(ptText.beanOpenedDateClear));
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    expect(
+      savedData(store).beans.firstWhere((b) => b.id == 'b1').openedDate,
+      isNull,
+    );
+  });
+
   testWidgets('a data de torra pode ser limpa', (tester) async {
     final store = storeWith(beansData());
     await openForm(tester, store: store, location: Routes.editBean('b1'));

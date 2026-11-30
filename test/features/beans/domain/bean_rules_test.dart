@@ -31,12 +31,9 @@ void main() {
   });
 
   test('dias de calendário desde a torra, sem depender da hora', () {
-    expect(daysSinceRoast(DateTime(2026, 11, 20), today), 8);
-    expect(
-      daysSinceRoast(DateTime(2026, 11, 27, 23), DateTime(2026, 11, 28, 1)),
-      1,
-    );
-    expect(daysSinceRoast(DateTime(2026, 11, 28), today), 0);
+    expect(daysSince(DateTime(2026, 11, 20), today), 8);
+    expect(daysSince(DateTime(2026, 11, 27, 23), DateTime(2026, 11, 28, 1)), 1);
+    expect(daysSince(DateTime(2026, 11, 28), today), 0);
   });
 
   group('torrefações', () {
@@ -74,6 +71,20 @@ void main() {
       expect(
         checkBean(const BeanDraft(roaster: 'X', name: 'Y'), today),
         isEmpty,
+      );
+    });
+
+    test('data de abertura no futuro é recusada', () {
+      expect(
+        checkBean(
+          BeanDraft(
+            roaster: 'X',
+            name: 'Y',
+            openedDate: DateTime(2026, 11, 29),
+          ),
+          today,
+        ),
+        {BeanFieldProblem.openedDateInFuture},
       );
     });
 

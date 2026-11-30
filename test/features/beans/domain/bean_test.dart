@@ -23,6 +23,7 @@ void main() {
       process: CoffeeProcess.natural,
       variety: 'Catuaí Amarelo',
       roastDate: DateTime(2026, 11, 20),
+      openedDate: DateTime(2026, 11, 25),
       referenceShotId: 's1',
       archived: true,
       notes: 'doce',
@@ -31,6 +32,7 @@ void main() {
 
     expect(json['process'], 'natural');
     expect(json['roastDate'], '2026-11-20');
+    expect(json['openedDate'], '2026-11-25');
     expect(Bean.fromJson(json), bean);
   });
 
