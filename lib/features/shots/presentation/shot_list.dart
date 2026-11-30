@@ -145,13 +145,7 @@ class ShotCard extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    final grinder = grinderById(data, shot.grinderId);
-    final grind = switch ((grinder, shot.grindSetting)) {
-      (final g?, final s?) => l10n.shotGrinderAt(g.name, s),
-      (final g?, null) => g.name,
-      (null, final s?) => l10n.shotGrindOnly(s),
-      (null, null) => null,
-    };
+    final setup = shotSetup(l10n, data, shot);
     final now = ref.watch(clockProvider)();
     final highlight = AppColors.of(context).highlight;
     return Card(
@@ -188,7 +182,7 @@ class ShotCard extends ConsumerWidget {
                       if (isReference) const ReferenceBadge(small: true),
                     ],
                   ),
-                  if (grind != null) Text(grind, style: muted),
+                  if (setup != null) Text(setup, style: muted),
                   const SizedBox(height: 2),
                   Row(
                     children: [

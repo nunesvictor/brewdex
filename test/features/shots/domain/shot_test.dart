@@ -30,9 +30,21 @@ void main() {
       temperatureC: 93,
       rating: 4,
       notes: 'doce',
+      basketSize: BasketSize.oneCup,
+      basketWall: BasketWall.singleWall,
     );
 
     expect(full.toJson()['method'], 'espresso');
+    expect(full.toJson()['basketSize'], 'oneCup');
     expect(Shot.fromJson(full.toJson()), full);
+  });
+
+  test('um filtro desconhecido (de uma versão nova) vira nulo', () {
+    final json = shot.toJson()
+      ..['basketSize'] = 'threeCups'
+      ..['basketWall'] = 'tripleWall';
+
+    expect(Shot.fromJson(json).basketSize, isNull);
+    expect(Shot.fromJson(json).basketWall, isNull);
   });
 }

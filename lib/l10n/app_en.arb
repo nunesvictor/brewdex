@@ -867,5 +867,45 @@
         "type": "int"
       }
     }
+  },
+  "shotBasketTitle": "Filter basket",
+  "@shotBasketTitle": {
+    "description": "Filter basket (#33)."
+  },
+  "shotBasketSizeLabel": "Basket size",
+  "@shotBasketSizeLabel": {
+    "description": "Filter basket (#33)."
+  },
+  "shotBasketWallLabel": "Basket wall",
+  "@shotBasketWallLabel": {
+    "description": "Filter basket (#33)."
+  },
+  "shotBasketHint": "Comes from the previous shot, like the grinder. Tap the chosen option again to clear it.",
+  "@shotBasketHint": {
+    "description": "Filter basket (#33)."
+  },
+  "basketOneCup": "1 cup",
+  "@basketOneCup": {
+    "description": "Filter basket (#33)."
+  },
+  "basketTwoCups": "2 cups",
+  "@basketTwoCups": {
+    "description": "Filter basket (#33)."
+  },
+  "basketSingleWall": "Single wall",
+  "@basketSingleWall": {
+    "description": "Filter basket (#33)."
+  },
+  "basketDoubleWall": "Double wall",
+  "@basketDoubleWall": {
+    "description": "Filter basket (#33)."
+  },
+  "basketSingleWallShort": "single wall",
+  "@basketSingleWallShort": {
+    "description": "Filter basket (#33)."
+  },
+  "basketDoubleWallShort": "double wall",
+  "@basketDoubleWallShort": {
+    "description": "Filter basket (#33)."
   }
 }

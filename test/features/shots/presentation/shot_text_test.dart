@@ -1,3 +1,4 @@
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -35,5 +36,59 @@ void main() {
       shotWhen(enText, DateTime(2026, 11, 25, 8, 40), today),
       '11/25, 08:40',
     );
+  });
+
+  group('como foi feita (#33)', () {
+    final data = shotsData();
+    final s1 = data.shots.first;
+
+    test('moedor e filtro', () {
+      expect(
+        shotSetup(
+          ptText,
+          data,
+          s1.copyWith(
+            basketSize: BasketSize.oneCup,
+            basketWall: BasketWall.singleWall,
+          ),
+        ),
+        'Kingrinder K6 na 12 · 1 xícara, parede simples',
+      );
+      expect(
+        shotSetup(
+          enText,
+          data,
+          s1.copyWith(
+            basketSize: BasketSize.twoCups,
+            basketWall: BasketWall.doubleWall,
+          ),
+        ),
+        'Kingrinder K6 at 12 · 2 cups, double wall',
+      );
+    });
+
+    test('só uma parte do filtro, ou nada', () {
+      final bare = s1.copyWith(grinderId: null, grindSetting: null);
+
+      expect(
+        shotSetup(
+          ptText,
+          data,
+          bare.copyWith(basketWall: BasketWall.doubleWall),
+        ),
+        'parede dupla',
+      );
+      expect(
+        shotSetup(ptText, data, bare.copyWith(basketSize: BasketSize.twoCups)),
+        '2 xícaras',
+      );
+      expect(shotSetup(ptText, data, bare), isNull);
+    });
+
+    test('os rótulos dos botões', () {
+      expect(basketWallLabel(ptText, BasketWall.singleWall), 'Parede simples');
+      expect(basketWallLabel(enText, BasketWall.doubleWall), 'Double wall');
+      expect(basketSizeLabel(enText, BasketSize.oneCup), '1 cup');
+    });
   });
 }

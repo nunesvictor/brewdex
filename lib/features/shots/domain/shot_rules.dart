@@ -20,6 +20,8 @@ class ShotDraft {
     this.grinderId,
     this.grindSetting,
     this.temperatureC,
+    this.basketSize,
+    this.basketWall,
     this.rating,
     this.notes,
   });
@@ -32,11 +34,14 @@ class ShotDraft {
       grinderId = shot.grinderId,
       grindSetting = shot.grindSetting,
       temperatureC = shot.temperatureC,
+      basketSize = shot.basketSize,
+      basketWall = shot.basketWall,
       rating = shot.rating,
       notes = shot.notes;
 
   /// O ponto de partida de uma nova extração a partir de [shot]: copia os
-  /// ajustes (dose, moedor, regulagem e temperatura) e o alvo (rendimento).
+  /// ajustes (dose, moedor, regulagem, temperatura e filtro) e o alvo
+  /// (rendimento).
   /// Não copia o tempo, que é resultado: só se sabe no fim da extração
   /// (#28); a tela mostra o de [shot] como referência. Nem a nota e o
   /// comentário, que são daquela xícara.
@@ -47,6 +52,8 @@ class ShotDraft {
       grinderId = shot.grinderId,
       grindSetting = shot.grindSetting,
       temperatureC = shot.temperatureC,
+      basketSize = shot.basketSize,
+      basketWall = shot.basketWall,
       rating = null,
       notes = null;
 
@@ -56,6 +63,8 @@ class ShotDraft {
   final String? grinderId;
   final String? grindSetting;
   final int? temperatureC;
+  final BasketSize? basketSize;
+  final BasketWall? basketWall;
   final int? rating;
   final String? notes;
 
@@ -134,6 +143,8 @@ Shot applyDraft(Shot shot, ShotDraft draft) {
     grinderId: draft.grinderId,
     grindSetting: grind == null || grind.isEmpty ? null : grind,
     temperatureC: draft.temperatureC,
+    basketSize: draft.basketSize,
+    basketWall: draft.basketWall,
     rating: draft.rating,
     notes: notes == null || notes.isEmpty ? null : notes,
   );
