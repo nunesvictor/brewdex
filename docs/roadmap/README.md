@@ -14,4 +14,5 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
+| v0.2.0 | planejada (o grão e o dia a dia: data de abertura, frescor, peso restante, filtro, offline) | [v0.2.0.md](v0.2.0.md) |
 | v0.1.0 | lançada em 2026-11-29 (espresso: grãos, diário de extrações, receita de referência e backup), confirmada no iPhone; patches v0.1.1 (topo do app no iPhone) e v0.1.2 (aviso com Desfazer) no mesmo dia | [v0.1.0.md](v0.1.0.md) |
