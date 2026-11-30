@@ -1,5 +1,6 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
@@ -142,6 +143,17 @@ void main() {
 
     expect(find.text(ptText.saveError), findsOneWidget);
     expect(find.byType(BeanDetailPane), findsOneWidget);
+  });
+
+  testWidgets('a variedade igual ao nome não se repete', (tester) async {
+    final data = updateBean(
+      beansData(),
+      'b1',
+      (b) => b.copyWith(name: 'Catucaí', variety: 'catucaí'),
+    );
+    await openBean(tester, 'b1', store: storeWith(data));
+
+    expect(find.text('Sul de Minas · Natural'), findsOneWidget);
   });
 
   testWidgets('grão arquivado: sem menu', (tester) async {

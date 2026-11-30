@@ -152,7 +152,11 @@ class _Details extends ConsumerWidget {
     final facts = [
       ?bean.origin,
       if (bean.process case final process?) process.label(l10n),
-      ?bean.variety,
+      // O nome do café muitas vezes já é a variedade ("Catucaí"): não
+      // repete (#23).
+      if (bean.variety case final variety?
+          when variety.toLowerCase() != bean.name.toLowerCase())
+        variety,
     ].join(' · ');
     final shots = shotsOfBean(data, bean.id);
     return ListView(
