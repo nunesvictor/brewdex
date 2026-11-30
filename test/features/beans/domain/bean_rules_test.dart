@@ -126,7 +126,37 @@ void main() {
     test('o rascunho de um grão existente tem os campos dele', () {
       final bean = beanById(data, 'b1')!;
 
+      expect(BeanDraft.of(bean).bagGrams, '250');
       expect(BeanDraft.of(bean).applyTo(bean), bean);
+      final half = bean.copyWith(bagGrams: 340.5);
+      expect(BeanDraft.of(half).bagGrams, '340.5');
+      expect(BeanDraft.of(half).applyTo(half), half);
+    });
+
+    test('peso do pacote: vazio passa; zero ou texto é recusado', () {
+      Set<BeanFieldProblem> check(String bag) =>
+          checkBean(BeanDraft(roaster: 'R', name: 'N', bagGrams: bag), today);
+
+      expect(check(''), isEmpty);
+      expect(check('  '), isEmpty);
+      expect(check('250,5'), isEmpty);
+      expect(check('0'), {BeanFieldProblem.bagGramsInvalid});
+      expect(check('abc'), {BeanFieldProblem.bagGramsInvalid});
+      expect(
+        const BeanDraft(
+          roaster: 'R',
+          name: 'N',
+          bagGrams: '250,55',
+        ).applyTo(beanById(data, 'b3')!).bagGrams,
+        250.6,
+      );
+      expect(
+        const BeanDraft(
+          roaster: 'R',
+          name: 'N',
+        ).applyTo(beanById(data, 'b1')!).bagGrams,
+        isNull,
+      );
     });
   });
 

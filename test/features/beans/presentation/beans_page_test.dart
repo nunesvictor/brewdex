@@ -43,6 +43,8 @@ void main() {
       // O selo de frescor (#31): torrados há 8 e 15 dias, aberto há 2.
       expect(find.text(ptText.freshPeak), findsNWidgets(2));
       expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
+      // O Cerrado tem 12 g no pacote: menos de uma dose (#32).
+      expect(find.text(ptText.bagLow(0)), findsOneWidget);
     });
 
     testWidgets('tocar num grão abre o detalhe', (tester) async {

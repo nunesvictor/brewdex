@@ -44,6 +44,7 @@ BrewData beansData() => BrewData(
       variety: 'Catuaí Amarelo',
       roastDate: DateTime(2026, 11, 20),
       openedDate: DateTime(2026, 11, 25),
+      bagGrams: 250,
       notes: 'Doce, chocolate ao leite.',
     ),
     Bean(
@@ -53,6 +54,8 @@ BrewData beansData() => BrewData(
       createdAt: DateTime.utc(2026, 11, 10),
       process: CoffeeProcess.washed,
       roastDate: DateTime(2026, 11, 13),
+      // Uma extração de 18 g: restam 12 g, menos de uma dose (#32).
+      bagGrams: 30,
     ),
     Bean(
       id: 'b3',

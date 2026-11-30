@@ -4,9 +4,11 @@ import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
+import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
+import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
@@ -107,7 +109,11 @@ class BeanDetailPane extends ConsumerWidget {
           ),
           body: bean == null
               ? Center(child: Text(l10n.beanNotFound))
-              : _Details(bean: bean, data: data),
+              : _Details(
+                  bean: bean,
+                  data: data,
+                  onArchive: () => _archive(context, ref, bean),
+                ),
           // Grão arquivado: o pacote acabou, sem extração nova.
           floatingActionButton: bean == null || bean.archived
               ? null
@@ -127,10 +133,15 @@ class BeanDetailPane extends ConsumerWidget {
 }
 
 class _Details extends ConsumerWidget {
-  const _Details({required this.bean, required this.data});
+  const _Details({
+    required this.bean,
+    required this.data,
+    required this.onArchive,
+  });
 
   final Bean bean;
   final BrewData data;
+  final VoidCallback onArchive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,6 +197,13 @@ class _Details extends ConsumerWidget {
                 if (bean.notes case final notes?) ...[
                   const SizedBox(height: 8),
                   Text(notes),
+                ],
+                if (bagLeftOf(data, bean) case final left?) ...[
+                  const SizedBox(height: 16),
+                  BagLeftCard(
+                    left: left,
+                    onArchive: bean.archived ? null : onArchive,
+                  ),
                 ],
                 const Divider(height: 32),
                 if (referenceShot(data, bean) case final reference?) ...[

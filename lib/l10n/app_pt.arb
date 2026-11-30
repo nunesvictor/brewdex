@@ -158,5 +158,13 @@
   "freshPeak": "No auge",
   "freshOpenedRecently": "Aberto há pouco",
   "freshFinishSoon": "Acabe logo",
-  "freshPast": "Passando do ponto"
+  "freshPast": "Passando do ponto",
+  "beanBagLabel": "Peso do pacote",
+  "beanBagHint": "Opcional. Com ele, o app mostra quanto resta.",
+  "beanBagInvalid": "Digite um peso maior que zero",
+  "bagLeft": "Restam ~{grams} g",
+  "bagOf": "de {grams} g",
+  "bagDoses": "{count, plural, =0{menos de 1 dose de {dose} g} =1{~1 dose de {dose} g} other{~{count} doses de {dose} g}}",
+  "bagEmpty": "O pacote está acabando.",
+  "bagLow": "{count, plural, =0{Acabando: menos de 1 dose} other{Acabando: ~1 dose}}"
 }

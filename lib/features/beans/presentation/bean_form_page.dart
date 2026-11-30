@@ -53,6 +53,12 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
   late final _origin = TextEditingController(text: widget.bean?.origin);
   late final _variety = TextEditingController(text: widget.bean?.variety);
   late final _notes = TextEditingController(text: widget.bean?.notes);
+  late final _bag = TextEditingController(
+    text: switch (widget.bean) {
+      final bean? => BeanDraft.of(bean).bagGrams,
+      null => null,
+    },
+  );
   late CoffeeProcess? _process = widget.bean?.process;
   late DateTime? _roastDate = widget.bean?.roastDate;
 
@@ -69,7 +75,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
 
   @override
   void dispose() {
-    for (final c in [_roaster, _name, _origin, _variety, _notes]) {
+    for (final c in [_roaster, _name, _origin, _variety, _bag, _notes]) {
       c.dispose();
     }
     super.dispose();
@@ -83,6 +89,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     variety: _variety.text,
     roastDate: _roastDate,
     openedDate: _openedDate,
+    bagGrams: _bag.text,
     notes: _notes.text,
   );
 
@@ -240,6 +247,22 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                     errorText: _error(
                       BeanFieldProblem.openedDateInFuture,
                       l10n.beanOpenedDateFuture,
+                    ),
+                  ),
+                  gap,
+                  TextField(
+                    controller: _bag,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: l10n.beanBagLabel,
+                      helperText: l10n.beanBagHint,
+                      suffixText: 'g',
+                      errorText: _error(
+                        BeanFieldProblem.bagGramsInvalid,
+                        l10n.beanBagInvalid,
+                      ),
                     ),
                   ),
                   gap,

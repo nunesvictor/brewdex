@@ -25,6 +25,9 @@ abstract class Bean with _$Bean {
     // Quando o pacote foi aberto: a idade do café quando o pacote não traz
     // a data de torra (#30, formato v2).
     @DateOnlyConverter() DateTime? openedDate,
+    // O peso do pacote em gramas, opcional: com ele, o app desconta as doses
+    // das extrações e mostra quanto resta (#32).
+    double? bagGrams,
     // A extração de referência mora no grão, e não como um `isReference` em
     // cada extração: assim o próprio formato garante no máximo uma.
     String? referenceShotId,

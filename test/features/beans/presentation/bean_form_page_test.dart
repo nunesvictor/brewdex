@@ -158,6 +158,26 @@ void main() {
     );
   });
 
+  testWidgets('peso do pacote: inválido é recusado; com vírgula salva', (
+    tester,
+  ) async {
+    final store = storeWith(beansData());
+    await openForm(tester, store: store, location: Routes.editBean('b1'));
+
+    expect(find.widgetWithText(TextField, '250'), findsOneWidget);
+    await tester.enterText(field('250'), '0');
+    await save(tester);
+    expect(find.text(ptText.beanBagInvalid), findsOneWidget);
+    expect(store.writes, 0);
+
+    await tester.enterText(field(ptText.beanBagLabel), '340,5');
+    await save(tester);
+    expect(
+      savedData(store).beans.firstWhere((b) => b.id == 'b1').bagGrams,
+      340.5,
+    );
+  });
+
   testWidgets('edita o grão e volta ao detalhe', (tester) async {
     final store = storeWith(beansData());
     await openForm(tester, store: store, location: Routes.editBean('b1'));
