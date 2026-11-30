@@ -35,13 +35,15 @@ class ShotDraft {
       rating = shot.rating,
       notes = shot.notes;
 
-  /// O ponto de partida de uma nova extração a partir de [shot]: copia a
-  /// receita (dose, rendimento, tempo, moedor, regulagem e temperatura),
-  /// não a nota nem o comentário, que são daquela xícara.
+  /// O ponto de partida de uma nova extração a partir de [shot]: copia os
+  /// ajustes (dose, moedor, regulagem e temperatura) e o alvo (rendimento).
+  /// Não copia o tempo, que é resultado: só se sabe no fim da extração
+  /// (#28); a tela mostra o de [shot] como referência. Nem a nota e o
+  /// comentário, que são daquela xícara.
   ShotDraft.prefilledFrom(Shot shot)
     : doseGrams = shot.doseGrams,
       yieldGrams = shot.yieldGrams,
-      timeSeconds = shot.timeSeconds,
+      timeSeconds = null,
       grinderId = shot.grinderId,
       grindSetting = shot.grindSetting,
       temperatureC = shot.temperatureC,
