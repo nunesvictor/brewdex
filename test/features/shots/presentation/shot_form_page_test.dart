@@ -5,6 +5,7 @@ import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -164,6 +165,12 @@ void main() {
     await tester.tap(find.text('Comandante').last);
     await tester.pumpAndSettle();
     await tester.enterText(field(ptText.shotGrindLabel), '13');
+    // O filtro (#33): a anterior não tinha, então começa sem escolha.
+    await tester.tap(find.text(ptText.basketTwoCups));
+    await tester.tap(find.text(ptText.basketDoubleWall));
+    await tester.pump();
+    await tester.ensureVisible(find.byTooltip(ptText.shotRatingLabel(5)));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(ptText.shotRatingLabel(5)));
     await tester.pump();
     await tester.enterText(field(ptText.shotNotesLabel), 'Equilibrado');
@@ -177,8 +184,50 @@ void main() {
     expect(shot.grindSetting, '13');
     expect(shot.rating, 5);
     expect(shot.notes, 'Equilibrado');
+    expect(shot.basketSize, BasketSize.twoCups);
+    expect(shot.basketWall, BasketWall.doubleWall);
     expect(find.byType(BeanDetailPane), findsOneWidget);
     expect(find.text('Equilibrado'), findsOneWidget);
+    expect(
+      find.text('Comandante na 13 · 2 xícaras, parede dupla'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('o filtro vem da anterior; tocar de novo tira a escolha', (
+    tester,
+  ) async {
+    // s1 é a mais recente do grão: a nova parte dela.
+    final base = shotsData();
+    final data = base.copyWith(
+      shots: [
+        for (final shot in base.shots)
+          if (shot.id == 's1')
+            shot.copyWith(
+              basketSize: BasketSize.oneCup,
+              basketWall: BasketWall.singleWall,
+            )
+          else
+            shot,
+      ],
+    );
+    final store = storeWith(data);
+    await openForm(tester, store: store);
+
+    SegmentedButton<T> segmented<T>() =>
+        tester.widget<SegmentedButton<T>>(find.byType(SegmentedButton<T>));
+    expect(segmented<BasketSize>().selected, {BasketSize.oneCup});
+    expect(segmented<BasketWall>().selected, {BasketWall.singleWall});
+
+    await tester.tap(find.text(ptText.basketOneCup));
+    await tester.pump();
+    expect(segmented<BasketSize>().selected, isEmpty);
+    await tester.enterText(field(ptText.shotTimeLabel), '27');
+    await save(tester);
+
+    final shot = shotById(savedData(store), 'novo')!;
+    expect(shot.basketSize, isNull);
+    expect(shot.basketWall, BasketWall.singleWall);
   });
 
   testWidgets('tocar na estrela escolhida tira a nota', (tester) async {
@@ -291,5 +340,8 @@ void main() {
     expect(find.text(enText.shotNew), findsOneWidget);
     expect(find.text(enText.shotPrefilled('today, 09:05')), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
+    expect(find.text(enText.shotBasketTitle), findsOneWidget);
+    expect(find.text(enText.basketSingleWall), findsOneWidget);
+    expect(find.text(enText.shotBasketHint), findsOneWidget);
   });
 }

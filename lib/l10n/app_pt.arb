@@ -166,5 +166,15 @@
   "bagOf": "de {grams} g",
   "bagDoses": "{count, plural, =0{menos de 1 dose de {dose} g} =1{~1 dose de {dose} g} other{~{count} doses de {dose} g}}",
   "bagEmpty": "O pacote está acabando.",
-  "bagLow": "{count, plural, =0{Acabando: menos de 1 dose} other{Acabando: ~1 dose}}"
+  "bagLow": "{count, plural, =0{Acabando: menos de 1 dose} other{Acabando: ~1 dose}}",
+  "shotBasketTitle": "Filtro",
+  "shotBasketSizeLabel": "Tamanho do filtro",
+  "shotBasketWallLabel": "Parede do filtro",
+  "shotBasketHint": "Vem da extração anterior, como o moedor. Tocar na opção escolhida tira a escolha.",
+  "basketOneCup": "1 xícara",
+  "basketTwoCups": "2 xícaras",
+  "basketSingleWall": "Parede simples",
+  "basketDoubleWall": "Parede dupla",
+  "basketSingleWallShort": "parede simples",
+  "basketDoubleWallShort": "parede dupla"
 }

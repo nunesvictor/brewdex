@@ -120,6 +120,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     _ => _initial.grinderId,
   };
   late int? _rating = _initial.rating;
+  late BasketSize? _basketSize = _initial.basketSize;
+  late BasketWall? _basketWall = _initial.basketWall;
 
   /// Os erros aparecem só depois da primeira tentativa de salvar.
   Set<ShotFieldProblem> _problems = const {};
@@ -145,6 +147,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     grinderId: _grinderId,
     grindSetting: _grind.text,
     temperatureC: int.tryParse(_temperature.text.trim()),
+    basketSize: _basketSize,
+    basketWall: _basketWall,
     rating: _rating,
     notes: _notes.text,
   );
@@ -429,6 +433,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       ],
                     ),
                   gap,
+                  _BasketField(
+                    size: _basketSize,
+                    wall: _basketWall,
+                    onSize: (size) => setState(() => _basketSize = size),
+                    onWall: (wall) => setState(() => _basketWall = wall),
+                  ),
+                  gap,
                   TextField(
                     controller: _temperature,
                     keyboardType: TextInputType.number,
@@ -574,6 +585,71 @@ class _RatingField extends StatelessWidget {
               color: color,
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// O filtro (#33): tamanho e parede, cada um opcional. Tocar de novo na
+/// opção escolhida tira a escolha (`emptySelectionAllowed`).
+class _BasketField extends StatelessWidget {
+  const _BasketField({
+    required this.size,
+    required this.wall,
+    required this.onSize,
+    required this.onWall,
+  });
+
+  final BasketSize? size;
+  final BasketWall? wall;
+  final ValueChanged<BasketSize?> onSize;
+  final ValueChanged<BasketWall?> onWall;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.shotBasketTitle, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Semantics(
+          label: l10n.shotBasketSizeLabel,
+          container: true,
+          child: SegmentedButton<BasketSize>(
+            segments: [
+              for (final s in BasketSize.values)
+                ButtonSegment(value: s, label: Text(basketSizeLabel(l10n, s))),
+            ],
+            selected: {?size},
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            onSelectionChanged: (chosen) => onSize(chosen.firstOrNull),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          label: l10n.shotBasketWallLabel,
+          container: true,
+          child: SegmentedButton<BasketWall>(
+            segments: [
+              for (final w in BasketWall.values)
+                ButtonSegment(value: w, label: Text(basketWallLabel(l10n, w))),
+            ],
+            selected: {?wall},
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            onSelectionChanged: (chosen) => onWall(chosen.firstOrNull),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.shotBasketHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }

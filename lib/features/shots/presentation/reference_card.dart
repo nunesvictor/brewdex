@@ -3,7 +3,6 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
-import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,19 +15,11 @@ String referenceRecipe(AppLocalizations l10n, Shot shot) =>
       shot.timeSeconds,
     );
 
-/// O que vai embaixo da receita: moedor e regulagem, e a proporção
-/// ("Kingrinder K6 na 12 · 1:2,0"). Sem a temperatura (decidido no mock da
-/// #9).
-String referenceDetails(AppLocalizations l10n, BrewData data, Shot shot) {
-  final grinder = grinderById(data, shot.grinderId);
-  final grind = switch ((grinder, shot.grindSetting)) {
-    (final g?, final s?) => l10n.shotGrinderAt(g.name, s),
-    (final g?, null) => g.name,
-    (null, final s?) => l10n.shotGrindOnly(s),
-    (null, null) => null,
-  };
-  return [?grind, formatRatio(l10n, shot.ratio)].join(' · ');
-}
+/// O que vai embaixo da receita: moedor e regulagem, o filtro (#33) e a
+/// proporção ("Kingrinder K6 na 12 · 1 xícara, parede simples · 1:2,0").
+/// Sem a temperatura (decidido no mock da #9).
+String referenceDetails(AppLocalizations l10n, BrewData data, Shot shot) =>
+    [?shotSetup(l10n, data, shot), formatRatio(l10n, shot.ratio)].join(' · ');
 
 /// O selo dourado "Referência".
 class ReferenceBadge extends StatelessWidget {

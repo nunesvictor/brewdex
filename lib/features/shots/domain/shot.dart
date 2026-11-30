@@ -7,6 +7,14 @@ part 'shot.g.dart';
 /// entrar depois sem migrar os registros antigos.
 enum BrewMethod { espresso }
 
+/// O tamanho do filtro (a cesta do porta-filtro): de 1 ou de 2 xícaras
+/// (#33).
+enum BasketSize { oneCup, twoCups }
+
+/// A parede do filtro: simples (a extração depende só da moagem) ou dupla,
+/// a pressurizada, que segura a pressão mesmo com moagem grossa (#33).
+enum BasketWall { singleWall, doubleWall }
+
 /// Uma extração (um shot de espresso), ligada ao grão usado.
 @freezed
 abstract class Shot with _$Shot {
@@ -22,6 +30,12 @@ abstract class Shot with _$Shot {
     // Texto: cada moedor numera do seu jeito (`12`, `2.3.1`, `18 cliques`).
     String? grindSetting,
     int? temperatureC,
+    // O filtro usado (#33). Opcionais: as extrações da v0.1 não têm. Um
+    // valor que este app não conhece (de uma versão nova) vira `null`.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    BasketSize? basketSize,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    BasketWall? basketWall,
     // De 1 a 5.
     int? rating,
     String? notes,
