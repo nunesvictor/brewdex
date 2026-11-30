@@ -37,6 +37,8 @@ void main() {
       expect(find.text('Bourbon Amarelo'), findsNothing);
       expect(find.text('Natural · torrado há 8 dias'), findsOneWidget);
       expect(find.text('Lavado · torrado há 15 dias'), findsOneWidget);
+      // Sem data de torra, a idade vem da abertura (#30).
+      expect(find.text('aberto há 2 dias'), findsOneWidget);
       expect(find.text(ptText.beanNoReference), findsNWidgets(3));
     });
 

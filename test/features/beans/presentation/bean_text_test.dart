@@ -13,13 +13,18 @@ void main() {
     await initializeDateFormatting('en');
   });
 
-  Bean bean({CoffeeProcess? process, DateTime? roastDate}) => Bean(
+  Bean bean({
+    CoffeeProcess? process,
+    DateTime? roastDate,
+    DateTime? openedDate,
+  }) => Bean(
     id: 'b',
     roaster: 'X',
     name: 'Y',
     createdAt: today,
     process: process,
     roastDate: roastDate,
+    openedDate: openedDate,
   );
 
   test('processo e dias desde a torra, só o que existe', () {
@@ -40,6 +45,28 @@ void main() {
       'roasted today',
     );
     expect(beanSummary(ptText, bean(), today), '');
+  });
+
+  test('sem data de torra, a idade vem da abertura; com as duas, a torra', () {
+    expect(
+      beanSummary(ptText, bean(openedDate: DateTime(2026, 11, 23)), today),
+      'aberto há 5 dias',
+    );
+    expect(
+      beanSummary(enText, bean(openedDate: DateTime(2026, 11, 28)), today),
+      'opened today',
+    );
+    expect(
+      beanSummary(
+        ptText,
+        bean(
+          roastDate: DateTime(2026, 11, 20),
+          openedDate: DateTime(2026, 11, 27),
+        ),
+        today,
+      ),
+      'torrado há 8 dias',
+    );
   });
 
   test('data no formato do idioma', () {

@@ -12,6 +12,7 @@ class BeanDraft {
     this.process,
     this.variety,
     this.roastDate,
+    this.openedDate,
     this.notes,
   });
 
@@ -23,6 +24,7 @@ class BeanDraft {
       process = bean.process,
       variety = bean.variety,
       roastDate = bean.roastDate,
+      openedDate = bean.openedDate,
       notes = bean.notes;
 
   final String roaster;
@@ -31,6 +33,7 @@ class BeanDraft {
   final CoffeeProcess? process;
   final String? variety;
   final DateTime? roastDate;
+  final DateTime? openedDate;
   final String? notes;
 
   /// [bean] com os campos do rascunho: textos sem espaços nas pontas, e
@@ -42,6 +45,7 @@ class BeanDraft {
     process: process,
     variety: _clean(variety),
     roastDate: roastDate,
+    openedDate: openedDate,
     notes: _clean(notes),
   );
 }
@@ -52,7 +56,12 @@ String? _clean(String? text) {
 }
 
 /// Por que um campo do formulário foi recusado. A tela traduz.
-enum BeanFieldProblem { roasterEmpty, nameEmpty, roastDateInFuture }
+enum BeanFieldProblem {
+  roasterEmpty,
+  nameEmpty,
+  roastDateInFuture,
+  openedDateInFuture,
+}
 
 /// Os problemas do rascunho, para mostrar em cada campo. Vazio = pode
 /// salvar. [today] é o dia de hoje (do relógio do app).
@@ -61,14 +70,16 @@ Set<BeanFieldProblem> checkBean(BeanDraft draft, DateTime today) => {
   if (draft.name.trim().isEmpty) BeanFieldProblem.nameEmpty,
   if (draft.roastDate case final date? when _day(date).isAfter(_day(today)))
     BeanFieldProblem.roastDateInFuture,
+  if (draft.openedDate case final date? when _day(date).isAfter(_day(today)))
+    BeanFieldProblem.openedDateInFuture,
 };
 
 DateTime _day(DateTime date) => DateTime(date.year, date.month, date.day);
 
-/// Dias de calendário entre a torra e [today] (de 20/11 a 28/11: 8),
-/// sem depender da hora do dia.
-int daysSinceRoast(DateTime roastDate, DateTime today) =>
-    _day(today).difference(_day(roastDate)).inDays;
+/// Dias de calendário entre [date] (a torra ou a abertura) e [today] (de
+/// 20/11 a 28/11: 8), sem depender da hora do dia.
+int daysSince(DateTime date, DateTime today) =>
+    _day(today).difference(_day(date)).inDays;
 
 /// O grão [id], ou `null`.
 Bean? beanById(BrewData data, String id) {

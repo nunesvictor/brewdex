@@ -755,5 +755,42 @@
         "type": "int"
       }
     }
+  },
+  "openedDaysAgo": "{days, plural, =0{opened today} =1{opened yesterday} other{opened {days} days ago}}",
+  "@openedDaysAgo": {
+    "description": "Opening date (#30).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "openedOn": "Opened on {date} · {ago}",
+  "@openedOn": {
+    "description": "Opening date (#30).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "beanOpenedDateLabel": "Opened on",
+  "@beanOpenedDateLabel": {
+    "description": "Opening date (#30)."
+  },
+  "beanOpenedDateClear": "Clear opening date",
+  "@beanOpenedDateClear": {
+    "description": "Opening date (#30)."
+  },
+  "beanOpenedDateHint": "Tells the coffee's age when the bag has no roast date.",
+  "@beanOpenedDateHint": {
+    "description": "Opening date (#30)."
+  },
+  "beanOpenedDateFuture": "The opening date can't be in the future",
+  "@beanOpenedDateFuture": {
+    "description": "Opening date (#30)."
   }
 }

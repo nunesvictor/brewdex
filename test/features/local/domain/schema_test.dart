@@ -86,4 +86,29 @@ void main() {
       'DataFailure(DataProblem.newerVersion, version: 9)',
     );
   });
+
+  test('um documento da v0.1 (formato 1) é lido no formato 2', () {
+    final v1 = {
+      'schemaVersion': 1,
+      'grinders': <Object>[],
+      'beans': [
+        {
+          'id': 'b1',
+          'roaster': 'Orfeu',
+          'name': 'Catucaí',
+          'createdAt': '2026-11-28T09:00:00.000Z',
+          'roastDate': null,
+          'archived': false,
+        },
+      ],
+      'shots': <Object>[],
+    };
+
+    final data = decodeBrewData(v1);
+
+    expect(currentSchemaVersion, 2);
+    expect(data.beans.single.name, 'Catucaí');
+    expect(data.beans.single.openedDate, isNull);
+    expect(encodeBrewData(data)['schemaVersion'], 2);
+  });
 }

@@ -43,6 +43,7 @@ BrewData beansData() => BrewData(
       process: CoffeeProcess.natural,
       variety: 'Catuaí Amarelo',
       roastDate: DateTime(2026, 11, 20),
+      openedDate: DateTime(2026, 11, 25),
       notes: 'Doce, chocolate ao leite.',
     ),
     Bean(
@@ -58,6 +59,7 @@ BrewData beansData() => BrewData(
       roaster: 'Outra Torrefação',
       name: 'Sítio Exemplo',
       createdAt: DateTime.utc(2026, 11),
+      openedDate: DateTime(2026, 11, 26),
     ),
     Bean(
       id: 'b4',

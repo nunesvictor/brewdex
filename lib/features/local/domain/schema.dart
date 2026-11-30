@@ -3,14 +3,23 @@ import 'package:brewdex/features/local/domain/brew_data.dart';
 /// A versão do formato que este app grava e a maior que ele sabe ler.
 /// Sobe quando um campo muda de um jeito que um app antigo leria errado, e
 /// ganha uma migração em [migrations].
-const currentSchemaVersion = 1;
+///
+/// - **1** (v0.1.0): grãos, moedores e extrações.
+/// - **2** (v0.2.0): campos opcionais novos no grão (data de abertura, #30)
+///   e, antes da release, os dos itens #32 e #33. Um app da v0.1 leria o
+///   documento, descartaria esses campos ao regravar e apagaria os dados;
+///   com o 2, ele recusa o arquivo.
+const currentSchemaVersion = 2;
 
 /// Converte o JSON de uma versão para a seguinte.
 typedef Migration = Map<String, dynamic> Function(Map<String, dynamic> json);
 
-/// `migrations[n]` leva o documento da versão `n` para a `n + 1`. Nenhuma
-/// ainda: a v1 é a primeira.
-const migrations = <int, Migration>{};
+/// `migrations[n]` leva o documento da versão `n` para a `n + 1`.
+const migrations = <int, Migration>{1: _v1ToV2};
+
+/// Da 1 para a 2: os campos novos são opcionais, e ausente já é vazio.
+/// Nada a converter; a migração existe para a versão subir.
+Map<String, dynamic> _v1ToV2(Map<String, dynamic> json) => json;
 
 /// Por que um documento salvo (ou importado) não pôde ser lido. O domínio
 /// não monta texto; a tela traduz o problema.

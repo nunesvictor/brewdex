@@ -54,4 +54,17 @@ void main() {
   test('conta grãos, moedores e extrações', () {
     expect(countData(shotsData()), (beans: 2, grinders: 2, shots: 3));
   });
+
+  test('um backup da v0.1 (formato 1) é importado na v0.2', () {
+    final data = decodeBackup(
+      utf8.encode(
+        '{"schemaVersion": 1, "grinders": [], "shots": [], "beans": ['
+        ' {"id": "b1", "roaster": "Orfeu", "name": "Japy",'
+        ' "createdAt": "2026-11-28T09:00:00.000Z"}]}',
+      ),
+    );
+
+    expect(data.beans.single.name, 'Japy');
+    expect(data.beans.single.openedDate, isNull);
+  });
 }
