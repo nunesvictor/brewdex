@@ -73,11 +73,18 @@ void main() {
       find.widgetWithText(TextField, ptText.shotDoseLabel),
     );
     expect(dose.controller!.text, '18,5');
+    // O tempo vem vazio, com o da referência como dica (#28).
+    expect(find.text(ptText.shotTimeReference(24)), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, ptText.shotTimeLabel),
+      '25',
+    );
     await tester.tap(find.text(ptText.actionSave));
     await tester.pumpAndSettle();
     final saved = savedData(store).shots.firstWhere((s) => s.id == 'novo');
     expect(saved.yieldGrams, 38);
     expect(saved.grinderId, 'g2');
+    expect(saved.timeSeconds, 25);
   });
 
   testWidgets('usar como referência troca, com Desfazer', (tester) async {
@@ -186,10 +193,11 @@ void main() {
       await open(tester, Routes.newShot('b1', from: 's3'));
 
       expect(find.text(ptText.shotPrefilled('25/11, 08:40')), findsOneWidget);
-      final time = tester.widget<TextField>(
-        find.widgetWithText(TextField, ptText.shotTimeLabel),
+      final dose = tester.widget<TextField>(
+        find.widgetWithText(TextField, ptText.shotDoseLabel),
       );
-      expect(time.controller!.text, '33');
+      expect(dose.controller!.text, '18,0');
+      expect(find.text(ptText.shotTimeLast(33)), findsOneWidget);
     },
   );
 

@@ -145,5 +145,7 @@
   "backupFile": "Arquivo",
   "backupConfirmBody": "Tudo o que está neste aparelho é trocado pelo arquivo {name}. Não dá para desfazer.",
   "backupReplace": "Substituir",
-  "backupImported": "Backup importado"
+  "backupImported": "Backup importado",
+  "shotTimeReference": "Referência: {seconds} s",
+  "shotTimeLast": "Última: {seconds} s"
 }

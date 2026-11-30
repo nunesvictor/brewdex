@@ -56,6 +56,8 @@ void main() {
         final draft = ShotDraft.prefilledFrom(data.shots.first);
 
         expect(draft.doseGrams, 18);
+        // O tempo é resultado: não é copiado (#28).
+        expect(draft.timeSeconds, isNull);
         expect(draft.grinderId, 'g1');
         expect(draft.grindSetting, '12');
         expect(draft.temperatureC, 93);

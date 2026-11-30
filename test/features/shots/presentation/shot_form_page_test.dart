@@ -50,7 +50,9 @@ void main() {
       expect(find.text(ptText.shotPrefilled('hoje, 09:05')), findsOneWidget);
       expect(valueOf(tester, ptText.shotDoseLabel), '18,0');
       expect(valueOf(tester, ptText.shotYieldLabel), '36,0');
-      expect(valueOf(tester, ptText.shotTimeLabel), '28');
+      // O tempo é resultado: vem vazio, com o da última como dica (#28).
+      expect(valueOf(tester, ptText.shotTimeLabel), '');
+      expect(find.text(ptText.shotTimeLast(28)), findsOneWidget);
       expect(valueOf(tester, ptText.shotGrindLabel), '12');
       expect(valueOf(tester, ptText.shotTemperatureLabel), '93');
       expect(valueOf(tester, ptText.shotNotesLabel), '');
@@ -99,6 +101,34 @@ void main() {
     expect(valueOf(tester, ptText.shotTimeLabel), '0');
   });
 
+  testWidgets('salvar sem o tempo pede o tempo, mesmo com a dica', (
+    tester,
+  ) async {
+    final store = storeWith(shotsData());
+    await openForm(tester, store: store);
+
+    await save(tester);
+
+    expect(find.text(ptText.shotTimeError), findsOneWidget);
+    expect(find.text(ptText.shotDoseError), findsNothing);
+    expect(store.writes, 0);
+  });
+
+  testWidgets('com o tempo vazio, o −/+ parte do tempo da última', (
+    tester,
+  ) async {
+    await openForm(tester);
+
+    await tester.tap(find.byTooltip(ptText.shotTimeLess));
+    await tester.pump();
+    expect(valueOf(tester, ptText.shotTimeLabel), '27');
+
+    await tester.enterText(field(ptText.shotTimeLabel), '');
+    await tester.tap(find.byTooltip(ptText.shotTimeMore));
+    await tester.pump();
+    expect(valueOf(tester, ptText.shotTimeLabel), '29');
+  });
+
   testWidgets('primeira do grão: salvar vazio mostra os erros', (tester) async {
     final store = storeWith(shotsData());
     await openForm(tester, store: store, location: Routes.newShot('b2'));
@@ -137,6 +167,7 @@ void main() {
     await tester.tap(find.byTooltip(ptText.shotRatingLabel(5)));
     await tester.pump();
     await tester.enterText(field(ptText.shotNotesLabel), 'Equilibrado');
+    await tester.enterText(field(ptText.shotTimeLabel), '27');
     await save(tester);
 
     final shot = shotById(savedData(store), 'novo')!;
@@ -169,6 +200,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.shotGrinderNone).last);
     await tester.pumpAndSettle();
+    await tester.enterText(field(ptText.shotTimeLabel), '27');
     await save(tester);
 
     expect(shotById(savedData(store), 'novo')!.grinderId, isNull);
@@ -241,6 +273,7 @@ void main() {
       store: FailingLocalStore(storeWith(shotsData()).raw),
     );
 
+    await tester.enterText(field(ptText.shotTimeLabel), '27');
     await save(tester);
 
     expect(find.text(ptText.saveError), findsOneWidget);

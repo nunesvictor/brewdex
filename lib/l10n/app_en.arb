@@ -737,5 +737,23 @@
   "backupImported": "Backup imported",
   "@backupImported": {
     "description": "Backup (#10)."
+  },
+  "shotTimeReference": "Reference: {seconds} s",
+  "@shotTimeReference": {
+    "description": "Hint under the empty time field (#28).",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "shotTimeLast": "Last: {seconds} s",
+  "@shotTimeLast": {
+    "description": "Hint under the empty time field (#28).",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   }
 }

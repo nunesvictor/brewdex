@@ -176,8 +176,14 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     setState(() => field.text = formatGrams(context.l10n, next < 0 ? 0 : next));
   }
 
+  /// O tempo da extração de onde veio a receita (a referência ou a
+  /// última): a dica do campo Tempo, que vem vazio (#28).
+  int? get _timeReference => _source?.timeSeconds;
+
+  /// Com o campo vazio, o primeiro toque parte do tempo de referência.
   void _stepSeconds(int delta) {
-    final next = (int.tryParse(_time.text.trim()) ?? 0) + delta;
+    final current = int.tryParse(_time.text.trim()) ?? _timeReference ?? 0;
+    final next = current + delta;
     setState(() => _time.text = '${next < 0 ? 0 : next}');
   }
 
@@ -347,6 +353,12 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                     onMinus: () => _stepSeconds(-1),
                     onPlus: () => _stepSeconds(1),
                     onChanged: () {},
+                    helperText: switch (_timeReference) {
+                      final seconds? when _fromReference =>
+                        l10n.shotTimeReference(seconds),
+                      final seconds? => l10n.shotTimeLast(seconds),
+                      null => null,
+                    },
                     errorText: _error(
                       ShotFieldProblem.time,
                       l10n.shotTimeError,
@@ -473,6 +485,7 @@ class _StepperField extends StatelessWidget {
     required this.onPlus,
     required this.onChanged,
     required this.errorText,
+    this.helperText,
   });
 
   final TextEditingController controller;
@@ -487,6 +500,9 @@ class _StepperField extends StatelessWidget {
   final VoidCallback onPlus;
   final VoidCallback onChanged;
   final String? errorText;
+
+  /// Uma dica embaixo do campo (o tempo de referência).
+  final String? helperText;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -514,6 +530,7 @@ class _StepperField extends StatelessWidget {
             labelText: label,
             suffixText: unit,
             errorText: errorText,
+            helperText: helperText,
           ),
         ),
       ),
