@@ -79,14 +79,51 @@
   </script>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <!-- Cache offline (web/sw.js, #34): depois de um uso online, o app abre
+       sem internet. Registrado só depois do primeiro quadro do Flutter
+       (iShinyDex #176): durante o boot, no iOS, um worker assumindo a
+       página pode derrubar downloads em andamento, e o app fica parado. O
+       worker de uma versão nova espera e só assume quando a página pede,
+       também depois do primeiro quadro; a versão nova vale na próxima
+       abertura. -->
+  <script>
+    // Na primeira visita, o app inteiro (main.dart.*, motor, fontes) já foi
+    // baixado antes de o worker existir, sem passar por ele. Quando o worker
+    // assume a página, ela pede de novo esses arquivos, agora por ele, que
+    // os guarda; vêm do cache HTTP, sem baixar de novo. Assim o app abre
+    // offline já depois da primeira visita, e não só da segunda.
+    function warmUpOfflineCache() {
+      for (const entry of performance.getEntriesByType('resource')) {
+        const url = new URL(entry.name);
+        if (url.origin === location.origin || url.host === 'fonts.gstatic.com') {
+          fetch(entry.name).catch(() => {});
+        }
+      }
+    }
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      const skip = (worker) => worker && worker.postMessage('skip-waiting');
+      if (!navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener('controllerchange', warmUpOfflineCache, { once: true });
+      }
+      navigator.serviceWorker.register('sw.js').then((registration) => {
+        skip(registration.waiting);
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing;
+          worker?.addEventListener('statechange', () => {
+            if (worker.state === 'installed') skip(worker);
+          });
+        });
+        // Procura uma versão nova ao voltar ao app.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            registration.update().catch(() => {});
+          }
+        });
+      }).catch(() => {});
+    }
+    window.addEventListener('flutter-first-frame', registerServiceWorker, { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

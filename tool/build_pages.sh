@@ -35,11 +35,27 @@ dart run build_runner build -d
 # --wasm: mais rápido nos navegadores que aceitam (cai no JS nos outros).
 # --no-web-resources-cdn: o motor vai junto no site em vez de vir do
 # www.gstatic.com, como no iShinyDex.
+# Build limpo: o flutter build não apaga a v/ de um build anterior.
+rm -rf build/web
 flutter build web --release --wasm --no-web-resources-cdn \
   --base-href "$base_href" "${names[@]}" \
   --dart-define=APP_VERSION="$version"
 
+# Cache offline (#34, como no iShinyDex): o app (main.dart.*, assets/ e o
+# motor canvaskit/) vai para v/<hash>/, e o hash do build entra no
+# flutter_bootstrap.js e no sw.js. Um endereço por versão: o service worker
+# guarda esses arquivos sem nunca servir um velho no lugar de um novo.
+web=build/web
+hash=$({ find "$web" -maxdepth 1 -type f -name 'main.dart.*' -print0
+         find "$web/assets" "$web/canvaskit" -type f -print0; } \
+       | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
+mkdir -p "$web/v/$hash"
+mv "$web"/main.dart.* "$web/assets" "$web/canvaskit" "$web/v/$hash/"
+sed -i "s/__BUILD_VERSION__/$hash/" "$web/flutter_bootstrap.js" "$web/sw.js"
+grep -q "'$hash'" "$web/flutter_bootstrap.js"
+grep -q "'$hash'" "$web/sw.js"
+
 rm -rf "$out"
 mkdir -p "$out"
-cp -r build/web/. "$out"/
-echo "site em $out (versão $version)"
+cp -r "$web"/. "$out"/
+echo "site em $out (versão $version, build $hash)"
