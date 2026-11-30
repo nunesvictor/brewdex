@@ -59,7 +59,7 @@ void main() {
     final data = decodeBackup(
       utf8.encode(
         '{"schemaVersion": 1, "grinders": [], "shots": [], "beans": ['
-        '{"id": "b1", "roaster": "Orfeu", "name": "Japy",'
+        ' {"id": "b1", "roaster": "Orfeu", "name": "Japy",'
         ' "createdAt": "2026-11-28T09:00:00.000Z"}]}',
       ),
     );
