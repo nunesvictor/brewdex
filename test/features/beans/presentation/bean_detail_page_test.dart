@@ -1,5 +1,6 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
@@ -45,6 +46,11 @@ void main() {
     expect(find.text('Aberto em 25/11/2026 · há 3 dias'), findsOneWidget);
     // Com as duas datas, o frescor vem da torra.
     expect(find.text(ptText.freshPeak), findsOneWidget);
+    // 250 g menos uma dose de 18 g (#32).
+    expect(find.text('Restam ~232 g'), findsOneWidget);
+    expect(find.text('de 250 g'), findsOneWidget);
+    expect(find.text('~12 doses de 18 g'), findsOneWidget);
+    expect(find.text(ptText.bagEmpty), findsNothing);
     expect(find.text('Doce, chocolate ao leite.'), findsOneWidget);
     expect(find.text(ptText.beanShotCount(1)), findsOneWidget);
   });
@@ -56,6 +62,7 @@ void main() {
     expect(find.textContaining('Torrado em'), findsNothing);
     expect(find.text('Aberto em 26/11/2026 · há 2 dias'), findsOneWidget);
     expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
+    expect(find.byType(BagLeftCard), findsNothing);
     expect(find.text(ptText.beanShotCount(0)), findsOneWidget);
   });
 
@@ -91,6 +98,23 @@ void main() {
     expect(
       savedData(store).beans.firstWhere((b) => b.id == 'b1').archived,
       isFalse,
+    );
+  });
+
+  testWidgets('pacote acabando: o Arquivar do quadro arquiva', (tester) async {
+    final store = storeWith(beansData());
+    await openBean(tester, 'b2', store: store);
+
+    expect(find.text('Restam ~12 g'), findsOneWidget);
+    expect(find.text('menos de 1 dose de 18 g'), findsOneWidget);
+    expect(find.text(ptText.bagEmpty), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, ptText.actionArchive));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BeansPage), findsOneWidget);
+    expect(
+      savedData(store).beans.firstWhere((b) => b.id == 'b2').archived,
+      isTrue,
     );
   });
 

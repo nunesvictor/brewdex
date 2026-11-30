@@ -3,6 +3,7 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
+import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
@@ -153,6 +154,27 @@ class BeanCard extends ConsumerWidget {
               Text(bean.name, style: theme.textTheme.titleMedium),
               if (summary.isNotEmpty)
                 Text(summary, style: TextStyle(color: muted)),
+              if (bagLeftOf(data, bean) case final left?
+                  when left.low && !bean.archived)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline, size: 16, color: scheme.error),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          l10n.bagLow(left.doses ?? 0),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: scheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 8),
               if (referenceShot(data, bean) case final reference?) ...[
                 Wrap(

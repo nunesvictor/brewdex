@@ -1,6 +1,7 @@
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
 
 /// O que o formulário de grão preenche. O resto do [Bean] (id, data de
 /// criação, referência, arquivado) não é do formulário.
@@ -13,6 +14,7 @@ class BeanDraft {
     this.variety,
     this.roastDate,
     this.openedDate,
+    this.bagGrams,
     this.notes,
   });
 
@@ -25,6 +27,10 @@ class BeanDraft {
       variety = bean.variety,
       roastDate = bean.roastDate,
       openedDate = bean.openedDate,
+      bagGrams = switch (bean.bagGrams) {
+        final grams? => _plain(grams),
+        null => null,
+      },
       notes = bean.notes;
 
   final String roaster;
@@ -34,7 +40,13 @@ class BeanDraft {
   final String? variety;
   final DateTime? roastDate;
   final DateTime? openedDate;
+
+  /// O peso do pacote como foi digitado ("250" ou "340,5"); vazio = sem peso.
+  final String? bagGrams;
   final String? notes;
+
+  /// O peso digitado, ou `null` (vazio ou inválido).
+  double? get bagGramsValue => parseDecimal(bagGrams ?? '');
 
   /// [bean] com os campos do rascunho: textos sem espaços nas pontas, e
   /// vazio vira `null`.
@@ -46,9 +58,18 @@ class BeanDraft {
     variety: _clean(variety),
     roastDate: roastDate,
     openedDate: openedDate,
+    bagGrams: switch (bagGramsValue) {
+      final grams? => roundGrams(grams),
+      null => null,
+    },
     notes: _clean(notes),
   );
 }
+
+/// O número sem o ".0" quando é redondo: "250", "340.5".
+String _plain(double grams) => grams == grams.roundToDouble()
+    ? grams.round().toString()
+    : grams.toString();
 
 String? _clean(String? text) {
   final clean = text?.trim();
@@ -61,6 +82,7 @@ enum BeanFieldProblem {
   nameEmpty,
   roastDateInFuture,
   openedDateInFuture,
+  bagGramsInvalid,
 }
 
 /// Os problemas do rascunho, para mostrar em cada campo. Vazio = pode
@@ -72,6 +94,8 @@ Set<BeanFieldProblem> checkBean(BeanDraft draft, DateTime today) => {
     BeanFieldProblem.roastDateInFuture,
   if (draft.openedDate case final date? when _day(date).isAfter(_day(today)))
     BeanFieldProblem.openedDateInFuture,
+  if (_clean(draft.bagGrams) != null && (draft.bagGramsValue ?? 0) <= 0)
+    BeanFieldProblem.bagGramsInvalid,
 };
 
 DateTime _day(DateTime date) => DateTime(date.year, date.month, date.day);

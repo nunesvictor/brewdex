@@ -812,5 +812,60 @@
   "freshPast": "Past its best",
   "@freshPast": {
     "description": "Freshness chip (#31)."
+  },
+  "beanBagLabel": "Bag weight",
+  "@beanBagLabel": {
+    "description": "Bag weight (#32)."
+  },
+  "beanBagHint": "Optional. With it, the app shows how much is left.",
+  "@beanBagHint": {
+    "description": "Bag weight (#32)."
+  },
+  "beanBagInvalid": "Enter a weight greater than zero",
+  "@beanBagInvalid": {
+    "description": "Bag weight (#32)."
+  },
+  "bagLeft": "~{grams} g left",
+  "@bagLeft": {
+    "description": "Bag weight (#32).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "bagOf": "of {grams} g",
+  "@bagOf": {
+    "description": "Bag weight (#32).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "bagDoses": "{count, plural, =0{less than 1 dose of {dose} g} =1{~1 dose of {dose} g} other{~{count} doses of {dose} g}}",
+  "@bagDoses": {
+    "description": "Bag weight (#32).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "bagEmpty": "The bag is running out.",
+  "@bagEmpty": {
+    "description": "Bag weight (#32)."
+  },
+  "bagLow": "{count, plural, =0{Running out: less than 1 dose} other{Running out: ~1 dose}}",
+  "@bagLow": {
+    "description": "Bag weight (#32).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }
