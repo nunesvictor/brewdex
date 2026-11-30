@@ -6,8 +6,10 @@ import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
@@ -154,7 +156,16 @@ class _Details extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(bean.roaster, style: muted),
-                Text(bean.name, style: theme.textTheme.headlineSmall),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(bean.name, style: theme.textTheme.headlineSmall),
+                    if (freshnessOf(bean, today) case final freshness?)
+                      FreshnessChip(freshness),
+                  ],
+                ),
                 if (facts.isNotEmpty) Text(facts, style: muted),
                 if (bean.roastDate case final date?)
                   Text(

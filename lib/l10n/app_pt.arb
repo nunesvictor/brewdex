@@ -153,5 +153,10 @@
   "beanOpenedDateLabel": "Data de abertura",
   "beanOpenedDateClear": "Limpar a data de abertura",
   "beanOpenedDateHint": "Conta a idade do café quando o pacote não traz a data de torra.",
-  "beanOpenedDateFuture": "A data de abertura não pode ser no futuro"
+  "beanOpenedDateFuture": "A data de abertura não pode ser no futuro",
+  "freshResting": "Descansando",
+  "freshPeak": "No auge",
+  "freshOpenedRecently": "Aberto há pouco",
+  "freshFinishSoon": "Acabe logo",
+  "freshPast": "Passando do ponto"
 }
