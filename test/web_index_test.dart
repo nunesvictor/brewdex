@@ -55,4 +55,39 @@ void main() {
       ),
     );
   });
+
+  group('cache offline (#34)', () {
+    final sw = File('web/sw.js').readAsStringSync();
+    final bootstrap = File('web/flutter_bootstrap.js').readAsStringSync();
+
+    test('o worker é registrado só depois do primeiro quadro', () {
+      expect(
+        html,
+        contains(
+          "addEventListener('flutter-first-frame', registerServiceWorker",
+        ),
+      );
+      expect(
+        html.indexOf("register('sw.js')"),
+        lessThan(html.indexOf('flutter_bootstrap.js"')),
+      );
+    });
+
+    test('na primeira visita, os arquivos já baixados passam pelo worker', () {
+      expect(
+        html,
+        contains("addEventListener('controllerchange', warmUpOfflineCache"),
+      );
+    });
+
+    test('a versão do build entra no worker e no carregador', () {
+      expect(sw, contains("const VERSION = '__BUILD_VERSION__';"));
+      expect(bootstrap, contains("const buildVersion = '__BUILD_VERSION__';"));
+      expect(bootstrap, contains(r'canvasKitBaseUrl: `${base}canvaskit/`'));
+    });
+
+    test('version.json fica fora do cache (o Pages confere por ele)', () {
+      expect(sw, contains("url.pathname.endsWith('/version.json')"));
+    });
+  });
 }
