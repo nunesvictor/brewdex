@@ -1160,5 +1160,9 @@
         "type": "String"
       }
     }
+  },
+  "syncPulled": "Updated with the changes from another device.",
+  "@syncPulled": {
+    "description": "Automatic sync (#45)."
   }
 }

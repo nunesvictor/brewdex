@@ -39,6 +39,10 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
 
   DateTime get _now => ref.read(clockProvider)();
 
+  /// Chamado depois de cada mudança gravada (pelo app, não pelo sync): o
+  /// sync automático (#45) agenda um envio. `null` sem sync.
+  void Function()? onChanged;
+
   @override
   Future<BrewData> build() async {
     _file = null;
@@ -118,6 +122,7 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
     state = AsyncData(after);
     try {
       await _write(afterFile);
+      onChanged?.call();
     } on Object {
       // Não gravou: volta ao que estava, se nada mudou depois desta.
       if (identical(state.value, after)) {

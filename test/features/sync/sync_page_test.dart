@@ -1,15 +1,20 @@
 import 'dart:convert';
 
+import 'package:brewdex/app.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/config/dropbox.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:brewdex/features/local/local_providers.dart';
 import 'package:brewdex/features/sync/data/sync_session.dart';
+import 'package:brewdex/features/sync/domain/sync_engine.dart';
 import 'package:brewdex/features/sync/presentation/sync_page.dart';
 import 'package:brewdex/features/sync/sync_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -294,14 +299,22 @@ void main() {
   });
 
   group('conectado', () {
-    testWidgets('Sincronizar agora envia e mostra a hora', (tester) async {
+    testWidgets('ao abrir o app, sincroniza; Sincronizar agora também', (
+      tester,
+    ) async {
       final setup = SyncSetup();
       await setup.connected();
       await setup.pump(tester, location: Routes.settings);
 
-      expect(find.text(ptText.syncConnected), findsOneWidget);
+      // O sync ao abrir o app (#45) já enviou.
+      expect(find.text(ptText.syncDone(ptText.syncJustNow)), findsOneWidget);
+      expect(setup.dropbox.content, isNotNull);
       await tapText(tester, ptText.syncTitle);
       expect(find.text(ptText.syncDropboxOf('Ana B.')), findsOneWidget);
+      setup.dropbox.put({'schemaVersion': 99});
+      await tapText(tester, ptText.syncNow);
+      expect(find.text(ptText.syncErrorNewerData), findsOneWidget);
+      setup.dropbox.file = null;
       await tapText(tester, ptText.syncNow);
 
       expect(find.text(ptText.syncDone(ptText.syncJustNow)), findsOneWidget);
@@ -366,9 +379,8 @@ void main() {
       setup.dropbox
         ..forced = (status: 500, body: {'error_summary': 'pane'})
         ..forcedOn = 'get_metadata';
+      // O sync ao abrir o app já encontra a resposta.
       await setup.pump(tester, location: Routes.sync);
-
-      await tapText(tester, ptText.syncNow);
 
       expect(find.textContaining('pane'), findsOneWidget);
     });
@@ -417,5 +429,96 @@ void main() {
 
     expect(find.text(enText.syncLocalOnly), findsOneWidget);
     expect(find.text(enText.syncConnect), findsOneWidget);
+  });
+
+  group('automático (#45)', () {
+    BrewDataNotifier notifierOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(BrewDexApp)))
+            .read(brewDataProvider.notifier);
+
+    Future<void> addGrinder(WidgetTester tester, String id) =>
+        notifierOf(tester).change(
+          (data) => data.copyWith(
+            grinders: [
+              ...data.grinders,
+              Grinder(id: id, name: id, createdAt: DateTime.utc(2026)),
+            ],
+          ),
+        );
+
+    List<String> remoteGrinders(SyncSetup setup) => [
+      for (final g in decodeBrewData(setup.dropbox.content).grinders) g.id,
+    ];
+
+    testWidgets('alguns segundos depois de uma mudança, envia', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      await setup.pump(tester);
+
+      await addGrinder(tester, 'novo');
+      await tester.pump(const Duration(seconds: 2));
+      expect(remoteGrinders(setup), isNot(contains('novo')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(remoteGrinders(setup), contains('novo'));
+    });
+
+    testWidgets('desconectado, a mudança fica só aqui', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      await setup.pump(tester, location: Routes.sync);
+      await tapText(tester, ptText.syncDisconnect);
+      await tapText(tester, ptText.syncDisconnect);
+
+      await addGrinder(tester, 'novo');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      expect(remoteGrinders(setup), isNot(contains('novo')));
+    });
+
+    testWidgets('ao voltar ao app, recebe e avisa', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      await setup.pump(tester);
+
+      // Outro aparelho acrescentou um moedor.
+      final remote = readRemote(setup.dropbox.file!);
+      setup.dropbox.put(
+        encodeBrewFile(
+          remote.changed(
+            remote.data.copyWith(
+              grinders: [
+                ...remote.data.grinders,
+                Grinder(id: 'pc', name: 'Do PC', createdAt: DateTime.utc(2026)),
+              ],
+            ),
+            DateTime.utc(2026, 11, 28, 11),
+          ),
+        ),
+      );
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text(ptText.syncPulled), findsOneWidget);
+      expect(setup.saved.grinders.map((g) => g.id), contains('pc'));
+    });
+
+    testWidgets('o aviso em inglês', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      final other = BrewFile.of(shotsData()).changed(
+        shotsData().copyWith(grinders: const []),
+        DateTime.utc(2026, 11, 28, 11),
+      );
+      setup.dropbox.put(encodeBrewFile(other));
+      await setup.pump(tester, locales: const [english]);
+
+      expect(find.text(enText.syncPulled), findsOneWidget);
+      expect(setup.saved.grinders, isEmpty);
+    });
   });
 }

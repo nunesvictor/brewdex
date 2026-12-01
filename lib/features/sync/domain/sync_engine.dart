@@ -122,7 +122,8 @@ class SyncEngine {
   static const refreshEvery = Duration(days: 1);
 
   /// Os mesmos registros (com as datas) e exclusões, sem olhar a ordem
-  /// (cada lado lista os registros numa ordem) nem os aparelhos.
+  /// (cada lado lista os registros numa ordem) nem os aparelhos e as
+  /// chegadas (que o envio diário atualiza).
   static bool sameData(BrewFile a, BrewFile b) =>
       _canonical(a) == _canonical(b);
 
@@ -136,7 +137,9 @@ class SyncEngine {
       final List<dynamic> list => list.map(sortKeys).toList(),
       _ => value,
     };
-    final json = file.toJson()..remove('devices');
+    final json = file.toJson()
+      ..remove('devices')
+      ..remove('arrived');
     for (final key in ['grinders', 'beans', 'shots']) {
       json[key] = (json[key] as List).cast<Map<String, dynamic>>().toList()
         ..sort((x, y) => (x['id'] as String).compareTo(y['id'] as String));

@@ -10,7 +10,7 @@ O usuário está aprendendo Flutter: explique as decisões e mantenha `docs/` at
 - `dart format lib test tool` e `flutter analyze`: o CI confere os dois.
 - `flutter test --coverage && dart run tool/check_coverage.dart`: gate de 100% de linhas (exclui os arquivos gerados e o `main.dart`).
 - `flutter run -d chrome`: roda o app.
-- `tool/build_pages.sh <versão> <base-href> <saída>`: o build do Pages (o CI roda o mesmo).
+- `tool/build_pages.sh <versão> <base-href> <saída>`: o build do Pages (o CI roda o mesmo). Com `DROPBOX_APP_KEY` no ambiente, o app sai com o sync (no Pages, vem da variável do repositório).
 - A versão do Flutter fica só no `pubspec.yaml` (`environment.flutter`); CI, Pages e ambiente de nuvem leem dali.
 
 ## Na nuvem (claude.ai/code)

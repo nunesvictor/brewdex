@@ -84,6 +84,9 @@ void main() {
           'shots': {'s9': iso(1)},
         },
         devices: {'abc': iso(1, 10)},
+        arrived: {
+          'shots': {'s9': iso(1, 11)},
+        },
       );
 
       final back = BrewFile.fromJson(file.toJson());
@@ -92,6 +95,7 @@ void main() {
       expect(back.updatedAt, file.updatedAt);
       expect(back.deleted, file.deleted);
       expect(back.devices, file.devices);
+      expect(back.arrived, file.arrived);
     });
 
     test('sem os campos do sync, começa sem histórico', () {
@@ -207,6 +211,93 @@ void main() {
 
       expect(merged.data.beans.map((b) => b.id), ['b1', 'b2', 'b3', 'b4']);
       expect(merged.data.shots.map((s) => s.id), ['s1', 's2', 's3']);
+    });
+  });
+
+  group('limpeza das exclusões (#45)', () {
+    final deletedG1 = fileOf(
+      const [],
+      deleted: {
+        'grinders': {'g1': iso(1)},
+      },
+    );
+
+    test('a exclusão chega no primeiro sync depois dela', () {
+      final synced = deletedG1.synced('phone', DateTime.utc(2026, 12, 2));
+
+      expect(synced.arrived, {
+        'grinders': {'g1': iso(2)},
+      });
+      expect(synced.devices, {'phone': iso(2)});
+      // A chegada não muda nos syncs seguintes.
+      expect(
+        synced.synced('phone', DateTime.utc(2026, 12, 3)).arrived,
+        synced.arrived,
+      );
+    });
+
+    test('some só depois de 30 dias e de todos sincronizarem', () {
+      final both = deletedG1
+          .synced('phone', DateTime.utc(2026, 12, 2))
+          .synced('pc', DateTime.utc(2026, 12, 2));
+      // 40 dias depois, só o celular sincronizou: o PC ainda não a viu.
+      final later = both.synced('phone', DateTime.utc(2027, 1, 11));
+      expect(later.deleted, isNotEmpty);
+
+      // O PC sincroniza: todos já a receberam, e faz mais de 30 dias.
+      final done = later
+          .synced('pc', DateTime.utc(2027, 1, 11))
+          .synced('phone', DateTime.utc(2027, 1, 11, 1));
+      expect(done.deleted, isEmpty);
+      expect(done.arrived, isEmpty);
+    });
+
+    test('quem não sincroniza há meio ano deixa de segurar', () {
+      final both = deletedG1
+          .synced('phone', DateTime.utc(2026, 12, 2))
+          .synced('pc', DateTime.utc(2026, 12, 2));
+      final later = both.synced('phone', DateTime.utc(2027, 7));
+
+      expect(later.devices.keys, ['phone']);
+      expect(later.deleted, isEmpty);
+    });
+
+    test('na junção, vale a chegada mais antiga', () {
+      final a = BrewFile(
+        data: const BrewData(),
+        deleted: {
+          'grinders': {'g1': iso(1)},
+        },
+        arrived: {
+          'grinders': {'g1': iso(3)},
+        },
+      );
+      final b = BrewFile(
+        data: const BrewData(),
+        deleted: {
+          'grinders': {'g1': iso(1)},
+        },
+        arrived: {
+          'grinders': {'g1': iso(2)},
+          'shots': {'velho': iso(1)},
+        },
+      );
+
+      for (final merged in [mergeBrewFiles(a, b), mergeBrewFiles(b, a)]) {
+        expect(merged.arrived, {
+          'grinders': {'g1': iso(2)},
+        });
+      }
+    });
+
+    test('o registro que volta perde a chegada da exclusão', () {
+      final synced = deletedG1.synced('phone', DateTime.utc(2026, 12, 2));
+      final back = synced.changed(
+        BrewData(grinders: [grinder('g1', 'K6')]),
+        DateTime.utc(2026, 12, 3),
+      );
+
+      expect(back.arrived, isEmpty);
     });
   });
 }
