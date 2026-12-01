@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:brewdex/core/clock.dart';
@@ -127,14 +128,23 @@ final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
 );
 
 /// O sync com o Dropbox visto pela interface: conectar (login), sincronizar
-/// e desconectar. Como o do iShinyDex, sem o login do app nativo.
+/// (ao abrir o app, ao voltar para ele, depois de mudanças e quando pedido,
+/// #45) e desconectar. Como o do iShinyDex, sem o login do app nativo.
 class SyncController extends Notifier<SyncState> {
+  /// Espera depois de uma mudança antes de sincronizar: uma rajada de
+  /// mudanças vira um sync só.
+  static const changeDelay = Duration(seconds: 3);
+
   bool _running = false;
   bool _again = false;
+  Timer? _debounce;
   DropboxClient? _client;
 
   @override
-  SyncState build() => const SyncState();
+  SyncState build() {
+    ref.onDispose(() => _debounce?.cancel());
+    return const SyncState();
+  }
 
   String get _appKey => ref.read(dropboxAppKeyProvider)!;
   SyncSessionStore get _store => ref.read(syncSessionStoreProvider);
@@ -158,8 +168,8 @@ class SyncController extends Notifier<SyncState> {
     redirectUri: redirectUri.toString(),
   );
 
-  /// Na abertura do app: conclui um login que voltou do Dropbox e liga o
-  /// sync. Sem Dropbox neste build, não faz nada.
+  /// Na abertura do app: conclui um login que voltou do Dropbox, liga o
+  /// sync e sincroniza. Sem Dropbox neste build, não faz nada.
   Future<void> start() async {
     if (!ref.read(syncAvailableProvider)) return;
     var connecting = false;
@@ -174,6 +184,8 @@ class SyncController extends Notifier<SyncState> {
     if (connecting) _browser.replace(redirectUri);
     final session = await _store.read();
     if (!session.connected) return;
+    await ref.read(brewDataProvider.future);
+    ref.read(brewDataProvider.notifier).onChanged = _onLocalChange;
     state = SyncState(
       phase: SyncPhase.idle,
       account: session.account,
@@ -183,7 +195,15 @@ class SyncController extends Notifier<SyncState> {
     if (connecting) {
       ref.read(routerProvider).go(Routes.sync);
       await _firstSync();
+    } else {
+      await sync();
     }
+  }
+
+  /// Uma mudança no aparelho: sincroniza daqui a [changeDelay].
+  void _onLocalChange() {
+    _debounce?.cancel();
+    _debounce = Timer(changeDelay, () => unawaited(sync()));
   }
 
   /// Do login, o problema já diz o que houve (recusado, outro aparelho); se
@@ -199,7 +219,9 @@ class SyncController extends Notifier<SyncState> {
 
   /// Esquece a conexão; os dados continuam no aparelho e no Dropbox.
   Future<void> disconnect() async {
+    _debounce?.cancel();
     _client = null;
+    ref.read(brewDataProvider.notifier).onChanged = null;
     await _store.write(const SyncSession());
     state = const SyncState();
   }
@@ -266,6 +288,7 @@ class SyncController extends Notifier<SyncState> {
       return;
     }
     _running = true;
+    _debounce?.cancel();
     state = state.copyWith(phase: SyncPhase.syncing);
     try {
       await ref.read(brewDataProvider.future);

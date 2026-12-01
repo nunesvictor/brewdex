@@ -226,5 +226,6 @@
   "syncErrorLoginElsewhere": "Este login não foi começado neste aparelho. Tente conectar de novo.",
   "syncErrorNewerData": "O arquivo no Dropbox é de um BrewDex mais novo. Feche e abra o app de novo para atualizar.",
   "syncErrorUnreadableData": "O arquivo no Dropbox não é um arquivo do BrewDex.",
-  "syncErrorFailed": "Resposta inesperada do Dropbox: {detail}"
+  "syncErrorFailed": "Resposta inesperada do Dropbox: {detail}",
+  "syncPulled": "Atualizado com as mudanças de outro aparelho."
 }

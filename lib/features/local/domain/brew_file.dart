@@ -7,8 +7,9 @@ import 'package:brewdex/features/shots/domain/shot.dart';
 typedef Stamps = Map<String, Map<String, String>>;
 
 /// O documento salvo como o sync o vê (#43): os [data] do app e, ao lado,
-/// quando cada registro mudou ([updatedAt]), o que foi apagado ([deleted])
-/// e quando cada aparelho sincronizou ([devices], usado pela #45).
+/// quando cada registro mudou ([updatedAt]), o que foi apagado ([deleted]),
+/// quando cada aparelho sincronizou ([devices]) e quando cada exclusão
+/// chegou ao Dropbox ([arrived]); os dois últimos são da #45.
 ///
 /// Os carimbos ficam aqui, e não nos modelos: as regras do app (criar uma
 /// extração, arquivar um grão) não sabem deles. É a gravação que compara o
@@ -19,6 +20,7 @@ class BrewFile {
     this.updatedAt = const {},
     this.deleted = const {},
     this.devices = const {},
+    this.arrived = const {},
   });
 
   /// Um documento sem histórico: cada registro "mudou" quando foi criado.
@@ -51,13 +53,21 @@ class BrewFile {
             in ((json['devices'] as Map<String, dynamic>?) ?? const {}).entries)
           key: _iso(DateTime.parse(value as String)),
       },
+      arrived: _readStamps(json['arrived']),
     );
   }
+
+  /// Quem não sincroniza há mais disto deixa de segurar as exclusões (#45).
+  static const inactiveAfter = Duration(days: 183);
+
+  /// Uma exclusão fica pelo menos isto depois de chegar ao Dropbox (#45).
+  static const keepAtLeast = Duration(days: 30);
 
   final BrewData data;
   final Stamps updatedAt;
   final Stamps deleted;
   final Map<String, String> devices;
+  final Stamps arrived;
 
   /// O JSON gravado: cada registro com o seu `updatedAt`, e as exclusões e
   /// os aparelhos ao lado. Sem a `schemaVersion` (ver `encodeBrewFile`).
@@ -69,6 +79,7 @@ class BrewFile {
       ],
     'deleted': deleted,
     'devices': devices,
+    'arrived': arrived,
   };
 
   /// Quando o registro mudou pela última vez (o `createdAt`, sem carimbo).
@@ -98,11 +109,13 @@ class BrewFile {
       }
       updated[kind.key] = stamps;
     }
+    final deletedNow = _dropEmpty(gone);
     return BrewFile(
       data: after,
       updatedAt: updated,
-      deleted: _dropEmpty(gone),
+      deleted: deletedNow,
       devices: devices,
+      arrived: _only(arrived, deletedNow),
     );
   }
 
@@ -118,21 +131,56 @@ class BrewFile {
         if (!kept.contains(id)) (gone[kind.key] ??= {})[id] = _iso(now);
       }
     }
+    final deletedNow = _dropEmpty(gone);
     return BrewFile(
       data: incoming.data,
       updatedAt: incoming.updatedAt,
-      deleted: _dropEmpty(gone),
+      deleted: deletedNow,
       devices: {...devices, ...incoming.devices},
+      arrived: _only(incoming.arrived, deletedNow),
     );
   }
 
-  /// Este documento com o aparelho [device] sincronizado em [at] (#44).
-  BrewFile synced(String device, DateTime at) => BrewFile(
-    data: data,
-    updatedAt: updatedAt,
-    deleted: deleted,
-    devices: {...devices, device: _iso(at)},
-  );
+  /// Este documento com o aparelho [device] sincronizado em [at], logo
+  /// depois de juntar com o do Dropbox (#45, como o #393 do iShinyDex):
+  ///
+  /// - as exclusões que ainda não tinham data de chegada chegam agora;
+  /// - quem não sincroniza há mais de [inactiveAfter] deixa de contar;
+  /// - uma exclusão some quando chegou há mais de [keepAtLeast] e antes do
+  ///   último sync de cada aparelho que conta: todos já a receberam.
+  BrewFile synced(String device, DateTime at) {
+    final now = _iso(at);
+    final seen = _copy(arrived);
+    for (final MapEntry(key: type, value: ids) in deleted.entries) {
+      for (final id in ids.keys) {
+        (seen[type] ??= {}).putIfAbsent(id, () => now);
+      }
+    }
+    final active = at.subtract(inactiveAfter);
+    final devicesNow = {
+      for (final MapEntry(:key, :value) in {...devices, device: now}.entries)
+        if (!DateTime.parse(value).isBefore(active)) key: value,
+    };
+    final horizon = devicesNow.values
+        .map(DateTime.parse)
+        .fold(at.subtract(keepAtLeast), (a, b) => b.isBefore(a) ? b : a);
+    final kept = {
+      for (final MapEntry(key: type, value: ids) in deleted.entries)
+        type: {
+          for (final MapEntry(key: id, value: removedAt) in ids.entries)
+            if (!DateTime.parse(seen[type]![id]!).isBefore(horizon))
+              id: removedAt,
+        },
+    };
+    final deletedNow = _dropEmpty(kept);
+    return BrewFile(
+      data: data,
+      updatedAt: updatedAt,
+      deleted: deletedNow,
+      devices: devicesNow,
+      arrived: _only(seen, deletedNow),
+    );
+  }
 }
 
 /// Junta dois documentos (#43): de cada registro, a versão mais recente;
@@ -189,11 +237,24 @@ BrewFile mergeBrewFiles(BrewFile a, BrewFile b) {
   for (final MapEntry(:key, :value) in b.devices.entries) {
     devices[key] = _latest(devices[key], value)!;
   }
+  // Quando a exclusão chegou: a data mais antiga dos dois lados.
+  final arrived = <String, Map<String, String>>{};
+  for (final file in [a, b]) {
+    for (final MapEntry(key: type, value: ids) in file.arrived.entries) {
+      for (final MapEntry(key: id, value: at) in ids.entries) {
+        final known = arrived[type]?[id];
+        if (known == null || _later(known, at)) {
+          (arrived[type] ??= {})[id] = at;
+        }
+      }
+    }
+  }
   return BrewFile(
     data: data,
     updatedAt: updatedAt,
     deleted: deleted,
     devices: devices,
+    arrived: _only(arrived, deleted),
   );
 }
 
@@ -279,6 +340,15 @@ Stamps _readStamps(Object? json) => {
         id: _iso(DateTime.parse(at as String)),
     },
 };
+
+/// As datas de [stamps] só das exclusões que existem em [deleted].
+Stamps _only(Stamps stamps, Stamps deleted) => _dropEmpty({
+  for (final MapEntry(key: type, value: ids) in stamps.entries)
+    type: {
+      for (final MapEntry(:key, :value) in ids.entries)
+        if (deleted[type]?.containsKey(key) ?? false) key: value,
+    },
+});
 
 Stamps _copy(Stamps stamps) => {
   for (final MapEntry(:key, :value) in stamps.entries) key: {...value},

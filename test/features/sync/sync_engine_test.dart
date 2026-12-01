@@ -213,4 +213,30 @@ void main() {
     a.addGrinder('g3', 'C');
     expect(SyncEngine.sameData(a.file, b), isFalse);
   });
+
+  test('a marca de exclusão some depois que todos a recebem', () async {
+    final phone = _Device()..addGrinder('g1', 'K6');
+    final pc = _Device();
+    await engine(phone).sync();
+    await engine(pc, id: 'pc').sync();
+    phone.deleteGrinder('g1', day.add(const Duration(hours: 1)));
+    await engine(phone, at: day.add(const Duration(days: 1))).sync();
+    Map<String, dynamic> marks() =>
+        dropbox.content!['deleted'] as Map<String, dynamic>;
+    expect(marks(), isNotEmpty);
+
+    // 40 dias depois, o PC ainda não sincronizou desde a exclusão.
+    final later = day.add(const Duration(days: 40));
+    await engine(phone, at: later).sync();
+    expect(marks(), isNotEmpty);
+
+    // O PC recebe a exclusão; no sync seguinte de cada um, a marca some.
+    await engine(pc, id: 'pc', at: later).sync();
+    expect(pc.grinders, isEmpty);
+    await engine(phone, at: later.add(const Duration(hours: 1))).sync();
+    await engine(pc, id: 'pc', at: later.add(const Duration(hours: 2))).sync();
+    expect(phone.file.deleted, isEmpty);
+    expect(pc.file.deleted, isEmpty);
+    expect(marks(), isEmpty);
+  });
 }

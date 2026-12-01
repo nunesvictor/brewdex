@@ -38,7 +38,7 @@ class BrewDexApp extends ConsumerWidget {
       return Title(
         title: 'BrewDex',
         color: Theme.of(context).colorScheme.surface,
-        // O sync pelo Dropbox (#44): conclui o login na volta ao app.
+        // O sync pelo Dropbox (#44, #45): ao abrir e ao voltar ao app.
         child: SyncLifecycle(child: child!),
       );
     },

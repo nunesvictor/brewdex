@@ -11,7 +11,8 @@ import 'package:brewdex/features/local/domain/brew_file.dart';
 ///   documento, descartaria esses campos ao regravar e apagaria os dados;
 ///   com o 2, ele recusa o arquivo.
 /// - **3** (v0.3.0): para o sync (#43), cada registro com o `updatedAt`, e
-///   as exclusões (`deleted`) e os aparelhos (`devices`) ao lado. Um app da
+///   as exclusões (`deleted`), os aparelhos (`devices`) e a chegada das
+///   exclusões ao Dropbox (`arrived`, #45) ao lado. Um app da
 ///   v0.2 descartaria as marcas, e o sync traria de volta o que foi apagado.
 const currentSchemaVersion = 3;
 
@@ -32,6 +33,7 @@ Map<String, dynamic> _v2ToV3(Map<String, dynamic> json) => {
   ...json,
   'deleted': <String, dynamic>{},
   'devices': <String, dynamic>{},
+  'arrived': <String, dynamic>{},
 };
 
 /// Por que um documento salvo (ou importado) não pôde ser lido. O domínio
