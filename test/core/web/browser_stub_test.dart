@@ -11,4 +11,9 @@ void main() {
       throwsUnsupportedError,
     );
   });
+
+  test('sem página: abrir e trocar o endereço também', () {
+    expect(() => openUrl('https://x'), throwsUnsupportedError);
+    expect(() => replaceUrl('https://x'), throwsUnsupportedError);
+  });
 }

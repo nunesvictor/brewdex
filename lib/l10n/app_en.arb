@@ -907,5 +907,258 @@
   "basketDoubleWallShort": "double wall",
   "@basketDoubleWallShort": {
     "description": "Filter basket (#33)."
+  },
+  "syncTitle": "Sync",
+  "@syncTitle": {
+    "description": "Sync (#44)."
+  },
+  "syncOff": "Off · your data stays on this device only",
+  "@syncOff": {
+    "description": "Sync (#44)."
+  },
+  "syncSyncing": "Syncing…",
+  "@syncSyncing": {
+    "description": "Sync (#44)."
+  },
+  "syncOffline": "No connection · syncs when it's back",
+  "@syncOffline": {
+    "description": "Sync (#44)."
+  },
+  "syncFailed": "Couldn't sync",
+  "@syncFailed": {
+    "description": "Sync (#44)."
+  },
+  "syncConnected": "On",
+  "@syncConnected": {
+    "description": "Sync (#44)."
+  },
+  "syncDone": "Synced {when}",
+  "@syncDone": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncJustNow": "just now",
+  "@syncJustNow": {
+    "description": "Sync (#44)."
+  },
+  "syncMinutesAgo": "{minutes} min ago",
+  "@syncMinutesAgo": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "syncTodayAt": "today at {time}",
+  "@syncTodayAt": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDateAt": "{date} at {time}",
+  "@syncDateAt": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLocalOnly": "Your data is only on this device. Back it up with \"Export backup\", or turn on sync.",
+  "@syncLocalOnly": {
+    "description": "Sync (#44)."
+  },
+  "syncWithDropbox": "Sync with Dropbox",
+  "@syncWithDropbox": {
+    "description": "Sync (#44)."
+  },
+  "syncOptional": "optional",
+  "@syncOptional": {
+    "description": "Sync (#44)."
+  },
+  "syncBenefitDevices": "The same data on your iPhone and your computer.",
+  "@syncBenefitDevices": {
+    "description": "Sync (#44)."
+  },
+  "syncBenefitBackup": "Automatic backup, in your own Dropbox account.",
+  "@syncBenefitBackup": {
+    "description": "Sync (#44)."
+  },
+  "syncBenefitFolder": "The app only sees its own folder, in Apps; no middleman.",
+  "@syncBenefitFolder": {
+    "description": "Sync (#44)."
+  },
+  "syncBenefitOffline": "Works offline: syncs when the connection is back.",
+  "@syncBenefitOffline": {
+    "description": "Sync (#44)."
+  },
+  "syncConnect": "Connect to Dropbox",
+  "@syncConnect": {
+    "description": "Sync (#44)."
+  },
+  "syncTurnOffAnytime": "You can turn it off anytime: the data stays on this device and in Dropbox.",
+  "@syncTurnOffAnytime": {
+    "description": "Sync (#44)."
+  },
+  "syncDropboxOf": "{account}'s Dropbox",
+  "@syncDropboxOf": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDropbox": "Dropbox",
+  "@syncDropbox": {
+    "description": "Sync (#44)."
+  },
+  "syncWhen": "Syncs on its own when you open the app, when you come back to it and a few seconds after each change.",
+  "@syncWhen": {
+    "description": "Sync (#44)."
+  },
+  "syncNow": "Sync now",
+  "@syncNow": {
+    "description": "Sync (#44)."
+  },
+  "syncInDropbox": "In Dropbox",
+  "@syncInDropbox": {
+    "description": "Sync (#44)."
+  },
+  "syncFile": "The brewdex.json file, in the app's folder (inside Apps).",
+  "@syncFile": {
+    "description": "Sync (#44)."
+  },
+  "syncDisconnect": "Disconnect",
+  "@syncDisconnect": {
+    "description": "Sync (#44)."
+  },
+  "syncDisconnectQuestion": "Disconnect from Dropbox?",
+  "@syncDisconnectQuestion": {
+    "description": "Sync (#44)."
+  },
+  "syncDisconnectMessage": "The data stays on this device and in Dropbox; only syncing stops.",
+  "@syncDisconnectMessage": {
+    "description": "Sync (#44)."
+  },
+  "syncDisconnectNote": "Disconnecting only turns sync off: the data stays on this device and in Dropbox.",
+  "@syncDisconnectNote": {
+    "description": "Sync (#44)."
+  },
+  "syncFirstTitle": "There's already data in Dropbox",
+  "@syncFirstTitle": {
+    "description": "Sync (#44)."
+  },
+  "syncOnThisDevice": "On this device",
+  "@syncOnThisDevice": {
+    "description": "Sync (#44)."
+  },
+  "syncCountBeans": "{count, plural, =1{1 bean} other{{count} beans}}",
+  "@syncCountBeans": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncCountGrinders": "{count, plural, =1{1 grinder} other{{count} grinders}}",
+  "@syncCountGrinders": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncCountShots": "{count, plural, =1{1 shot} other{{count} shots}}",
+  "@syncCountShots": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFirstMerge": "Merge both (recommended)",
+  "@syncFirstMerge": {
+    "description": "Sync (#44)."
+  },
+  "syncFirstMergeHint": "Nothing is lost. If the same record changed on both, the latest change wins.",
+  "@syncFirstMergeHint": {
+    "description": "Sync (#44)."
+  },
+  "syncFirstUseRemote": "Use only Dropbox's",
+  "@syncFirstUseRemote": {
+    "description": "Sync (#44)."
+  },
+  "syncFirstUseRemoteHint": "This device's data is replaced.",
+  "@syncFirstUseRemoteHint": {
+    "description": "Sync (#44)."
+  },
+  "syncFirstUseLocal": "Use only this device's",
+  "@syncFirstUseLocal": {
+    "description": "Sync (#44)."
+  },
+  "syncFirstUseLocalHint": "What's in Dropbox is replaced.",
+  "@syncFirstUseLocalHint": {
+    "description": "Sync (#44)."
+  },
+  "actionContinue": "Continue",
+  "@actionContinue": {
+    "description": "Sync (#44)."
+  },
+  "syncErrorAccessExpired": "Access to Dropbox expired. Disconnect and connect again; nothing is lost.",
+  "@syncErrorAccessExpired": {
+    "description": "Sync (#44)."
+  },
+  "syncErrorOffline": "No connection to Dropbox. It tries again next time.",
+  "@syncErrorOffline": {
+    "description": "Sync (#44)."
+  },
+  "syncErrorLoginRefused": "Dropbox didn't allow access.",
+  "@syncErrorLoginRefused": {
+    "description": "Sync (#44)."
+  },
+  "syncErrorLoginRefusedBecause": "Dropbox didn't allow access: {reason}",
+  "@syncErrorLoginRefusedBecause": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncErrorLoginElsewhere": "This login wasn't started on this device. Try connecting again.",
+  "@syncErrorLoginElsewhere": {
+    "description": "Sync (#44)."
+  },
+  "syncErrorNewerData": "The file in Dropbox comes from a newer BrewDex. Close the app and open it again to update.",
+  "@syncErrorNewerData": {
+    "description": "Sync (#44)."
+  },
+  "syncErrorUnreadableData": "The file in Dropbox isn't a BrewDex file.",
+  "@syncErrorUnreadableData": {
+    "description": "Sync (#44)."
+  },
+  "syncErrorFailed": "Unexpected answer from Dropbox: {detail}",
+  "@syncErrorFailed": {
+    "description": "Sync (#44).",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
   }
 }

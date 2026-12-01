@@ -54,6 +54,11 @@ jobs:
           cache: true
 
       - name: Montar o site
+        env:
+          # A App key do Dropbox (#44): pública, numa variável do repositório
+          # (Settings → Secrets and variables → Actions → Variables). Sem
+          # ela, o site sai sem o sync.
+          DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
         run: |
           version=$(git describe --tags --always)
           tool/build_pages.sh "$version" "/${{ github.event.repository.name }}/" _site

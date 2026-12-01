@@ -68,3 +68,11 @@ void downloadFile(String name, Uint8List bytes, {required String type}) {
   // O navegador já começou o download; o endereço pode ser liberado depois.
   Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
 }
+
+/// Sai do app para [url] na mesma aba (o login do Dropbox, #44, que volta
+/// para o app).
+void openUrl(String url) => web.window.location.assign(url);
+
+/// Troca o endereço da barra sem recarregar (tira o `?code=` da volta do
+/// login do Dropbox).
+void replaceUrl(String url) => web.window.history.replaceState(null, '', url);

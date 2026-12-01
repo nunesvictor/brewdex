@@ -125,6 +125,14 @@ class BrewFile {
       devices: {...devices, ...incoming.devices},
     );
   }
+
+  /// Este documento com o aparelho [device] sincronizado em [at] (#44).
+  BrewFile synced(String device, DateTime at) => BrewFile(
+    data: data,
+    updatedAt: updatedAt,
+    deleted: deleted,
+    devices: {...devices, device: _iso(at)},
+  );
 }
 
 /// Junta dois documentos (#43): de cada registro, a versão mais recente;

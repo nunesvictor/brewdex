@@ -1,0 +1,421 @@
+import 'dart:convert';
+
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/config/dropbox.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
+import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:brewdex/features/sync/data/sync_session.dart';
+import 'package:brewdex/features/sync/presentation/sync_page.dart';
+import 'package:brewdex/features/sync/sync_providers.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fixtures.dart';
+import '../../helpers/helpers.dart';
+import 'fake_dropbox.dart';
+
+const home = 'https://x.github.io/brewdex/';
+
+/// A página do navegador, sem navegador: o endereço é o do teste, e sair
+/// ou trocar o endereço só fica anotado.
+class FakeBrowser extends Browser {
+  FakeBrowser([String page = home]) : page = Uri.parse(page);
+
+  @override
+  final Uri page;
+  final opened = <Uri>[];
+  final replaced = <Uri>[];
+
+  @override
+  void open(Uri url) => opened.add(url);
+
+  @override
+  void replace(Uri url) => replaced.add(url);
+}
+
+/// O que o teste usa para montar o app com o sync.
+class SyncSetup {
+  SyncSetup({String page = home, BrewData? data})
+    : browser = FakeBrowser(page),
+      store = storeWith(data ?? shotsData());
+
+  final dropbox = FakeDropbox();
+  final FakeBrowser browser;
+  final sessions = MemoryLocalStore();
+  final MemoryLocalStore store;
+
+  SyncSessionStore get sessionStore => SyncSessionStore(sessions);
+
+  /// Já conectado, como depois de um login.
+  Future<void> connected() => sessionStore.write(
+    const SyncSession(refreshToken: 'rt', account: 'Ana B.'),
+  );
+
+  List<Override> get overrides => [
+    dropboxAppKeyProvider.overrideWithValue('chave'),
+    syncDioProvider.overrideWithValue(dropbox.dio()),
+    browserProvider.overrideWithValue(browser),
+    syncSessionStoreProvider.overrideWithValue(sessionStore),
+    deviceStorageProvider.overrideWithValue(MemoryLocalStore('aparelho')),
+    clockProvider.overrideWithValue(() => today),
+  ];
+
+  Future<void> pump(
+    WidgetTester tester, {
+    String? location,
+    Size size = compactSize,
+    List<Locale> locales = const [portuguese],
+  }) => pumpFullApp(
+    tester,
+    store: store,
+    location: location,
+    size: size,
+    locales: locales,
+    overrides: overrides,
+  );
+
+  BrewData get saved => savedData(store);
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).last);
+  await tester.tap(find.text(text).last);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('sem a App key, Ajustes não mostra o sync', (tester) async {
+    await pumpFullApp(tester, location: Routes.settings);
+
+    expect(find.text(ptText.syncTitle), findsNothing);
+  });
+
+  testWidgets('desligado: Ajustes mostra a linha, que abre a tela', (
+    tester,
+  ) async {
+    await SyncSetup().pump(tester, location: Routes.settings);
+
+    expect(find.text(ptText.syncOff), findsOneWidget);
+    await tapText(tester, ptText.syncTitle);
+
+    expect(find.byType(SyncPage), findsOneWidget);
+    expect(find.text(ptText.syncLocalOnly), findsOneWidget);
+    expect(find.text(ptText.syncBenefitDevices), findsOneWidget);
+    expect(find.text(ptText.syncTurnOffAnytime), findsOneWidget);
+  });
+
+  testWidgets('Conectar sai para o login do Dropbox, com PKCE', (tester) async {
+    final setup = SyncSetup();
+    await setup.pump(tester, location: Routes.sync);
+
+    await tapText(tester, ptText.syncConnect);
+
+    final url = setup.browser.opened.single;
+    expect(url.host, 'www.dropbox.com');
+    expect(url.queryParameters['client_id'], 'chave');
+    expect(url.queryParameters['redirect_uri'], home);
+    final session = await setup.sessionStore.read();
+    expect(url.queryParameters['state'], session.state);
+    expect(session.verifier, isNotNull);
+  });
+
+  testWidgets('volta do login: conecta e envia os dados ao Dropbox', (
+    tester,
+  ) async {
+    final setup = SyncSetup(page: '$home?code=bom&state=s');
+    await setup.sessionStore.write(
+      const SyncSession(verifier: 'v', state: 's'),
+    );
+    await setup.pump(tester);
+
+    expect(setup.browser.replaced, [Uri.parse(home)]);
+    expect(find.byType(SyncPage), findsOneWidget);
+    expect(find.text(ptText.syncDropboxOf('Ana B.')), findsOneWidget);
+    expect(find.text(ptText.syncDone(ptText.syncJustNow)), findsOneWidget);
+    expect(find.text(ptText.syncFile), findsOneWidget);
+    expect(
+      decodeBrewData(setup.dropbox.content).shots.length,
+      shotsData().shots.length,
+    );
+    expect((await setup.sessionStore.read()).refreshToken, 'rt-v');
+  });
+
+  group('primeira conexão com dados nos dois lados', () {
+    Future<SyncSetup> back(WidgetTester tester) async {
+      final setup = SyncSetup(page: '$home?code=bom&state=s');
+      setup.dropbox.put(encodeBrewFile(BrewFile.of(beansData())));
+      await setup.sessionStore.write(
+        const SyncSession(verifier: 'v', state: 's'),
+      );
+      await setup.pump(tester);
+      return setup;
+    }
+
+    testWidgets('mostra o que há em cada lado; usar só os do Dropbox', (
+      tester,
+    ) async {
+      final setup = await back(tester);
+
+      expect(find.text(ptText.syncFirstTitle), findsOneWidget);
+      expect(
+        find.text(
+          '${ptText.syncInDropbox}: 4 grãos · 1 moedor · 3 extrações',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          '${ptText.syncOnThisDevice}: 2 grãos · 2 moedores · 3 extrações',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+      await tapText(tester, ptText.syncFirstUseRemote);
+      await tapText(tester, ptText.actionContinue);
+
+      expect(setup.saved.beans.length, 4);
+      expect(setup.saved.grinders, beansData().grinders);
+      expect(find.text(ptText.syncFirstTitle), findsNothing);
+    });
+
+    testWidgets('juntar os dois (o padrão)', (tester) async {
+      final setup = await back(tester);
+
+      await tapText(tester, ptText.actionContinue);
+
+      expect(setup.saved.grinders.length, 2);
+      expect(decodeBrewData(setup.dropbox.content).grinders.length, 2);
+    });
+
+    testWidgets('cancelar desconecta', (tester) async {
+      final setup = await back(tester);
+
+      await tapText(tester, ptText.actionCancel);
+
+      expect(find.text(ptText.syncConnect), findsOneWidget);
+      expect((await setup.sessionStore.read()).connected, isFalse);
+    });
+  });
+
+  testWidgets('login recusado: o motivo na tela de Sincronização', (
+    tester,
+  ) async {
+    final setup = SyncSetup(
+      page: '$home?error=access_denied&error_description=Negado',
+    );
+    await setup.pump(tester);
+
+    expect(setup.browser.replaced, [Uri.parse(home)]);
+    expect(find.text(ptText.syncErrorLoginRefusedBecause('Negado')), findsOne);
+    expect(find.text(ptText.syncConnect), findsOneWidget);
+  });
+
+  testWidgets('código que o Dropbox recusa: o motivo dele', (tester) async {
+    final setup = SyncSetup(page: '$home?code=velho&state=s');
+    await setup.sessionStore.write(
+      const SyncSession(verifier: 'v', state: 's'),
+    );
+    await setup.pump(tester);
+
+    expect(
+      find.text(
+        ptText.syncErrorLoginRefusedBecause(
+          'refresh token is invalid or revoked',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('acesso negado logo depois do login', (tester) async {
+    final setup = SyncSetup(page: '$home?code=bom&state=s');
+    setup.dropbox.revoked = true;
+    await setup.sessionStore.write(
+      const SyncSession(verifier: 'v', state: 's'),
+    );
+    await setup.pump(tester);
+
+    expect(find.text(ptText.syncErrorAccessExpired), findsOneWidget);
+  });
+
+  for (final (name, local) in [
+    ('só grãos', BrewData(beans: beansData().beans)),
+    ('só extrações', BrewData(shots: shotsData().shots)),
+  ]) {
+    testWidgets('primeira conexão, aqui $name: pergunta', (tester) async {
+      final setup = SyncSetup(page: '$home?code=bom&state=s', data: local);
+      setup.dropbox.put(encodeBrewFile(BrewFile.of(shotsData())));
+      await setup.sessionStore.write(
+        const SyncSession(verifier: 'v', state: 's'),
+      );
+      await setup.pump(tester);
+
+      expect(find.text(ptText.syncFirstTitle), findsOneWidget);
+    });
+  }
+
+  testWidgets('primeira conexão, aparelho vazio: só recebe', (tester) async {
+    final setup = SyncSetup(
+      page: '$home?code=bom&state=s',
+      data: const BrewData(),
+    );
+    setup.dropbox.put(encodeBrewFile(BrewFile.of(shotsData())));
+    await setup.sessionStore.write(
+      const SyncSession(verifier: 'v', state: 's'),
+    );
+    await setup.pump(tester);
+
+    expect(find.text(ptText.syncFirstTitle), findsNothing);
+    expect(setup.saved.shots.length, shotsData().shots.length);
+  });
+
+  testWidgets('conectado sem o nome da conta: só "Dropbox"', (tester) async {
+    final setup = SyncSetup();
+    await setup.sessionStore.write(const SyncSession(refreshToken: 'rt'));
+    await setup.pump(tester, location: Routes.sync);
+
+    expect(find.text(ptText.syncDropbox), findsOneWidget);
+  });
+
+  testWidgets('sem internet na volta do login', (tester) async {
+    final setup = SyncSetup(page: '$home?code=bom&state=s');
+    setup.dropbox.offline = true;
+    await setup.sessionStore.write(
+      const SyncSession(verifier: 'v', state: 's'),
+    );
+    await setup.pump(tester);
+
+    expect(find.text(ptText.syncErrorOffline), findsOneWidget);
+  });
+
+  group('conectado', () {
+    testWidgets('Sincronizar agora envia e mostra a hora', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      await setup.pump(tester, location: Routes.settings);
+
+      expect(find.text(ptText.syncConnected), findsOneWidget);
+      await tapText(tester, ptText.syncTitle);
+      expect(find.text(ptText.syncDropboxOf('Ana B.')), findsOneWidget);
+      await tapText(tester, ptText.syncNow);
+
+      expect(find.text(ptText.syncDone(ptText.syncJustNow)), findsOneWidget);
+      expect(setup.dropbox.content, isNotNull);
+      expect(
+        (await setup.sessionStore.read()).lastSync!.isAtSameMomentAs(today),
+        isTrue,
+      );
+    });
+
+    testWidgets('sem internet: avisa, e os dados ficam', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      setup.dropbox.offline = true;
+      await setup.pump(tester, location: Routes.sync);
+
+      await tapText(tester, ptText.syncNow);
+
+      expect(find.text(ptText.syncOffline), findsOneWidget);
+      expect(find.text(ptText.syncErrorOffline), findsOneWidget);
+    });
+
+    testWidgets('acesso revogado: pede para conectar de novo', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      setup.dropbox.revoked = true;
+      await setup.pump(tester, location: Routes.sync);
+
+      await tapText(tester, ptText.syncNow);
+
+      expect(find.text(ptText.syncFailed), findsWidgets);
+      expect(find.text(ptText.syncErrorAccessExpired), findsOneWidget);
+    });
+
+    testWidgets('arquivo de uma versão mais nova: recusa', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      setup.dropbox.put({'schemaVersion': 99});
+      await setup.pump(tester, location: Routes.sync);
+
+      await tapText(tester, ptText.syncNow);
+
+      expect(find.text(ptText.syncErrorNewerData), findsOneWidget);
+      expect(setup.saved, shotsData());
+    });
+
+    testWidgets('arquivo que não é do BrewDex', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      setup.dropbox.file = utf8.encode('{quebrado');
+      setup.dropbox.put({'schemaVersion': 1, 'beans': 'x'});
+      await setup.pump(tester, location: Routes.sync);
+
+      await tapText(tester, ptText.syncNow);
+
+      expect(find.text(ptText.syncErrorUnreadableData), findsOneWidget);
+    });
+
+    testWidgets('resposta inesperada do Dropbox', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      setup.dropbox
+        ..forced = (status: 500, body: {'error_summary': 'pane'})
+        ..forcedOn = 'get_metadata';
+      await setup.pump(tester, location: Routes.sync);
+
+      await tapText(tester, ptText.syncNow);
+
+      expect(find.textContaining('pane'), findsOneWidget);
+    });
+
+    testWidgets('Desconectar pergunta e desliga', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      await setup.pump(tester, location: Routes.sync);
+
+      await tapText(tester, ptText.syncDisconnect);
+      expect(find.text(ptText.syncDisconnectMessage), findsOneWidget);
+      await tapText(tester, ptText.actionCancel);
+      expect(find.text(ptText.syncNow), findsOneWidget);
+
+      await tapText(tester, ptText.syncDisconnect);
+      await tapText(tester, ptText.syncDisconnect);
+
+      expect(find.text(ptText.syncConnect), findsOneWidget);
+      expect((await setup.sessionStore.read()).connected, isFalse);
+      expect(setup.saved, shotsData());
+    });
+
+    testWidgets('em tela larga e em inglês', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      await setup.pump(
+        tester,
+        location: Routes.sync,
+        size: expandedSize,
+        locales: const [english],
+      );
+
+      expect(find.text(enText.syncTitle), findsOneWidget);
+      expect(find.text(enText.syncDropboxOf('Ana B.')), findsOneWidget);
+      expect(find.text(enText.syncWhen), findsOneWidget);
+      expect(find.text(enText.syncDisconnectNote), findsOneWidget);
+    });
+  });
+
+  testWidgets('desligado, em inglês', (tester) async {
+    await SyncSetup().pump(
+      tester,
+      location: Routes.sync,
+      locales: const [english],
+    );
+
+    expect(find.text(enText.syncLocalOnly), findsOneWidget);
+    expect(find.text(enText.syncConnect), findsOneWidget);
+  });
+}
