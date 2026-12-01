@@ -6,6 +6,7 @@ import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
+import 'package:brewdex/features/sync/presentation/sync_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,9 @@ abstract final class Routes {
 
   /// Ajustes → Moedores.
   static const grinders = '$settings/grinders';
+
+  /// Ajustes → Sincronização (#44).
+  static const sync = '$settings/sync';
 }
 
 /// O navegador de cima, por cima das abas: os formulários abrem nele, em
@@ -105,6 +109,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'grinders',
                     builder: (_, _) => const GrindersPage(),
                   ),
+                  GoRoute(path: 'sync', builder: (_, _) => const SyncPage()),
                 ],
               ),
             ],

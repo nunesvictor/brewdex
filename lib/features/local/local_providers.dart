@@ -69,6 +69,27 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
     state = AsyncData(next.data);
   }
 
+  /// O sync (#44): junta [remote] aos dados daqui ([merge]) ou troca os
+  /// daqui por ele ("usar só os do Dropbox"). As telas se atualizam.
+  Future<void> applyRemote(BrewFile remote, {required bool merge}) async {
+    await future;
+    final current = file;
+    final next = merge
+        ? mergeBrewFiles(current, remote)
+        : current.replacedBy(remote, _now);
+    await _write(next);
+    _file = next;
+    state = AsyncData(next.data);
+  }
+
+  /// O sync (#44): anota que [device] sincronizou em [at].
+  Future<void> markSynced(String device, DateTime at) async {
+    await future;
+    final next = file.synced(device, at);
+    await _write(next);
+    _file = next;
+  }
+
   /// [replaceFile] com dados sem histórico.
   Future<void> replaceAll(BrewData data) => replaceFile(BrewFile.of(data));
 

@@ -35,7 +35,7 @@ void main() {
 
       expect(await store.read(), '{"schemaVersion":1}');
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(PrefsLocalStore.key), '{"schemaVersion":1}');
+      expect(prefs.getString(PrefsLocalStore.dataKey), '{"schemaVersion":1}');
     });
   });
 

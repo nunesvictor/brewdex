@@ -35,6 +35,10 @@ dependencies:
   uuid: ^4.6.0
   # A página do navegador: baixar e escolher o arquivo de backup (#10).
   web: ^1.1.2
+  # O sync pelo Dropbox (#44): as chamadas HTTP (o mesmo cliente do
+  # iShinyDex) e o SHA-256 do login PKCE.
+  dio: ^5.11.1
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:

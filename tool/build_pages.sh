@@ -6,6 +6,10 @@
 #
 # Roda no workflow Pages, na CI (conferência do build) e na máquina (precisa
 # do Flutter no PATH). Adaptado do iShinyDex, sem catálogo nem demonstração.
+#
+# DROPBOX_APP_KEY (ambiente, opcional): a App key do app do Dropbox de quem
+# publica (#44). Com ela, o app ganha o sync; sem ela, sai sem. Cada cópia
+# do projeto usa o próprio app do Dropbox.
 set -euo pipefail
 
 version="$1"
@@ -39,7 +43,8 @@ dart run build_runner build -d
 rm -rf build/web
 flutter build web --release --wasm --no-web-resources-cdn \
   --base-href "$base_href" "${names[@]}" \
-  --dart-define=APP_VERSION="$version"
+  --dart-define=APP_VERSION="$version" \
+  --dart-define=DROPBOX_APP_KEY="${DROPBOX_APP_KEY:-}"
 
 # Cache offline (#34, como no iShinyDex): o app (main.dart.*, assets/ e o
 # motor canvaskit/) vai para v/<hash>/, e o hash do build entra no
@@ -54,6 +59,14 @@ mv "$web"/main.dart.* "$web/assets" "$web/canvaskit" "$web/v/$hash/"
 sed -i "s/__BUILD_VERSION__/$hash/" "$web/flutter_bootstrap.js" "$web/sw.js"
 grep -q "'$hash'" "$web/flutter_bootstrap.js"
 grep -q "'$hash'" "$web/sw.js"
+
+# Com a App key no ambiente, ela precisa estar no app (no iShinyDex, #71,
+# faltou repassá-la ao build e o Pages saiu sem sync, sem erro nenhum).
+if [ -n "${DROPBOX_APP_KEY:-}" ] &&
+  ! grep -qF "$DROPBOX_APP_KEY" "$web/v/$hash/main.dart.js"; then
+  echo "erro: a DROPBOX_APP_KEY não chegou ao app" >&2
+  exit 1
+fi
 
 rm -rf "$out"
 mkdir -p "$out"

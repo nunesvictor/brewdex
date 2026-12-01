@@ -2,6 +2,7 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_theme.dart';
 import 'package:brewdex/core/theme/app_theme_mode.dart';
+import 'package:brewdex/features/sync/presentation/sync_lifecycle.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +38,8 @@ class BrewDexApp extends ConsumerWidget {
       return Title(
         title: 'BrewDex',
         color: Theme.of(context).colorScheme.surface,
-        child: child!,
+        // O sync pelo Dropbox (#44): conclui o login na volta ao app.
+        child: SyncLifecycle(child: child!),
       );
     },
   );

@@ -1,0 +1,355 @@
+import 'dart:math';
+
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/config/dropbox.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/web/browser.dart' as browser;
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/local/domain/backup.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
+import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:brewdex/features/local/local_providers.dart';
+import 'package:brewdex/features/sync/data/dropbox_client.dart';
+import 'package:brewdex/features/sync/data/sync_session.dart';
+import 'package:brewdex/features/sync/domain/sync_engine.dart';
+import 'package:brewdex/features/sync/domain/sync_problem.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// A página do app no navegador: o endereço atual, sair para outro (o login
+/// do Dropbox) e trocar o da barra sem recarregar. Nos testes, um falso.
+class Browser {
+  const Browser();
+
+  Uri get page => Uri.base;
+
+  void open(Uri url) => browser.openUrl(url.toString());
+
+  void replace(Uri url) => browser.replaceUrl(url.toString());
+}
+
+final browserProvider = Provider<Browser>((ref) => const Browser());
+
+/// Onde fica o id deste aparelho: numa chave própria, para sobreviver ao
+/// "Desconectar".
+final deviceStorageProvider = Provider<LocalStore>(
+  (ref) => const PrefsLocalStore(key: 'brewdex.device'),
+);
+
+/// O id deste aparelho, criado no primeiro sync: 16 caracteres aleatórios.
+Future<String> deviceId(LocalStore storage, {Random? random}) async {
+  if (await storage.read() case final id?) return id;
+  final rng = random ?? Random.secure();
+  const digits = '0123456789abcdef';
+  final id = String.fromCharCodes([
+    for (var i = 0; i < 16; i++) digits.codeUnitAt(rng.nextInt(16)),
+  ]);
+  await storage.write(id);
+  return id;
+}
+
+/// A conexão com o Dropbox, fora do documento de dados.
+final syncSessionStoreProvider = Provider<SyncSessionStore>(
+  (ref) => SyncSessionStore(const PrefsLocalStore(key: 'brewdex.sync')),
+);
+
+/// O cliente HTTP das chamadas ao Dropbox. Nos testes, o Dropbox falso.
+final syncDioProvider = Provider<Dio>((ref) => Dio());
+
+enum SyncPhase {
+  /// Sem Dropbox: os dados ficam só no aparelho.
+  off,
+
+  /// Conectado e em dia.
+  idle,
+  syncing,
+
+  /// Sem conexão: as mudanças ficam no aparelho até a próxima vez.
+  offline,
+
+  /// Falhou ([SyncState.error] diz o motivo).
+  error,
+}
+
+/// Quanto há em cada lado, para a escolha da primeira conexão.
+typedef FirstSyncChoice = ({BrewDataCounts remote, BrewDataCounts local});
+
+class SyncState {
+  const SyncState({
+    this.phase = SyncPhase.off,
+    this.account,
+    this.lastSync,
+    this.error,
+    this.connected = false,
+    this.firstSync,
+    this.pulls = 0,
+  });
+
+  final SyncPhase phase;
+  final String? account;
+  final DateTime? lastSync;
+  final SyncProblem? error;
+  final bool connected;
+
+  /// Primeira conexão com dados nos dois lados: espera a escolha
+  /// ([SyncController.resolveFirstSync]).
+  final FirstSyncChoice? firstSync;
+
+  /// Quantos syncs trouxeram mudanças de outro aparelho (#45: cada aumento
+  /// é um aviso).
+  final int pulls;
+
+  SyncState copyWith({
+    SyncPhase? phase,
+    String? account,
+    DateTime? lastSync,
+    SyncProblem? error,
+    FirstSyncChoice? firstSync,
+    int? pulls,
+  }) => SyncState(
+    phase: phase ?? this.phase,
+    account: account ?? this.account,
+    lastSync: lastSync ?? this.lastSync,
+    error: error,
+    connected: connected,
+    firstSync: firstSync,
+    pulls: pulls ?? this.pulls,
+  );
+}
+
+/// O build tem sync: tem a App key do Dropbox.
+final syncAvailableProvider = Provider<bool>(
+  (ref) => ref.watch(dropboxAppKeyProvider) != null,
+);
+
+final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
+  SyncController.new,
+);
+
+/// O sync com o Dropbox visto pela interface: conectar (login), sincronizar
+/// e desconectar. Como o do iShinyDex, sem o login do app nativo.
+class SyncController extends Notifier<SyncState> {
+  bool _running = false;
+  bool _again = false;
+  DropboxClient? _client;
+
+  @override
+  SyncState build() => const SyncState();
+
+  String get _appKey => ref.read(dropboxAppKeyProvider)!;
+  SyncSessionStore get _store => ref.read(syncSessionStoreProvider);
+  Browser get _browser => ref.read(browserProvider);
+
+  /// A página do app, sem consulta nem rota: para onde o login volta.
+  Uri get redirectUri {
+    final page = _browser.page;
+    return Uri(
+      scheme: page.scheme,
+      host: page.host,
+      port: page.hasPort ? page.port : null,
+      path: page.path,
+    );
+  }
+
+  DropboxLogin _login() => DropboxLogin(
+    dio: ref.read(syncDioProvider),
+    store: _store,
+    appKey: _appKey,
+    redirectUri: redirectUri.toString(),
+  );
+
+  /// Na abertura do app: conclui um login que voltou do Dropbox e liga o
+  /// sync. Sem Dropbox neste build, não faz nada.
+  Future<void> start() async {
+    if (!ref.read(syncAvailableProvider)) return;
+    var connecting = false;
+    try {
+      connecting = await _login().finish(_browser.page);
+    } on Exception catch (error) {
+      _browser.replace(redirectUri);
+      state = SyncState(phase: SyncPhase.error, error: _loginProblem(error));
+      ref.read(routerProvider).go(Routes.sync);
+      return;
+    }
+    if (connecting) _browser.replace(redirectUri);
+    final session = await _store.read();
+    if (!session.connected) return;
+    state = SyncState(
+      phase: SyncPhase.idle,
+      account: session.account,
+      lastSync: session.lastSync,
+      connected: true,
+    );
+    if (connecting) {
+      ref.read(routerProvider).go(Routes.sync);
+      await _firstSync();
+    }
+  }
+
+  /// Do login, o problema já diz o que houve (recusado, outro aparelho); se
+  /// o Dropbox recusou o código, vale o motivo dele.
+  static SyncProblem _loginProblem(Exception error) => switch (error) {
+    DropboxAuthException(:final problem?) => problem,
+    DropboxAuthException(:final message) => SyncProblem.loginRefused(message),
+    _ => _problem(error),
+  };
+
+  /// Sai para o login do Dropbox (o app recarrega na volta: ver [start]).
+  Future<void> connect() async => _browser.open(await _login().begin());
+
+  /// Esquece a conexão; os dados continuam no aparelho e no Dropbox.
+  Future<void> disconnect() async {
+    _client = null;
+    await _store.write(const SyncSession());
+    state = const SyncState();
+  }
+
+  /// Logo depois de conectar: busca o nome da conta e, se houver dados nos
+  /// dois lados, pergunta o que fazer ([SyncState.firstSync]).
+  Future<void> _firstSync() async {
+    state = state.copyWith(phase: SyncPhase.syncing);
+    try {
+      final client = await _clientFor();
+      final account = await client.accountName();
+      final session = await _store.read();
+      await _store.write(
+        SyncSession(refreshToken: session.refreshToken, account: account),
+      );
+      final remote = await client.download();
+      await ref.read(brewDataProvider.future);
+      final local = ref.read(brewDataProvider.notifier).file;
+      if (remote != null && _hasRecords(local)) {
+        final remoteFile = readRemote(remote.bytes);
+        if (!SyncEngine.sameData(local, remoteFile)) {
+          state = state.copyWith(
+            phase: SyncPhase.idle,
+            account: account,
+            firstSync: (
+              remote: countData(remoteFile.data),
+              local: countData(local.data),
+            ),
+          );
+          return;
+        }
+      }
+      state = state.copyWith(account: account);
+    } on Exception catch (error) {
+      _fail(error);
+      return;
+    }
+    await sync(notify: false);
+  }
+
+  static bool _hasRecords(BrewFile file) =>
+      file.data.grinders.isNotEmpty ||
+      file.data.beans.isNotEmpty ||
+      file.data.shots.isNotEmpty;
+
+  /// A escolha da primeira conexão; `null` cancela (desconecta).
+  Future<void> resolveFirstSync(FirstSync? mode) async {
+    if (mode == null) return await disconnect();
+    state = state.copyWith();
+    await sync(mode: mode, notify: false);
+  }
+
+  /// Um sync agora. Se já houver um em andamento, outro roda logo depois
+  /// (para levar o que mudou no meio). Se trouxer mudanças de outro
+  /// aparelho, conta em [SyncState.pulls], exceto com [notify] falso (a
+  /// primeira conexão, em que a escolha foi da pessoa).
+  Future<void> sync({
+    FirstSync mode = FirstSync.merge,
+    bool notify = true,
+  }) async {
+    if (!state.connected) return;
+    if (_running) {
+      _again = true;
+      return;
+    }
+    _running = true;
+    state = state.copyWith(phase: SyncPhase.syncing);
+    try {
+      await ref.read(brewDataProvider.future);
+      final now = ref.read(clockProvider);
+      final engine = SyncEngine(
+        client: await _clientFor(),
+        target: _LocalTarget(ref),
+        device: await deviceId(ref.read(deviceStorageProvider)),
+        now: now,
+      );
+      var current = mode;
+      var pulled = false;
+      do {
+        _again = false;
+        final result = await engine.sync(mode: current);
+        if (result.pulled) pulled = true;
+        current = FirstSync.merge;
+      } while (_again);
+      final at = now();
+      final session = await _store.read();
+      await _store.write(
+        SyncSession(
+          refreshToken: session.refreshToken,
+          account: session.account,
+          lastSync: at,
+        ),
+      );
+      state = state.copyWith(
+        phase: SyncPhase.idle,
+        lastSync: at,
+        pulls: pulled && notify ? state.pulls + 1 : null,
+      );
+    } on Exception catch (error) {
+      _fail(error);
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<DropboxClient> _clientFor() async => _client ??= DropboxClient(
+    ref.read(syncDioProvider),
+    appKey: _appKey,
+    refreshToken: (await _store.read()).refreshToken!,
+    now: ref.read(clockProvider),
+  );
+
+  void _fail(Exception error) {
+    if (error is DropboxAuthException) _client = null;
+    state = state.copyWith(
+      phase: error is DropboxOfflineException
+          ? SyncPhase.offline
+          : SyncPhase.error,
+      error: _problem(error),
+    );
+  }
+
+  static SyncProblem _problem(Exception error) => switch (error) {
+    DropboxAuthException() => const SyncProblem(SyncProblemKind.accessExpired),
+    DropboxOfflineException() => const SyncProblem(SyncProblemKind.offline),
+    DataFailure(problem: DataProblem.newerVersion) => const SyncProblem(
+      SyncProblemKind.newerData,
+    ),
+    DataFailure() => const SyncProblem(SyncProblemKind.unreadableData),
+    _ => SyncProblem(SyncProblemKind.failed, '$error'),
+  };
+}
+
+/// Os dados do aparelho para o [SyncEngine]: o `BrewDataNotifier`, que
+/// atualiza as telas.
+class _LocalTarget implements SyncTarget {
+  _LocalTarget(this._ref);
+
+  final Ref _ref;
+
+  BrewDataNotifier get _notifier => _ref.read(brewDataProvider.notifier);
+
+  @override
+  BrewFile currentFile() => _notifier.file;
+
+  @override
+  Future<void> apply(BrewFile file, {required bool merge}) =>
+      _notifier.applyRemote(file, merge: merge);
+
+  @override
+  Future<void> markSynced(String device, DateTime at) =>
+      _notifier.markSynced(device, at);
+}

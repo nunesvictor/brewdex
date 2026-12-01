@@ -8,11 +8,14 @@ abstract interface class LocalStore {
   Future<void> write(String raw);
 }
 
-/// O `shared_preferences`: no navegador, o `localStorage`.
+/// O `shared_preferences`: no navegador, o `localStorage`. Cada [key] é um
+/// documento: os dados ([dataKey]) e, do sync, a conexão e o id do aparelho.
 class PrefsLocalStore implements LocalStore {
-  const PrefsLocalStore();
+  const PrefsLocalStore({this.key = dataKey});
 
-  static const key = 'brewdex.data';
+  static const dataKey = 'brewdex.data';
+
+  final String key;
 
   @override
   Future<String?> read() async =>
