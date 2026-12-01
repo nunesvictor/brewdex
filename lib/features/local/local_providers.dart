@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/features/local/data/backup_files.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,29 +29,55 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
   /// uma lenta nunca terminar depois da seguinte e deixar o documento velho.
   Future<void> _lastWrite = Future.value();
 
+  /// O documento com os carimbos do sync (#43), ao lado do [state], que tem
+  /// só os dados. `null` antes da leitura, ou se ela falhou.
+  BrewFile? _file;
+
+  /// O documento atual, com os carimbos: o que o backup exporta e o que o
+  /// sync envia. Só depois de os dados carregarem.
+  BrewFile get file => _file ?? BrewFile.of(state.requireValue);
+
+  DateTime get _now => ref.read(clockProvider)();
+
   @override
   Future<BrewData> build() async {
+    _file = null;
     final raw = await ref.watch(localStoreProvider).read();
-    if (raw == null) return const BrewData();
+    if (raw == null) {
+      _file = const BrewFile(data: BrewData());
+      return _file!.data;
+    }
     final Object? json;
     try {
       json = jsonDecode(raw);
     } on FormatException {
       throw const DataFailure(DataProblem.unreadable);
     }
-    return decodeBrewData(json);
+    _file = decodeBrewFile(json);
+    return _file!.data;
   }
 
-  /// Troca todos os dados por [data] (importar um backup). Funciona mesmo
-  /// se a leitura dos dados salvos falhou: é o jeito de sair desse estado.
-  /// Grava antes de mostrar: se a gravação falhar, nada muda.
-  Future<void> replaceAll(BrewData data) async {
-    final raw = jsonEncode(encodeBrewData(data));
+  /// Troca todos os dados por [incoming] (importar um backup), com os
+  /// carimbos dele; o que só existia aqui vira exclusão
+  /// ([BrewFile.replacedBy]). Funciona mesmo se a leitura dos dados salvos
+  /// falhou: é o jeito de sair desse estado. Grava antes de mostrar: se a
+  /// gravação falhar, nada muda.
+  Future<void> replaceFile(BrewFile incoming) async {
+    final next = _file?.replacedBy(incoming, _now) ?? incoming;
+    await _write(next);
+    _file = next;
+    state = AsyncData(next.data);
+  }
+
+  /// [replaceFile] com dados sem histórico.
+  Future<void> replaceAll(BrewData data) => replaceFile(BrewFile.of(data));
+
+  Future<void> _write(BrewFile file) {
+    final raw = jsonEncode(encodeBrewFile(file));
     final store = ref.read(localStoreProvider);
     final write = _lastWrite.then((_) => store.write(raw));
     _lastWrite = write.then<void>((_) {}, onError: (_) {});
-    await write;
-    state = AsyncData(data);
+    return write;
   }
 
   /// Aplica [change] aos dados e grava o documento inteiro.
@@ -59,19 +87,22 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
   /// nunca vira "começar do zero" por cima dos dados do usuário.
   Future<void> change(BrewData Function(BrewData data) change) async {
     await future;
-    final before = state.requireValue;
+    final beforeFile = file;
+    final before = beforeFile.data;
     final after = change(before);
+    // A gravação carimba o que mudou e marca o que sumiu (#43).
+    final afterFile = beforeFile.changed(after, _now);
     // A tela mostra a mudança na hora, sem esperar a gravação.
+    _file = afterFile;
     state = AsyncData(after);
-    final raw = jsonEncode(encodeBrewData(after));
-    final store = ref.read(localStoreProvider);
-    final write = _lastWrite.then((_) => store.write(raw));
-    _lastWrite = write.then<void>((_) {}, onError: (_) {});
     try {
-      await write;
+      await _write(afterFile);
     } on Object {
       // Não gravou: volta ao que estava, se nada mudou depois desta.
-      if (identical(state.value, after)) state = AsyncData(before);
+      if (identical(state.value, after)) {
+        _file = beforeFile;
+        state = AsyncData(before);
+      }
       rethrow;
     }
   }

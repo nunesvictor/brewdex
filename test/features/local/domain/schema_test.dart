@@ -61,11 +61,12 @@ void main() {
   });
 
   test('migra passo a passo um documento antigo', () {
-    // Uma v3 de mentira: a v1→2 renomeia `mills` para `grinders`; a v2→3
-    // não muda nada.
+    // Uma v4 de mentira: a v1→2 renomeia `mills` para `grinders`; as
+    // seguintes não mudam nada.
     final steps = <int, Migration>{
       1: (json) => {...json, 'grinders': json['mills']}..remove('mills'),
       2: (json) => json,
+      3: (json) => json,
     };
 
     final migrated = decodeBrewData(
@@ -73,7 +74,7 @@ void main() {
         'schemaVersion': 1,
         'mills': [data.grinders.single.toJson()],
       },
-      current: 3,
+      current: 4,
       steps: steps,
     );
 
@@ -87,7 +88,7 @@ void main() {
     );
   });
 
-  test('um documento da v0.1 (formato 1) é lido no formato 2', () {
+  test('um documento da v0.1 (formato 1) é lido no formato 3', () {
     final v1 = {
       'schemaVersion': 1,
       'grinders': <Object>[],
@@ -104,11 +105,32 @@ void main() {
       'shots': <Object>[],
     };
 
-    final data = decodeBrewData(v1);
+    final file = decodeBrewFile(v1);
 
-    expect(currentSchemaVersion, 2);
-    expect(data.beans.single.name, 'Catucaí');
-    expect(data.beans.single.openedDate, isNull);
-    expect(encodeBrewData(data)['schemaVersion'], 2);
+    expect(currentSchemaVersion, 3);
+    expect(file.data.beans.single.name, 'Catucaí');
+    expect(file.data.beans.single.openedDate, isNull);
+    // Sem histórico, o grão "mudou" quando foi criado (#43).
+    expect(file.updatedAt['beans'], {'b1': '2026-11-28T09:00:00.000Z'});
+    expect(file.deleted, isEmpty);
+    expect(encodeBrewFile(file)['schemaVersion'], 3);
+  });
+
+  test('um documento da v0.2 (formato 2) ganha os campos do sync', () {
+    final v2 = {
+      'schemaVersion': 2,
+      'grinders': [data.grinders.single.toJson()],
+      'beans': <Object>[],
+      'shots': <Object>[],
+    };
+
+    final json = encodeBrewFile(decodeBrewFile(v2));
+
+    expect(json['deleted'], isEmpty);
+    expect(json['devices'], isEmpty);
+    expect(
+      ((json['grinders'] as List).single as Map)['updatedAt'],
+      data.grinders.single.createdAt.toUtc().toIso8601String(),
+    );
   });
 }
