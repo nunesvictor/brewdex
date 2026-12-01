@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:brewdex/features/local/domain/backup.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,10 +14,11 @@ void main() {
 
   test('vai e volta, com a versão do formato e legível', () {
     final data = shotsData();
-    final text = encodeBackup(data);
+    final text = encodeBackup(BrewFile.of(data));
 
     expect(text, contains('\n  "schemaVersion": $currentSchemaVersion'));
-    expect(decodeBackup(utf8.encode(text)), data);
+    expect(text, contains('"updatedAt"'));
+    expect(decodeBackup(utf8.encode(text)).data, data);
   });
 
   test('o que não é um backup é ilegível', () {
@@ -55,14 +57,14 @@ void main() {
     expect(countData(shotsData()), (beans: 2, grinders: 2, shots: 3));
   });
 
-  test('um backup da v0.1 (formato 1) é importado na v0.2', () {
+  test('um backup da v0.1 (formato 1) é importado na v0.3', () {
     final data = decodeBackup(
       utf8.encode(
         '{"schemaVersion": 1, "grinders": [], "shots": [], "beans": ['
         ' {"id": "b1", "roaster": "Orfeu", "name": "Japy",'
         ' "createdAt": "2026-11-28T09:00:00.000Z"}]}',
       ),
-    );
+    ).data;
 
     expect(data.beans.single.name, 'Japy');
     expect(data.beans.single.openedDate, isNull);

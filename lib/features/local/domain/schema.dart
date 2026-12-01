@@ -1,4 +1,5 @@
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
 
 /// A versão do formato que este app grava e a maior que ele sabe ler.
 /// Sobe quando um campo muda de um jeito que um app antigo leria errado, e
@@ -9,17 +10,29 @@ import 'package:brewdex/features/local/domain/brew_data.dart';
 ///   e, antes da release, os dos itens #32 e #33. Um app da v0.1 leria o
 ///   documento, descartaria esses campos ao regravar e apagaria os dados;
 ///   com o 2, ele recusa o arquivo.
-const currentSchemaVersion = 2;
+/// - **3** (v0.3.0): para o sync (#43), cada registro com o `updatedAt`, e
+///   as exclusões (`deleted`) e os aparelhos (`devices`) ao lado. Um app da
+///   v0.2 descartaria as marcas, e o sync traria de volta o que foi apagado.
+const currentSchemaVersion = 3;
 
 /// Converte o JSON de uma versão para a seguinte.
 typedef Migration = Map<String, dynamic> Function(Map<String, dynamic> json);
 
 /// `migrations[n]` leva o documento da versão `n` para a `n + 1`.
-const migrations = <int, Migration>{1: _v1ToV2};
+const migrations = <int, Migration>{1: _v1ToV2, 2: _v2ToV3};
 
 /// Da 1 para a 2: os campos novos são opcionais, e ausente já é vazio.
 /// Nada a converter; a migração existe para a versão subir.
 Map<String, dynamic> _v1ToV2(Map<String, dynamic> json) => json;
+
+/// Da 2 para a 3: sem histórico, cada registro mudou quando foi criado (o
+/// `updatedAt` que falta vale o `createdAt`, na leitura do `BrewFile`), sem
+/// exclusões nem aparelhos.
+Map<String, dynamic> _v2ToV3(Map<String, dynamic> json) => {
+  ...json,
+  'deleted': <String, dynamic>{},
+  'devices': <String, dynamic>{},
+};
 
 /// Por que um documento salvo (ou importado) não pôde ser lido. O domínio
 /// não monta texto; a tela traduz o problema.
@@ -45,17 +58,28 @@ class DataFailure implements Exception {
 }
 
 /// O documento como JSON, com a versão atual.
-Map<String, dynamic> encodeBrewData(BrewData data) => {
+Map<String, dynamic> encodeBrewFile(BrewFile file) => {
   'schemaVersion': currentSchemaVersion,
-  ...data.toJson(),
+  ...file.toJson(),
 };
 
+/// Só os dados, sem histórico ([BrewFile.of]).
+Map<String, dynamic> encodeBrewData(BrewData data) =>
+    encodeBrewFile(BrewFile.of(data));
+
+/// Só os dados de um documento ([decodeBrewFile]).
+BrewData decodeBrewData(
+  Object? json, {
+  int current = currentSchemaVersion,
+  Map<int, Migration> steps = migrations,
+}) => decodeBrewFile(json, current: current, steps: steps).data;
+
 /// Lê um documento: confere a versão, migra se for antigo e monta o
-/// [BrewData]. Falha com [DataFailure], nunca devolve dados pela metade.
+/// [BrewFile]. Falha com [DataFailure], nunca devolve dados pela metade.
 ///
 /// [current] e [steps] existem para os testes exercitarem uma migração
-/// antes de haver uma de verdade.
-BrewData decodeBrewData(
+/// qualquer.
+BrewFile decodeBrewFile(
   Object? json, {
   int current = currentSchemaVersion,
   Map<int, Migration> steps = migrations,
@@ -75,7 +99,7 @@ BrewData decodeBrewData(
     migrated = steps[v]!(migrated);
   }
   try {
-    return BrewData.fromJson(migrated);
+    return BrewFile.fromJson(migrated);
   } on Object {
     // Campo obrigatório que falta, tipo errado (TypeError, FormatException
     // de uma data...): tudo é "não é um documento que eu entenda".

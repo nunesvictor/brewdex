@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
 import 'package:brewdex/features/local/local_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,8 +40,18 @@ final grinder = Grinder(
   createdAt: DateTime.utc(2026, 11, 28),
 );
 
-ProviderContainer containerWith(LocalStore store) =>
-    createContainer(overrides: [localStoreProvider.overrideWithValue(store)]);
+/// "Agora" nos testes dos carimbos (#43).
+final now = DateTime.utc(2026, 12, 1, 9);
+
+ProviderContainer containerWith(LocalStore store) => createContainer(
+  overrides: [
+    localStoreProvider.overrideWithValue(store),
+    clockProvider.overrideWithValue(() => now),
+  ],
+);
+
+/// O documento gravado, com os carimbos.
+BrewFile savedFile(String raw) => decodeBrewFile(jsonDecode(raw));
 
 BrewData addGrinder(BrewData data) =>
     data.copyWith(grinders: [...data.grinders, grinder]);
@@ -147,6 +159,10 @@ void main() {
     );
 
     expect(container.read(brewDataProvider).value, const BrewData());
+    expect(
+      container.read(brewDataProvider.notifier).file.data.grinders,
+      isEmpty,
+    );
     // A próxima gravação não fica presa na que falhou.
     store.fail = false;
     final next = container.read(brewDataProvider.notifier).change(addGrinder);
@@ -219,6 +235,66 @@ void main() {
       );
 
       expect(container.read(brewDataProvider).value, const BrewData());
+    });
+  });
+
+  group('carimbos do sync (#43)', () {
+    test('a mudança carimba o registro com a hora do app', () async {
+      final store = MemoryLocalStore();
+      final container = containerWith(store);
+      await container.read(brewDataProvider.future);
+
+      await container.read(brewDataProvider.notifier).change(addGrinder);
+
+      expect(savedFile(store.raw!).updatedAt['grinders'], {
+        'g1': now.toIso8601String(),
+      });
+      expect(
+        container.read(brewDataProvider.notifier).file.updatedAt['grinders'],
+        {'g1': now.toIso8601String()},
+      );
+    });
+
+    test('apagar deixa a marca de exclusão', () async {
+      final store = storeWith(BrewData(grinders: [grinder]));
+      final container = containerWith(store);
+      await container.read(brewDataProvider.future);
+
+      await container
+          .read(brewDataProvider.notifier)
+          .change((data) => data.copyWith(grinders: const []));
+
+      expect(savedFile(store.raw!).deleted, {
+        'grinders': {'g1': now.toIso8601String()},
+      });
+    });
+
+    test('os carimbos salvos voltam na leitura', () async {
+      final file = BrewFile.of(const BrewData())
+          .changed(BrewData(grinders: [grinder]), DateTime.utc(2026, 11, 30));
+      final container = containerWith(
+        MemoryLocalStore(jsonEncode(encodeBrewFile(file))),
+      );
+      await container.read(brewDataProvider.future);
+
+      expect(
+        container.read(brewDataProvider.notifier).file.updatedAt,
+        file.updatedAt,
+      );
+    });
+
+    test('importar marca como apagado o que só havia aqui', () async {
+      final store = storeWith(BrewData(grinders: [grinder]));
+      final container = containerWith(store);
+      await container.read(brewDataProvider.future);
+
+      await container
+          .read(brewDataProvider.notifier)
+          .replaceFile(const BrewFile(data: BrewData()));
+
+      expect(savedFile(store.raw!).deleted, {
+        'grinders': {'g1': now.toIso8601String()},
+      });
     });
   });
 }

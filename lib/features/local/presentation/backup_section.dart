@@ -1,7 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/features/local/domain/backup.dart';
-import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
 import 'package:brewdex/features/local/local_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,16 +11,13 @@ import 'package:material_ui/material_ui.dart';
 class BackupSection extends ConsumerWidget {
   const BackupSection({super.key});
 
-  Future<void> _export(
-    BuildContext context,
-    WidgetRef ref,
-    BrewData data,
-  ) async {
+  Future<void> _export(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final name = backupFileName(ref.read(clockProvider)());
+    final file = ref.read(brewDataProvider.notifier).file;
     try {
-      await ref.read(backupFilesProvider).save(name, encodeBackup(data));
+      await ref.read(backupFilesProvider).save(name, encodeBackup(file));
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.backupExported(name))),
       );
@@ -40,7 +37,7 @@ class BackupSection extends ConsumerWidget {
       return;
     }
     if (file == null || !context.mounted) return;
-    final BrewData incoming;
+    final BrewFile incoming;
     try {
       incoming = decodeBackup(file.bytes);
     } on DataFailure catch (failure) {
@@ -61,12 +58,12 @@ class BackupSection extends ConsumerWidget {
       builder: (context) => _ConfirmImport(
         fileName: fileName,
         current: current == null ? null : countData(current),
-        incoming: countData(incoming),
+        incoming: countData(incoming.data),
       ),
     );
     if (!(confirmed ?? false)) return;
     try {
-      await ref.read(brewDataProvider.notifier).replaceAll(incoming);
+      await ref.read(brewDataProvider.notifier).replaceFile(incoming);
       messenger.showSnackBar(SnackBar(content: Text(l10n.backupImported)));
     } on Object {
       messenger.showSnackBar(SnackBar(content: Text(l10n.saveError)));
@@ -113,7 +110,7 @@ class BackupSection extends ConsumerWidget {
           // Sem dados lidos não há o que exportar (e importar continua
           // funcionando, para sair desse estado).
           enabled: data != null,
-          onTap: data == null ? null : () => _export(context, ref, data),
+          onTap: data == null ? null : () => _export(context, ref),
         ),
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 24),

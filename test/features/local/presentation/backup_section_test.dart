@@ -3,6 +3,7 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/backup.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/local_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,8 +39,9 @@ Future<void> tapImport(WidgetTester tester) async {
 }
 
 /// O backup de [data] como arquivo escolhido.
-FakeBackupFiles picking(BrewData data) =>
-    FakeBackupFiles(picked: textFile('antigo.json', encodeBackup(data)));
+FakeBackupFiles picking(BrewData data) => FakeBackupFiles(
+  picked: textFile('antigo.json', encodeBackup(BrewFile.of(data))),
+);
 
 void main() {
   testWidgets('exportar baixa o documento com a data no nome', (tester) async {
@@ -52,7 +54,7 @@ void main() {
 
     expect(files.saved.keys, ['brewdex-2026-11-28.json']);
     expect(
-      decodeBackup(files.saved.values.single.codeUnits),
+      decodeBackup(files.saved.values.single.codeUnits).data,
       grinderData(shots: 2),
     );
     expect(

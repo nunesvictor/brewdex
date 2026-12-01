@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
 
 /// O nome do arquivo de backup: `brewdex-2026-11-29.json`, pela data de
@@ -10,22 +11,22 @@ String backupFileName(DateTime now) {
   return 'brewdex-${now.year}-${two(now.month)}-${two(now.day)}.json';
 }
 
-/// O backup: o mesmo documento salvo no aparelho, com `schemaVersion`,
-/// indentado para dar para ler num editor de texto.
-String encodeBackup(BrewData data) =>
-    const JsonEncoder.withIndent('  ').convert(encodeBrewData(data));
+/// O backup: o mesmo documento salvo no aparelho, com `schemaVersion` e os
+/// carimbos do sync (#43), indentado para dar para ler num editor de texto.
+String encodeBackup(BrewFile file) =>
+    const JsonEncoder.withIndent('  ').convert(encodeBrewFile(file));
 
 /// Lê um arquivo de backup. Usa a mesma leitura dos dados salvos
-/// ([decodeBrewData]): as mesmas regras e migrações. Falha com um
+/// ([decodeBrewFile]): as mesmas regras e migrações. Falha com um
 /// `DataFailure`, sem dados pela metade.
-BrewData decodeBackup(List<int> bytes) {
+BrewFile decodeBackup(List<int> bytes) {
   final Object? json;
   try {
     json = jsonDecode(utf8.decode(bytes));
   } on FormatException {
     throw const DataFailure(DataProblem.unreadable);
   }
-  return decodeBrewData(json);
+  return decodeBrewFile(json);
 }
 
 /// Quanto há num documento, para comparar antes de substituir.
