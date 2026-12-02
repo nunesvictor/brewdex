@@ -182,8 +182,10 @@ void main() {
     final deleted = deleteShot(data, 's2');
 
     expect(shotById(deleted, 's2'), isNull);
-    expect(deleted.beans.first.referenceShotId, isNull);
+    expect(deleted.beans.first.references, isEmpty);
     // Apagar outra extração não mexe na referência.
-    expect(deleteShot(data, 's1').beans.first.referenceShotId, 's2');
+    expect(deleteShot(data, 's1').beans.first.references, {
+      BrewMethod.espresso: 's2',
+    });
   });
 }

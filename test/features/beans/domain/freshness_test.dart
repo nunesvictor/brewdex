@@ -53,4 +53,28 @@ void main() {
       isNull,
     );
   });
+
+  group('pó (#64)', () {
+    Freshness? ground({DateTime? roast, DateTime? opened}) => freshnessOf(
+      bean(roast: roast, opened: opened).copyWith(ground: true),
+      today,
+    );
+
+    test('pela abertura: pouco até 7, acabe logo até 14', () {
+      expect(ground(opened: daysAgo(7)), Freshness.openedRecently);
+      expect(ground(opened: daysAgo(8)), Freshness.finishSoon);
+      expect(ground(opened: daysAgo(14)), Freshness.finishSoon);
+      expect(ground(opened: daysAgo(15)), Freshness.past);
+    });
+
+    test('a abertura manda mais que a torra', () {
+      expect(ground(roast: daysAgo(3), opened: daysAgo(20)), Freshness.past);
+    });
+
+    test('só com a torra: no auge até 30 dias', () {
+      expect(ground(roast: daysAgo(30)), Freshness.peak);
+      expect(ground(roast: daysAgo(31)), Freshness.past);
+      expect(ground(), isNull);
+    });
+  });
 }

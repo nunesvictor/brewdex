@@ -88,7 +88,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// primeira do grão.
   late final Shot? _source = widget.shot == null
       ? _requestedSource ??
-            shotsOfBeanNewestFirst(widget.data, widget.bean.id).firstOrNull
+            latestShot(widget.data, widget.bean.id, BrewMethod.espresso)
       : null;
 
   Shot? get _requestedSource => switch (widget.fromShotId) {
@@ -103,7 +103,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   bool get _fromReference =>
       widget.fromShotId != null &&
       _source?.id == widget.fromShotId &&
-      _source?.id == widget.bean.referenceShotId;
+      _source?.id == widget.bean.references[_source?.method];
 
   late final ShotDraft _initial = switch ((widget.shot, _source)) {
     (final shot?, _) => ShotDraft.of(shot),

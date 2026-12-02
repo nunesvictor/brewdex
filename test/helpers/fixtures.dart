@@ -105,7 +105,7 @@ BrewData shotsData({List<Grinder>? grinders}) => BrewData(
       roaster: 'Torrefação Exemplo',
       name: 'Mantiqueira',
       createdAt: DateTime.utc(2026, 11, 20),
-      referenceShotId: 's2',
+      references: {BrewMethod.espresso: 's2'},
     ),
     Bean(
       id: 'b2',

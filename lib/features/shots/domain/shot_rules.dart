@@ -14,6 +14,7 @@ const maxTemperatureC = 100;
 /// O que o formulário de extração preenche.
 class ShotDraft {
   const ShotDraft({
+    this.method = BrewMethod.espresso,
     this.doseGrams,
     this.yieldGrams,
     this.timeSeconds,
@@ -28,7 +29,8 @@ class ShotDraft {
 
   /// Os campos de uma extração existente (para editar).
   ShotDraft.of(Shot shot)
-    : doseGrams = shot.doseGrams,
+    : method = shot.method,
+      doseGrams = shot.doseGrams,
       yieldGrams = shot.yieldGrams,
       timeSeconds = shot.timeSeconds,
       grinderId = shot.grinderId,
@@ -46,7 +48,8 @@ class ShotDraft {
   /// (#28); a tela mostra o de [shot] como referência. Nem a nota e o
   /// comentário, que são daquela xícara.
   ShotDraft.prefilledFrom(Shot shot)
-    : doseGrams = shot.doseGrams,
+    : method = shot.method,
+      doseGrams = shot.doseGrams,
       yieldGrams = shot.yieldGrams,
       timeSeconds = null,
       grinderId = shot.grinderId,
@@ -57,6 +60,9 @@ class ShotDraft {
       rating = null,
       notes = null;
 
+  /// Espresso ou coado (#62). No coado, [doseGrams] é o pó e [yieldGrams]
+  /// é a água.
+  final BrewMethod method;
   final double? doseGrams;
   final double? yieldGrams;
   final int? timeSeconds;
@@ -82,7 +88,12 @@ enum ShotFieldProblem { dose, yield, time, temperature }
 Set<ShotFieldProblem> checkShot(ShotDraft draft) => {
   if ((draft.doseGrams ?? 0) <= 0) ShotFieldProblem.dose,
   if ((draft.yieldGrams ?? 0) <= 0) ShotFieldProblem.yield,
-  if ((draft.timeSeconds ?? 0) <= 0) ShotFieldProblem.time,
+  // O tempo é obrigatório no espresso; no coado, se vier, tem de valer.
+  if (switch (draft.timeSeconds) {
+    final t? => t <= 0,
+    null => draft.method == BrewMethod.espresso,
+  })
+    ShotFieldProblem.time,
   if (draft.temperatureC case final t?
       when t < minTemperatureC || t > maxTemperatureC)
     ShotFieldProblem.temperature,
@@ -101,6 +112,14 @@ double roundGrams(double grams) => (grams * 10).roundToDouble() / 10;
 List<Shot> shotsOfBeanNewestFirst(BrewData data, String beanId) =>
     data.shots.where((shot) => shot.beanId == beanId).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+/// A extração mais recente do grão no [method], ou `null`.
+Shot? latestShot(BrewData data, String beanId, BrewMethod method) {
+  for (final shot in shotsOfBeanNewestFirst(data, beanId)) {
+    if (shot.method == method) return shot;
+  }
+  return null;
+}
 
 /// A extração [id], ou `null`.
 Shot? shotById(BrewData data, String id) {
@@ -136,15 +155,18 @@ Grinder? grinderById(BrewData data, String? id) {
 Shot applyDraft(Shot shot, ShotDraft draft) {
   final grind = draft.grindSetting?.trim();
   final notes = draft.notes?.trim();
+  final espresso = draft.method == BrewMethod.espresso;
   return shot.copyWith(
+    method: draft.method,
     doseGrams: draft.doseGrams!,
     yieldGrams: draft.yieldGrams!,
-    timeSeconds: draft.timeSeconds!,
+    timeSeconds: draft.timeSeconds,
     grinderId: draft.grinderId,
     grindSetting: grind == null || grind.isEmpty ? null : grind,
     temperatureC: draft.temperatureC,
-    basketSize: draft.basketSize,
-    basketWall: draft.basketWall,
+    // O filtro do porta-filtro é só do espresso.
+    basketSize: espresso ? draft.basketSize : null,
+    basketWall: espresso ? draft.basketWall : null,
     rating: draft.rating,
     notes: notes == null || notes.isEmpty ? null : notes,
   );
@@ -160,8 +182,9 @@ BrewData updateShot(BrewData data, String id, ShotDraft draft) => data.copyWith(
   ],
 );
 
-/// Apaga a extração. Se era a referência do grão, o grão fica sem
-/// referência (a referência nunca aponta para uma extração que não existe).
+/// Apaga a extração. Se era uma referência do grão, o grão fica sem
+/// referência nesse método (a referência nunca aponta para uma extração que
+/// não existe).
 BrewData deleteShot(BrewData data, String id) => data.copyWith(
   shots: [
     for (final shot in data.shots)
@@ -169,8 +192,13 @@ BrewData deleteShot(BrewData data, String id) => data.copyWith(
   ],
   beans: [
     for (final bean in data.beans)
-      if (bean.referenceShotId == id)
-        bean.copyWith(referenceShotId: null)
+      if (bean.references.containsValue(id))
+        bean.copyWith(
+          references: {
+            for (final MapEntry(:key, :value) in bean.references.entries)
+              if (value != id) key: value,
+          },
+        )
       else
         bean,
   ],

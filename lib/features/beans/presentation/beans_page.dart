@@ -13,6 +13,7 @@ import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -177,7 +178,8 @@ class BeanCard extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              if (referenceShot(data, bean) case final reference?) ...[
+              if (referenceShot(data, bean, BrewMethod.espresso)
+                  case final reference?) ...[
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,

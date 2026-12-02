@@ -3,6 +3,7 @@ import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/local_providers.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// As ações sobre os grãos. As regras moram em `bean_rules.dart`.
@@ -33,9 +34,13 @@ class BeanActions {
   Future<void> update(String id, BeanDraft draft) =>
       _data.change((data) => updateBean(data, id, draft.applyTo));
 
-  /// Marca [shotId] como a referência do grão (ou tira, com `null`).
-  Future<void> markReference(String beanId, String? shotId) =>
-      _data.change((data) => setReference(data, beanId, shotId));
+  /// Marca [shotId] como a referência do grão no [method] (ou tira a desse
+  /// método, com `null`).
+  Future<void> markReference(
+    String beanId,
+    BrewMethod method,
+    String? shotId,
+  ) => _data.change((data) => setReference(data, beanId, method, shotId));
 
   /// Arquivar não apaga nada: o grão sai da lista, as extrações ficam.
   Future<void> setArchived(String id, {required bool archived}) => _data.change(

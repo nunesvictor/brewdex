@@ -1,4 +1,5 @@
 import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -10,7 +11,8 @@ void main() {
     expect(bean.archived, isFalse);
     expect(bean.process, isNull);
     expect(bean.roastDate, isNull);
-    expect(bean.referenceShotId, isNull);
+    expect(bean.references, isEmpty);
+    expect(bean.ground, isFalse);
   });
 
   test('vai e volta do JSON, com a data de torra só com o dia', () {
@@ -24,7 +26,8 @@ void main() {
       variety: 'Catuaí Amarelo',
       roastDate: DateTime(2026, 11, 20),
       openedDate: DateTime(2026, 11, 25),
-      referenceShotId: 's1',
+      references: {BrewMethod.espresso: 's1', BrewMethod.pourOver: 's2'},
+      ground: true,
       archived: true,
       notes: 'doce',
     );

@@ -20,15 +20,15 @@ class ShotList extends StatelessWidget {
   const ShotList({
     required this.beanId,
     required this.data,
-    this.referenceShotId,
+    this.references = const {},
     super.key,
   });
 
   final String beanId;
   final BrewData data;
 
-  /// A referência do grão, marcada na lista.
-  final String? referenceShotId;
+  /// As referências do grão (uma por método), marcadas na lista.
+  final Set<String> references;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +59,7 @@ class ShotList extends StatelessWidget {
             child: ShotCard(
               shot: shot,
               data: data,
-              isReference: shot.id == referenceShotId,
+              isReference: references.contains(shot.id),
             ),
           ),
       ],
@@ -88,13 +88,13 @@ class ShotCard extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final actions = ref.read(beanActionsProvider);
     final previous = switch (beanById(data, shot.beanId)) {
-      final bean? => bean.referenceShotId,
+      final bean? => bean.references[shot.method],
       null => null,
     };
     final next = isReference ? null : shot.id;
     final saved = await runSave(
       context,
-      () => actions.markReference(shot.beanId, next),
+      () => actions.markReference(shot.beanId, shot.method, next),
     );
     if (!saved) return;
     messenger.showSnackBar(
@@ -108,7 +108,8 @@ class ShotCard extends ConsumerWidget {
         persist: false,
         action: SnackBarAction(
           label: l10n.actionUndo,
-          onPressed: () => actions.markReference(shot.beanId, previous),
+          onPressed: () =>
+              actions.markReference(shot.beanId, shot.method, previous),
         ),
       ),
     );
@@ -174,7 +175,7 @@ class ShotCard extends ConsumerWidget {
                         l10n.shotRecipe(
                           formatGrams(l10n, shot.doseGrams),
                           formatGrams(l10n, shot.yieldGrams),
-                          shot.timeSeconds,
+                          shot.timeSeconds ?? 0,
                         ),
                         style: theme.textTheme.titleMedium,
                       ),

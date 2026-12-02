@@ -4,6 +4,7 @@ import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/local_providers.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fixtures.dart';
@@ -50,9 +51,11 @@ void main() {
     final actions = container.read(beanActionsProvider);
     await container.read(brewDataProvider.future);
 
-    await actions.markReference('b1', 's1');
-    expect(beanById(savedData(store), 'b1')!.referenceShotId, 's1');
-    await actions.markReference('b1', null);
-    expect(beanById(savedData(store), 'b1')!.referenceShotId, isNull);
+    await actions.markReference('b1', BrewMethod.espresso, 's1');
+    expect(beanById(savedData(store), 'b1')!.references, {
+      BrewMethod.espresso: 's1',
+    });
+    await actions.markReference('b1', BrewMethod.espresso, null);
+    expect(beanById(savedData(store), 'b1')!.references, isEmpty);
   });
 }

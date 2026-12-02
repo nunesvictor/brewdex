@@ -12,7 +12,7 @@ String referenceRecipe(AppLocalizations l10n, Shot shot) =>
     l10n.referenceRecipe(
       formatGramsShort(l10n, shot.doseGrams),
       formatGramsShort(l10n, shot.yieldGrams),
-      shot.timeSeconds,
+      shot.timeSeconds ?? 0,
     );
 
 /// O que vai embaixo da receita: moedor e regulagem, o filtro (#33) e a

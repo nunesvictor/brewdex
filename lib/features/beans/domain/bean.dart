@@ -1,4 +1,5 @@
 import 'package:brewdex/core/json/date_only.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'bean.freezed.dart';
@@ -28,9 +29,13 @@ abstract class Bean with _$Bean {
     // O peso do pacote em gramas, opcional: com ele, o app desconta as doses
     // das extrações e mostra quanto resta (#32).
     double? bagGrams,
-    // A extração de referência mora no grão, e não como um `isReference` em
-    // cada extração: assim o próprio formato garante no máximo uma.
-    String? referenceShotId,
+    // As receitas de referência, uma por método (#62): método → extração.
+    // Moram no grão, e não como um `isReference` em cada extração: assim o
+    // próprio formato garante no máximo uma por método.
+    @Default(<BrewMethod, String>{}) Map<BrewMethod, String> references,
+    // Pacote de pó, já moído (#62): o coado não pede moedor e o frescor conta
+    // mais rápido.
+    @Default(false) bool ground,
     // Pacote acabou: sai da lista, mas as extrações continuam guardadas.
     @Default(false) bool archived,
     String? notes,
