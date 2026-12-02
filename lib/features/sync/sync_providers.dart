@@ -138,6 +138,10 @@ class SyncController extends Notifier<SyncState> {
   bool _running = false;
   bool _again = false;
   Timer? _debounce;
+
+  /// Muda a cada Desconectar: um sync que começou antes não mexe no estado
+  /// de depois (#53).
+  int _connection = 0;
   DropboxClient? _client;
 
   @override
@@ -184,7 +188,6 @@ class SyncController extends Notifier<SyncState> {
     if (connecting) _browser.replace(redirectUri);
     final session = await _store.read();
     if (!session.connected) return;
-    await ref.read(brewDataProvider.future);
     ref.read(brewDataProvider.notifier).onChanged = _onLocalChange;
     state = SyncState(
       phase: SyncPhase.idle,
@@ -219,6 +222,7 @@ class SyncController extends Notifier<SyncState> {
 
   /// Esquece a conexão; os dados continuam no aparelho e no Dropbox.
   Future<void> disconnect() async {
+    _connection++;
     _debounce?.cancel();
     _client = null;
     ref.read(brewDataProvider.notifier).onChanged = null;
@@ -229,6 +233,7 @@ class SyncController extends Notifier<SyncState> {
   /// Logo depois de conectar: busca o nome da conta e, se houver dados nos
   /// dois lados, pergunta o que fazer ([SyncState.firstSync]).
   Future<void> _firstSync() async {
+    if (!await _localReady()) return;
     state = state.copyWith(phase: SyncPhase.syncing);
     try {
       final client = await _clientFor();
@@ -238,7 +243,6 @@ class SyncController extends Notifier<SyncState> {
         SyncSession(refreshToken: session.refreshToken, account: account),
       );
       final remote = await client.download();
-      await ref.read(brewDataProvider.future);
       final local = ref.read(brewDataProvider.notifier).file;
       if (remote != null && _hasRecords(local)) {
         final remoteFile = readRemote(remote.bytes);
@@ -267,6 +271,17 @@ class SyncController extends Notifier<SyncState> {
       file.data.beans.isNotEmpty ||
       file.data.shots.isNotEmpty;
 
+  /// Os dados do aparelho carregaram. Ilegíveis (ou de uma versão mais
+  /// nova), não há o que sincronizar: a tela de dados já avisa (#53).
+  Future<bool> _localReady() async {
+    try {
+      await ref.read(brewDataProvider.future);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
   /// A escolha da primeira conexão; `null` cancela (desconecta).
   Future<void> resolveFirstSync(FirstSync? mode) async {
     if (mode == null) return await disconnect();
@@ -283,15 +298,19 @@ class SyncController extends Notifier<SyncState> {
     bool notify = true,
   }) async {
     if (!state.connected) return;
+    // A primeira conexão espera a escolha: um sync antes dela juntaria os
+    // dois lados, e "usar só os do Dropbox" já não desfaria a junção (#53).
+    if (state.firstSync != null) return;
+    if (!await _localReady()) return;
     if (_running) {
       _again = true;
       return;
     }
     _running = true;
     _debounce?.cancel();
+    final connection = _connection;
     state = state.copyWith(phase: SyncPhase.syncing);
     try {
-      await ref.read(brewDataProvider.future);
       final now = ref.read(clockProvider);
       final engine = SyncEngine(
         client: await _clientFor(),
@@ -307,6 +326,8 @@ class SyncController extends Notifier<SyncState> {
         if (result.pulled) pulled = true;
         current = FirstSync.merge;
       } while (_again);
+      // Desconectado no meio: o estado e a sessão já são os de desligado.
+      if (connection != _connection) return;
       final at = now();
       final session = await _store.read();
       await _store.write(
@@ -322,7 +343,7 @@ class SyncController extends Notifier<SyncState> {
         pulls: pulled && notify ? state.pulls + 1 : null,
       );
     } on Exception catch (error) {
-      _fail(error);
+      if (connection == _connection) _fail(error);
     } finally {
       _running = false;
     }

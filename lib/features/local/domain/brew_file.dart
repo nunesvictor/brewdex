@@ -119,9 +119,9 @@ class BrewFile {
     );
   }
 
-  /// Este documento trocado por [incoming] (importar um backup, ou "usar só
-  /// os do Dropbox"): fica o [incoming], com os carimbos dele; o que só
-  /// existia aqui vira exclusão em [now], para um sync não o trazer de volta.
+  /// Este documento trocado por [incoming] ("usar só os do Dropbox"): fica o
+  /// [incoming], com os carimbos dele; o que só existia aqui vira exclusão em
+  /// [now], para um sync não o trazer de volta.
   BrewFile replacedBy(BrewFile incoming, DateTime now) {
     final gone = _copy(incoming.deleted);
     for (final kind in _kinds) {
@@ -140,6 +140,14 @@ class BrewFile {
       arrived: _only(incoming.arrived, deletedNow),
     );
   }
+
+  /// Este documento depois de importar o backup [incoming] em [now] (#53):
+  /// como uma mudança feita agora ([changed]). O que veio diferente do
+  /// arquivo ganha [now] e vence os outros aparelhos no sync; o igual mantém
+  /// a data; o que não está no arquivo vira exclusão. Assim o backup vale em
+  /// todos os aparelhos, e não só neste.
+  BrewFile imported(BrewFile incoming, DateTime now) =>
+      changed(incoming.data, now);
 
   /// Este documento com o aparelho [device] sincronizado em [at], logo
   /// depois de juntar com o do Dropbox (#45, como o #393 do iShinyDex):

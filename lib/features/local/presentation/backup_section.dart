@@ -60,6 +60,7 @@ class BackupSection extends ConsumerWidget {
       context: context,
       builder: (context) => _ConfirmImport(
         fileName: fileName,
+        synced: synced,
         current: current == null ? null : countData(current),
         incoming: countData(incoming.data),
       ),
@@ -119,7 +120,9 @@ class BackupSection extends ConsumerWidget {
           contentPadding: const EdgeInsets.symmetric(horizontal: 24),
           leading: const Icon(Icons.upload_outlined),
           title: Text(l10n.backupImport),
-          subtitle: Text(l10n.backupImportHint),
+          subtitle: Text(
+            synced ? l10n.backupImportHintSynced : l10n.backupImportHint,
+          ),
           onTap: () => _import(context, ref),
         ),
       ],
@@ -131,11 +134,15 @@ class BackupSection extends ConsumerWidget {
 class _ConfirmImport extends StatelessWidget {
   const _ConfirmImport({
     required this.fileName,
+    required this.synced,
     required this.current,
     required this.incoming,
   });
 
   final String fileName;
+
+  /// Com o sync ligado, o backup substitui também o Dropbox (#53).
+  final bool synced;
   final BrewDataCounts? current;
   final BrewDataCounts incoming;
 
@@ -178,7 +185,12 @@ class _ConfirmImport extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Text(l10n.backupConfirmBody(fileName), style: muted),
+          Text(
+            synced
+                ? l10n.backupConfirmBodySynced(fileName)
+                : l10n.backupConfirmBody(fileName),
+            style: muted,
+          ),
         ],
       ),
       actions: [

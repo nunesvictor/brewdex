@@ -6,6 +6,7 @@ import 'package:brewdex/core/config/dropbox.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/local/domain/backup.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/fake_backup_files.dart';
 import '../../helpers/fixtures.dart';
 import '../../helpers/helpers.dart';
 import 'fake_dropbox.dart';
@@ -535,6 +537,93 @@ void main() {
 
       expect(find.text(enText.syncPulled), findsOneWidget);
       expect(setup.saved.grinders, isEmpty);
+    });
+  });
+
+  group('correções da revisão (#53)', () {
+    testWidgets('com a escolha aberta, voltar ao app não sincroniza', (
+      tester,
+    ) async {
+      final setup = SyncSetup(page: '$home?code=bom&state=s');
+      final remote = encodeBrewFile(BrewFile.of(beansData()));
+      setup.dropbox.put(remote);
+      await setup.sessionStore.write(
+        const SyncSession(verifier: 'v', state: 's'),
+      );
+      await setup.pump(tester);
+      expect(find.text(ptText.syncFirstTitle), findsOneWidget);
+
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(setup.dropbox.content, remote);
+      expect(setup.saved, shotsData());
+
+      await tapText(tester, ptText.syncFirstUseRemote);
+      await tapText(tester, ptText.actionContinue);
+      expect(setup.saved.beans.length, beansData().beans.length);
+      expect(setup.saved.grinders, beansData().grinders);
+    });
+
+    testWidgets('dados do aparelho ilegíveis: o sync não roda', (tester) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      setup.store.raw = '{quebrado';
+      await setup.pump(tester, location: Routes.sync);
+
+      await tapText(tester, ptText.syncNow);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        setup.dropbox.requests.where((r) => r.uri.path.contains('files')),
+        isEmpty,
+      );
+      expect(find.text(ptText.syncErrorUnreadableData), findsNothing);
+    });
+
+    testWidgets('dados ilegíveis na volta do login: conecta e espera', (
+      tester,
+    ) async {
+      final setup = SyncSetup(page: '$home?code=bom&state=s');
+      setup.store.raw = '{quebrado';
+      await setup.sessionStore.write(
+        const SyncSession(verifier: 'v', state: 's'),
+      );
+      await setup.pump(tester);
+
+      expect(tester.takeException(), isNull);
+      expect((await setup.sessionStore.read()).connected, isTrue);
+      expect(setup.dropbox.content, isNull);
+    });
+
+    testWidgets('com o sync ligado, importar avisa que troca o Dropbox', (
+      tester,
+    ) async {
+      final setup = SyncSetup();
+      await setup.connected();
+      final files = FakeBackupFiles(
+        picked: textFile('a.json', encodeBackup(BrewFile.of(beansData()))),
+      );
+      await pumpFullApp(
+        tester,
+        store: setup.store,
+        location: Routes.settings,
+        size: const Size(400, 1200),
+        overrides: [
+          ...setup.overrides,
+          backupFilesProvider.overrideWithValue(files),
+        ],
+      );
+
+      expect(find.text(ptText.backupImportHintSynced), findsOneWidget);
+      await tapText(tester, ptText.backupImport);
+      expect(
+        find.text(ptText.backupConfirmBodySynced('a.json')),
+        findsOneWidget,
+      );
+      expect(enText.backupImportHintSynced, contains('Dropbox'));
+      expect(enText.backupConfirmBodySynced('a.json'), contains('a.json'));
     });
   });
 }

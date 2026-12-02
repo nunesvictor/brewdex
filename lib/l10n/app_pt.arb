@@ -228,5 +228,7 @@
   "syncErrorUnreadableData": "O arquivo no Dropbox não é um arquivo do BrewDex.",
   "syncErrorFailed": "Resposta inesperada do Dropbox: {detail}",
   "syncPulled": "Atualizado com as mudanças de outro aparelho.",
-  "backupHintSynced": "Os dados também ficam no seu Dropbox. O backup é uma cópia extra, num arquivo."
+  "backupHintSynced": "Os dados também ficam no seu Dropbox. O backup é uma cópia extra, num arquivo.",
+  "backupImportHintSynced": "Substitui os dados deste aparelho e do Dropbox",
+  "backupConfirmBodySynced": "Tudo o que está neste aparelho e no Dropbox é trocado pelo arquivo {name}. Não dá para desfazer."
 }

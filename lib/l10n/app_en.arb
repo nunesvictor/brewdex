@@ -1168,5 +1168,18 @@
   "backupHintSynced": "Your data is also in your Dropbox. The backup is an extra copy, in a file.",
   "@backupHintSynced": {
     "description": "Backup with sync on (#52)."
+  },
+  "backupImportHintSynced": "Replaces the data on this device and in Dropbox",
+  "@backupImportHintSynced": {
+    "description": "Import with sync on (#53)."
+  },
+  "backupConfirmBodySynced": "Everything on this device and in Dropbox is replaced by the file {name}. This can't be undone.",
+  "@backupConfirmBodySynced": {
+    "description": "Import with sync on (#53).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
