@@ -1331,5 +1331,17 @@
         "type": "String"
       }
     }
+  },
+  "beanGroundLabel": "Pre-ground (powder)",
+  "@beanGroundLabel": {
+    "description": "Pre-ground coffee (#64)."
+  },
+  "beanGroundHint": "A bag of ground coffee. The pour-over doesn't ask for a grinder, and freshness runs faster.",
+  "@beanGroundHint": {
+    "description": "Pre-ground coffee (#64)."
+  },
+  "beanGround": "Ground",
+  "@beanGround": {
+    "description": "Pre-ground coffee (#64)."
   }
 }

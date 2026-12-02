@@ -255,5 +255,8 @@
   "pourOverRecipe": "{coffee} g → {water} g",
   "pourOverRecipeTime": "{coffee} g → {water} g · {time}",
   "pourOverReferenceRecipe": "{coffee} g → {water} g em {time}",
-  "referenceTitleMethod": "Receita de referência · {method}"
+  "referenceTitleMethod": "Receita de referência · {method}",
+  "beanGroundLabel": "Já moído (pó)",
+  "beanGroundHint": "Pacote de pó. O coado não pede moedor, e o frescor conta mais rápido.",
+  "beanGround": "Pó"
 }

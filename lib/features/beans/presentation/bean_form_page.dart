@@ -64,6 +64,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     },
   );
   late CoffeeProcess? _process = widget.bean?.process;
+  late bool _ground = widget.bean?.ground ?? false;
   late DateTime? _roastDate = widget.bean?.roastDate;
 
   /// No grão novo, hoje: o pacote costuma ser cadastrado quando é aberto
@@ -88,6 +89,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
   BeanDraft get _draft => BeanDraft(
     roaster: _roaster.text,
     name: _name.text,
+    ground: _ground,
     origin: _origin.text,
     process: _process,
     variety: _variety.text,
@@ -206,7 +208,16 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                       ),
                     ),
                   ),
-                  gap,
+                  const SizedBox(height: 8),
+                  // Logo depois do nome: é o que mais muda o resto (#64).
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    title: Text(l10n.beanGroundLabel),
+                    subtitle: Text(l10n.beanGroundHint),
+                    value: _ground,
+                    onChanged: (ground) => setState(() => _ground = ground),
+                  ),
+                  const SizedBox(height: 8),
                   TextField(
                     controller: _origin,
                     textCapitalization: TextCapitalization.sentences,
