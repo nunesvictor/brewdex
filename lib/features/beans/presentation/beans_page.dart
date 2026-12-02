@@ -2,6 +2,7 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
@@ -93,7 +94,7 @@ class _BeanList extends StatelessWidget {
                   // detalhe); sem tag, a troca de tela não tenta animá-los
                   // como o mesmo botão.
                   heroTag: null,
-                  onPressed: () => context.go(Routes.newBean),
+                  onPressed: () => context.openInApp(Routes.newBean),
                   icon: const Icon(Icons.add),
                   label: Text(l10n.beanNew),
                 ),
@@ -134,7 +135,7 @@ class BeanCard extends ConsumerWidget {
       color: selected ? scheme.secondaryContainer : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.go(Routes.bean(bean.id)),
+        onTap: () => context.openInApp(Routes.bean(bean.id)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -227,7 +228,7 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () => context.go(Routes.newBean),
+              onPressed: () => context.openInApp(Routes.newBean),
               child: Text(l10n.beanNew),
             ),
           ],

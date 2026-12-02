@@ -2,6 +2,7 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
@@ -18,19 +19,25 @@ import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_list.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A rota de um grão: no celular, a tela do grão; em tela larga, a lista
 /// com o grão aberto ao lado.
 class BeanDetailPage extends StatelessWidget {
-  const BeanDetailPage({required this.beanId, super.key});
+  const BeanDetailPage({
+    required this.beanId,
+    this.openedInApp = false,
+    super.key,
+  });
 
   final String beanId;
 
+  /// Aberto de dentro do app (da lista): Arquivar volta no histórico (#51).
+  final bool openedInApp;
+
   @override
   Widget build(BuildContext context) => WindowSize.of(context).isCompact
-      ? BeanDetailPane(beanId: beanId)
+      ? BeanDetailPane(beanId: beanId, openedInApp: openedInApp)
       : BeansPage(selectedId: beanId);
 }
 
@@ -39,9 +46,17 @@ enum _Action { edit, archive }
 /// Os dados de um grão. As extrações (#8) e a referência (#9) entram
 /// embaixo.
 class BeanDetailPane extends ConsumerWidget {
-  const BeanDetailPane({required this.beanId, this.showBack = true, super.key});
+  const BeanDetailPane({
+    required this.beanId,
+    this.showBack = true,
+    this.openedInApp = false,
+    super.key,
+  });
 
   final String beanId;
+
+  /// Aberto da lista, no celular: Arquivar volta à lista no histórico.
+  final bool openedInApp;
 
   /// No celular, a seta de voltar; em tela larga, a lista já está ao lado.
   final bool showBack;
@@ -55,7 +70,8 @@ class BeanDetailPane extends ConsumerWidget {
       () => actions.setArchived(bean.id, archived: true),
     );
     if (!archived || !context.mounted) return;
-    context.go(Routes.home);
+    // O grão arquivado não volta com o voltar do navegador (#51).
+    context.leave(ref, Routes.home, openedInApp: openedInApp);
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.beanArchived(bean.name)),
@@ -85,7 +101,7 @@ class BeanDetailPane extends ConsumerWidget {
                 PopupMenuButton<_Action>(
                   tooltip: l10n.beanActions(bean.name),
                   onSelected: (action) => switch (action) {
-                    _Action.edit => context.go(Routes.editBean(bean.id)),
+                    _Action.edit => context.openInApp(Routes.editBean(bean.id)),
                     _Action.archive => _archive(context, ref, bean),
                   },
                   itemBuilder: (_) => [
@@ -122,7 +138,7 @@ class BeanDetailPane extends ConsumerWidget {
                   // detalhe); sem tag, a troca de tela não tenta animá-los
                   // como o mesmo botão.
                   heroTag: null,
-                  onPressed: () => context.go(Routes.newShot(bean.id)),
+                  onPressed: () => context.openInApp(Routes.newShot(bean.id)),
                   icon: const Icon(Icons.add),
                   label: Text(l10n.shotNew),
                 ),

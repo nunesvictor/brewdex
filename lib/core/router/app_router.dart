@@ -1,4 +1,5 @@
 import 'package:brewdex/core/responsive/adaptive_shell.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/features/beans/presentation/archived_beans_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
@@ -60,7 +61,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'beans/new',
                     parentNavigatorKey: _rootKey,
-                    builder: (_, _) => const BeanFormPage(),
+                    builder: (_, state) =>
+                        BeanFormPage(openedInApp: openedInApp(state)),
                   ),
                   GoRoute(
                     path: 'beans/archived',
@@ -68,14 +70,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'beans/:id',
-                    builder: (_, state) =>
-                        BeanDetailPage(beanId: state.pathParameters['id']!),
+                    builder: (_, state) => BeanDetailPage(
+                      beanId: state.pathParameters['id']!,
+                      openedInApp: openedInApp(state),
+                    ),
                     routes: [
                       GoRoute(
                         path: 'edit',
                         parentNavigatorKey: _rootKey,
-                        builder: (_, state) =>
-                            BeanFormPage(beanId: state.pathParameters['id']),
+                        builder: (_, state) => BeanFormPage(
+                          beanId: state.pathParameters['id'],
+                          openedInApp: openedInApp(state),
+                        ),
                       ),
                       GoRoute(
                         path: 'shots/new',
@@ -83,6 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         builder: (_, state) => ShotFormPage(
                           beanId: state.pathParameters['id']!,
                           fromShotId: state.uri.queryParameters['from'],
+                          openedInApp: openedInApp(state),
                         ),
                       ),
                       GoRoute(
@@ -91,6 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         builder: (_, state) => ShotFormPage(
                           beanId: state.pathParameters['id']!,
                           shotId: state.pathParameters['shotId'],
+                          openedInApp: openedInApp(state),
                         ),
                       ),
                     ],

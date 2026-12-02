@@ -1,6 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
@@ -25,6 +26,7 @@ class ShotFormPage extends StatelessWidget {
     super.key,
     this.shotId,
     this.fromShotId,
+    this.openedInApp = false,
   });
 
   final String beanId;
@@ -33,6 +35,9 @@ class ShotFormPage extends StatelessWidget {
   /// Numa nova, a extração de onde copiar a receita (o Repetir da
   /// referência); sem ela, a última do grão.
   final String? fromShotId;
+
+  /// Aberta de dentro do app: sair volta no histórico (#51).
+  final bool openedInApp;
 
   @override
   Widget build(BuildContext context) => BrewDataView(
@@ -50,6 +55,7 @@ class ShotFormPage extends StatelessWidget {
         bean: bean,
         shot: shot,
         fromShotId: fromShotId,
+        openedInApp: openedInApp,
       );
     },
   );
@@ -61,11 +67,13 @@ class _ShotForm extends ConsumerStatefulWidget {
     required this.bean,
     this.shot,
     this.fromShotId,
+    this.openedInApp = false,
   });
 
   final BrewData data;
   final Bean bean;
   final String? fromShotId;
+  final bool openedInApp;
 
   /// A extração sendo editada; `null` numa nova.
   final Shot? shot;
@@ -153,7 +161,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     notes: _notes.text,
   );
 
-  void _close() => context.go(Routes.bean(widget.bean.id));
+  /// Fechar ou salvar volta ao grão, sem deixar o formulário no histórico
+  /// (#51).
+  void _close() => context.leave(
+    ref,
+    Routes.bean(widget.bean.id),
+    openedInApp: widget.openedInApp,
+  );
 
   Future<void> _save() async {
     final draft = _draft;

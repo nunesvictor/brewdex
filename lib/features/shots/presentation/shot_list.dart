@@ -1,6 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
@@ -12,7 +13,6 @@ import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// As extrações de um grão, da mais recente para a mais antiga.
@@ -207,7 +207,7 @@ class ShotCard extends ConsumerWidget {
               tooltip: l10n.shotActions,
               onSelected: (action) => switch (action) {
                 _Action.reference => _toggleReference(context, ref),
-                _Action.edit => context.go(
+                _Action.edit => context.openInApp(
                   Routes.editShot(shot.beanId, shot.id),
                 ),
                 _Action.delete => _delete(context, ref),
