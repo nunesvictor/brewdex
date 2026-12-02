@@ -628,10 +628,6 @@
   "@referenceBadge": {
     "description": "Reference recipe (#9)."
   },
-  "referenceTitle": "Reference recipe",
-  "@referenceTitle": {
-    "description": "Reference recipe (#9)."
-  },
   "referenceRepeat": "Repeat",
   "@referenceRepeat": {
     "description": "Reference recipe (#9)."
@@ -1178,6 +1174,160 @@
     "description": "Import with sync on (#53).",
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "methodEspresso": "Espresso",
+  "@methodEspresso": {
+    "description": "Pour-over (#63)."
+  },
+  "methodPourOver": "Pour-over",
+  "@methodPourOver": {
+    "description": "Pour-over (#63)."
+  },
+  "methodEspressoHint": "On the machine, with the portafilter",
+  "@methodEspressoHint": {
+    "description": "Pour-over (#63)."
+  },
+  "methodPourOverHint": "In the dripper, with a paper filter",
+  "@methodPourOverHint": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverNew": "New pour-over",
+  "@pourOverNew": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverEditTitle": "Edit pour-over",
+  "@pourOverEditTitle": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverDoseLabel": "Coffee",
+  "@pourOverDoseLabel": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverWaterLabel": "Water",
+  "@pourOverWaterLabel": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverDoseLess": "1 g less coffee",
+  "@pourOverDoseLess": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverDoseMore": "1 g more coffee",
+  "@pourOverDoseMore": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverWaterLess": "10 g less water",
+  "@pourOverWaterLess": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverWaterMore": "10 g more water",
+  "@pourOverWaterMore": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverDoseError": "Enter the coffee",
+  "@pourOverDoseError": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverWaterError": "Enter the water",
+  "@pourOverWaterError": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverSuggestion": "Starting point: {water} g of water (1:16)",
+  "@pourOverSuggestion": {
+    "description": "Pour-over (#63).",
+    "placeholders": {
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "pourOverSuggestionHint": "The most common pour-over ratio: about 60 g of coffee per liter. More water makes it milder; less, stronger.",
+  "@pourOverSuggestionHint": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverUseSuggestion": "Use {water} g",
+  "@pourOverUseSuggestion": {
+    "description": "Pour-over (#63).",
+    "placeholders": {
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "pourOverTimeLabel": "Total time (optional)",
+  "@pourOverTimeLabel": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverTimeHelper": "From the first pour to the last drop.",
+  "@pourOverTimeHelper": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverTimeError": "Use m:ss, like 3:45",
+  "@pourOverTimeError": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverGrindHint": "For pour-over, a medium grind, like table sugar: coarser than espresso.",
+  "@pourOverGrindHint": {
+    "description": "Pour-over (#63)."
+  },
+  "pourOverPrefilled": "Filled in from the last pour-over ({when}). Change only what you adjusted.",
+  "@pourOverPrefilled": {
+    "description": "Pour-over (#63).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "pourOverRecipe": "{coffee} g → {water} g",
+  "@pourOverRecipe": {
+    "description": "Pour-over (#63).",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "pourOverRecipeTime": "{coffee} g → {water} g · {time}",
+  "@pourOverRecipeTime": {
+    "description": "Pour-over (#63).",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pourOverReferenceRecipe": "{coffee} g → {water} g in {time}",
+  "@pourOverReferenceRecipe": {
+    "description": "Pour-over (#63).",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "referenceTitleMethod": "Reference recipe · {method}",
+  "@referenceTitleMethod": {
+    "description": "Pour-over (#63).",
+    "placeholders": {
+      "method": {
         "type": "String"
       }
     }

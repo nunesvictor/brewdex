@@ -19,6 +19,7 @@ import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_list.dart';
+import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,6 +44,54 @@ class BeanDetailPage extends StatelessWidget {
 }
 
 enum _Action { edit, archive }
+
+/// "Nova extração": espresso ou coado (#63), numa folha embaixo.
+Future<void> _chooseMethod(BuildContext context, String beanId) async {
+  final l10n = context.l10n;
+  final method = await showModalBottomSheet<BrewMethod>(
+    context: context,
+    // Por cima da barra de navegação, como no mock.
+    useRootNavigator: true,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              l10n.shotNew,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          for (final (method, icon, hint) in [
+            (
+              BrewMethod.espresso,
+              Icons.coffee_outlined,
+              l10n.methodEspressoHint,
+            ),
+            (
+              BrewMethod.pourOver,
+              Icons.filter_alt_outlined,
+              l10n.methodPourOverHint,
+            ),
+          ])
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              leading: Icon(icon),
+              title: Text(methodLabel(l10n, method)),
+              subtitle: Text(hint),
+              onTap: () => Navigator.of(context).pop(method),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (method == null || !context.mounted) return;
+  context.openInApp(Routes.newShot(beanId, method: method));
+}
 
 /// Os dados de um grão. As extrações (#8) e a referência (#9) entram
 /// embaixo.
@@ -139,7 +188,7 @@ class BeanDetailPane extends ConsumerWidget {
                   // detalhe); sem tag, a troca de tela não tenta animá-los
                   // como o mesmo botão.
                   heroTag: null,
-                  onPressed: () => context.openInApp(Routes.newShot(bean.id)),
+                  onPressed: () => _chooseMethod(context, bean.id),
                   icon: const Icon(Icons.add),
                   label: Text(l10n.shotNew),
                 ),
@@ -227,11 +276,14 @@ class _Details extends ConsumerWidget {
                   ),
                 ],
                 const Divider(height: 32),
-                if (referenceShot(data, bean, BrewMethod.espresso)
-                    case final reference?) ...[
+                // Uma receita de referência por método (#63).
+                for (final reference in referenceShots(data, bean)) ...[
                   ReferenceCard(beanId: bean.id, shot: reference, data: data),
-                  const SizedBox(height: 20),
-                ] else if (shots > 0) ...[
+                  const SizedBox(height: 12),
+                ],
+                if (referenceShots(data, bean).isNotEmpty)
+                  const SizedBox(height: 8)
+                else if (shots > 0) ...[
                   const ReferenceHint(),
                   const SizedBox(height: 20),
                 ],

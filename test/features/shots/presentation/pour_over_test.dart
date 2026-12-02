@@ -1,0 +1,199 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/ids.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/reference_card.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/fixtures.dart';
+import '../../../helpers/helpers.dart';
+
+/// [shotsData] com um coado do Mantiqueira (s9, ontem às 8:10, 3:45).
+BrewData withPourOver({bool ground = false, bool reference = false}) {
+  final base = shotsData();
+  final data = base.copyWith(
+    beans: [for (final bean in base.beans) bean.copyWith(ground: ground)],
+    shots: [
+      ...base.shots,
+      Shot(
+        id: 's9',
+        beanId: 'b1',
+        method: BrewMethod.pourOver,
+        doseGrams: 30,
+        yieldGrams: 480,
+        timeSeconds: 225,
+        grinderId: 'g1',
+        grindSetting: '18',
+        createdAt: DateTime(2026, 11, 28, 9, 30).toUtc(),
+      ),
+    ],
+  );
+  return reference ? setReference(data, 'b1', BrewMethod.pourOver, 's9') : data;
+}
+
+Future<void> openApp(
+  WidgetTester tester, {
+  required LocalStore store,
+  String? location,
+  List<Locale> locales = const [portuguese],
+  Size size = compactSize,
+}) => pumpFullApp(
+  tester,
+  store: store,
+  location: location,
+  locales: locales,
+  size: size,
+  overrides: [
+    clockProvider.overrideWithValue(() => today),
+    newIdProvider.overrideWithValue(() => 'novo'),
+  ],
+);
+
+Finder field(String label) => find.widgetWithText(TextField, label);
+
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder.first);
+  await tester.tap(finder.first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('pó de pacote: sem moedor, com o ponto de partida', (
+    tester,
+  ) async {
+    final store = storeWith(
+      shotsData().copyWith(
+        beans: [for (final b in shotsData().beans) b.copyWith(ground: true)],
+      ),
+    );
+    await openApp(tester, store: store, location: Routes.bean('b2'));
+    await tap(tester, find.text(ptText.shotNew));
+    await tap(tester, find.text(ptText.methodPourOver));
+
+    expect(find.text(ptText.pourOverNew), findsOneWidget);
+    expect(find.text(ptText.shotGrinderLabel), findsNothing);
+    expect(find.text(ptText.pourOverGrindHint), findsNothing);
+    expect(find.text(ptText.shotBasketTitle), findsNothing);
+    // Sem pó, sem sugestão.
+    expect(find.text(ptText.pourOverSuggestion('480')), findsNothing);
+
+    await tester.enterText(field(ptText.pourOverDoseLabel), '30');
+    await tester.pump();
+    expect(find.text(ptText.pourOverSuggestion('480')), findsOneWidget);
+    await tap(tester, find.text(ptText.pourOverUseSuggestion('480')));
+    expect(find.text(ptText.pourOverSuggestion('480')), findsNothing);
+    expect(find.textContaining('1:16,0', findRichText: true), findsOneWidget);
+    await tap(tester, find.text(ptText.actionSave));
+
+    final shot = shotById(savedData(store), 'novo')!;
+    expect(shot.method, BrewMethod.pourOver);
+    expect((shot.doseGrams, shot.yieldGrams), (30, 480));
+    expect(shot.timeSeconds, isNull);
+    expect(shot.grinderId, isNull);
+    expect(find.text('30 g → 480 g'), findsOneWidget);
+    expect(find.text(ptText.methodPourOver), findsOneWidget);
+  });
+
+  testWidgets('grão em grão: vem do último coado, com moedor e dica', (
+    tester,
+  ) async {
+    final store = storeWith(withPourOver());
+    await openApp(
+      tester,
+      store: store,
+      location: Routes.newShot('b1', method: BrewMethod.pourOver),
+    );
+
+    expect(find.text(ptText.pourOverPrefilled('hoje, 09:30')), findsOneWidget);
+    expect(find.widgetWithText(TextField, '30'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '480'), findsOneWidget);
+    expect(find.text(ptText.pourOverGrindHint), findsOneWidget);
+    expect(find.widgetWithText(TextField, '18'), findsOneWidget);
+
+    // Os −/+: 1 g de pó, 10 g de água.
+    await tap(tester, find.byTooltip(ptText.pourOverDoseMore));
+    await tap(tester, find.byTooltip(ptText.pourOverWaterLess));
+    expect(find.widgetWithText(TextField, '31'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '470'), findsOneWidget);
+
+    await tester.enterText(field(ptText.pourOverTimeLabel), 'abc');
+    await tap(tester, find.text(ptText.actionSave));
+    expect(find.text(ptText.pourOverTimeError), findsOneWidget);
+
+    await tester.enterText(field(ptText.pourOverTimeLabel), '3:50');
+    await tap(tester, find.text(ptText.actionSave));
+    final shot = shotById(savedData(store), 'novo')!;
+    expect(shot.timeSeconds, 230);
+    expect(shot.grindSetting, '18');
+    expect(find.text('31 g → 470 g · 3:50'), findsOneWidget);
+  });
+
+  testWidgets('editar o coado mostra o tempo em m:ss', (tester) async {
+    await openApp(
+      tester,
+      store: storeWith(withPourOver()),
+      location: Routes.editShot('b1', 's9'),
+    );
+
+    expect(find.text(ptText.pourOverEditTitle), findsOneWidget);
+    expect(find.widgetWithText(TextField, '3:45'), findsOneWidget);
+  });
+
+  testWidgets('uma referência por método, cada uma com o Repetir', (
+    tester,
+  ) async {
+    await openApp(
+      tester,
+      store: storeWith(withPourOver(reference: true)),
+      location: Routes.bean('b1'),
+    );
+
+    expect(find.byType(ReferenceCard), findsNWidgets(2));
+    expect(
+      find.text(ptText.referenceTitleMethod(ptText.methodEspresso)),
+      findsOneWidget,
+    );
+    expect(
+      find.text(ptText.referenceTitleMethod(ptText.methodPourOver)),
+      findsOneWidget,
+    );
+    expect(find.text('30 g → 480 g em 3:45'), findsOneWidget);
+
+    await tap(tester, find.text(ptText.referenceRepeat).last);
+    expect(find.text(ptText.pourOverNew), findsOneWidget);
+    expect(find.text(ptText.shotPrefilledReference), findsOneWidget);
+  });
+
+  testWidgets('o cartão do grão mostra a referência do último método', (
+    tester,
+  ) async {
+    await openApp(tester, store: storeWith(withPourOver(reference: true)));
+
+    expect(
+      find.text('${ptText.methodPourOver} · 30 g → 480 g em 3:45'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('em tela larga e em inglês', (tester) async {
+    await openApp(
+      tester,
+      store: storeWith(withPourOver()),
+      location: Routes.newShot('b2', method: BrewMethod.pourOver),
+      locales: const [english],
+      size: expandedSize,
+    );
+
+    expect(find.text(enText.pourOverNew), findsOneWidget);
+    expect(find.text(enText.pourOverDoseLabel), findsOneWidget);
+    expect(find.text(enText.pourOverWaterLabel), findsOneWidget);
+    expect(find.text(enText.pourOverTimeLabel), findsOneWidget);
+    expect(enText.pourOverSuggestion('480'), contains('1:16'));
+    expect(enText.methodPourOverHint, contains('paper filter'));
+  });
+}

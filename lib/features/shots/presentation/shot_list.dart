@@ -172,14 +172,13 @@ class ShotCard extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.end,
                     children: [
                       Text(
-                        l10n.shotRecipe(
-                          formatGrams(l10n, shot.doseGrams),
-                          formatGrams(l10n, shot.yieldGrams),
-                          shot.timeSeconds ?? 0,
-                        ),
+                        shotRecipeText(l10n, shot),
                         style: theme.textTheme.titleMedium,
                       ),
                       Text(formatRatio(l10n, shot.ratio), style: muted),
+                      // O coado ganha a marca; o espresso é a maioria (#63).
+                      if (shot.method == BrewMethod.pourOver)
+                        _MethodTag(methodLabel(l10n, shot.method)),
                       if (isReference) const ReferenceBadge(small: true),
                     ],
                   ),
@@ -284,6 +283,35 @@ class _Stars extends StatelessWidget {
               color: color,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A marca do método na extração ("Coado").
+class _MethodTag extends StatelessWidget {
+  const _MethodTag(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: scheme.onPrimaryContainer,
+          ),
+        ),
       ),
     );
   }

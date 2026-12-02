@@ -51,4 +51,32 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('o cartão: a referência do último método, ou a que houver (#63)', () {
+    final base = shotsData();
+    final data = base.copyWith(
+      shots: [
+        ...base.shots,
+        Shot(
+          id: 's9',
+          beanId: 'b1',
+          method: BrewMethod.pourOver,
+          doseGrams: 30,
+          yieldGrams: 480,
+          createdAt: DateTime(2026, 11, 28, 9, 30).toUtc(),
+        ),
+      ],
+    );
+    final bean = beanById(data, 'b1')!;
+
+    // O último é um coado, sem referência de coado: vale a do espresso.
+    expect(cardReference(data, bean)?.id, 's2');
+    final both = setReference(data, 'b1', BrewMethod.pourOver, 's9');
+    expect(cardReference(both, beanById(both, 'b1')!)?.id, 's9');
+    expect(referenceShots(both, beanById(both, 'b1')!).map((s) => s.id), [
+      's2',
+      's9',
+    ]);
+    expect(cardReference(data, beanById(data, 'b2')!), isNull);
+  });
 }

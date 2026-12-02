@@ -210,7 +210,10 @@ void main() {
       size: expandedSize,
     );
 
-    expect(find.text(enText.referenceTitle), findsOneWidget);
+    expect(
+      find.text(enText.referenceTitleMethod(enText.methodEspresso)),
+      findsOneWidget,
+    );
     expect(find.text('18.5 g → 38 g in 24 s'), findsWidgets);
     expect(find.text(enText.referenceRepeat), findsOneWidget);
   });

@@ -182,6 +182,29 @@ Shot? referenceShot(BrewData data, Bean bean, BrewMethod method) {
   return null;
 }
 
+/// As referências do grão, uma por método, na ordem dos métodos (espresso,
+/// depois coado), só as que existem (#63).
+List<Shot> referenceShots(BrewData data, Bean bean) => [
+  for (final method in BrewMethod.values) ?referenceShot(data, bean, method),
+];
+
+/// A referência que o cartão do grão mostra (#63): a do método da extração
+/// mais recente; sem ela, a de outro método; ou nenhuma.
+Shot? cardReference(BrewData data, Bean bean) {
+  final last = data.shots
+      .where((shot) => shot.beanId == bean.id)
+      .fold<Shot?>(
+        null,
+        (latest, shot) =>
+            latest == null || shot.createdAt.isAfter(latest.createdAt)
+            ? shot
+            : latest,
+      );
+  final all = referenceShots(data, bean);
+  return all.where((shot) => shot.method == last?.method).firstOrNull ??
+      all.firstOrNull;
+}
+
 /// Marca [shotId] como a referência do grão [beanId] no [method] (ou tira
 /// a desse método, com `null`). Cada grão tem no máximo uma por método:
 /// marcar outra troca, e a do outro método não muda (#62). A extração tem de

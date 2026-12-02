@@ -6,6 +6,7 @@ import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
 import 'package:brewdex/features/sync/presentation/sync_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,12 +21,16 @@ abstract final class Routes {
   static String bean(String id) => '/beans/$id';
   static String editBean(String id) => '/beans/$id/edit';
 
-  /// Nova extração; com [from], começa pela receita dessa extração (o
-  /// Repetir da referência).
-  static String newShot(String beanId, {String? from}) => Uri(
-    path: '/beans/$beanId/shots/new',
-    queryParameters: from == null ? null : {'from': from},
-  ).toString();
+  /// Nova extração no [method] (o espresso, sem ele); com [from], começa
+  /// pela receita dessa extração, no método dela (o Repetir da referência).
+  static String newShot(String beanId, {String? from, BrewMethod? method}) {
+    final query = {'from': ?from, 'method': ?method?.name};
+    return Uri(
+      path: '/beans/$beanId/shots/new',
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
+
   static String editShot(String beanId, String shotId) =>
       '/beans/$beanId/shots/$shotId/edit';
 
@@ -89,6 +94,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                         builder: (_, state) => ShotFormPage(
                           beanId: state.pathParameters['id']!,
                           fromShotId: state.uri.queryParameters['from'],
+                          method: BrewMethod.values
+                              .asNameMap()[state.uri.queryParameters['method']],
                           openedInApp: openedInApp(state),
                         ),
                       ),
