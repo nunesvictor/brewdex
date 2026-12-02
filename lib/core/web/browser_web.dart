@@ -76,3 +76,7 @@ void openUrl(String url) => web.window.location.assign(url);
 /// Troca o endereço da barra sem recarregar (tira o `?code=` da volta do
 /// login do Dropbox).
 void replaceUrl(String url) => web.window.history.replaceState(null, '', url);
+
+/// Volta uma entrada no histórico da página, como o voltar do navegador
+/// (#51): sair de um formulário sem deixar o formulário no histórico.
+void historyBack() => web.window.history.back();

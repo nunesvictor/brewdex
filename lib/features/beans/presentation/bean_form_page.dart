@@ -1,6 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
@@ -10,15 +11,17 @@ import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Novo grão ou, com [beanId], editar um grão. Tela cheia, por cima da
 /// navegação.
 class BeanFormPage extends StatelessWidget {
-  const BeanFormPage({super.key, this.beanId});
+  const BeanFormPage({super.key, this.beanId, this.openedInApp = false});
 
   final String? beanId;
+
+  /// Aberto de dentro do app: sair volta no histórico (#51).
+  final bool openedInApp;
 
   @override
   Widget build(BuildContext context) => BrewDataView(
@@ -30,15 +33,16 @@ class BeanFormPage extends StatelessWidget {
           body: Center(child: Text(context.l10n.beanNotFound)),
         );
       }
-      return _BeanForm(data: data, bean: bean);
+      return _BeanForm(data: data, bean: bean, openedInApp: openedInApp);
     },
   );
 }
 
 class _BeanForm extends ConsumerStatefulWidget {
-  const _BeanForm({required this.data, this.bean});
+  const _BeanForm({required this.data, this.bean, this.openedInApp = false});
 
   final BrewData data;
+  final bool openedInApp;
 
   /// O grão sendo editado; `null` num grão novo.
   final Bean? bean;
@@ -95,10 +99,12 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
 
   DateTime get _today => ref.read(clockProvider)();
 
-  void _close() => context.go(switch (widget.bean) {
+  /// Fechar volta à tela de onde o formulário foi aberto (o grão, ou a
+  /// lista num grão novo), sem deixá-lo no histórico (#51).
+  void _close() => context.leave(ref, switch (widget.bean) {
     final bean? => Routes.bean(bean.id),
     null => Routes.home,
-  });
+  }, openedInApp: widget.openedInApp);
 
   Future<void> _save() async {
     final draft = _draft;
@@ -117,7 +123,16 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     });
     if (!mounted) return;
     setState(() => _saving = false);
-    if (saved) context.go(Routes.bean(id!));
+    // Um grão novo abre a tela dele, que não estava no histórico: troca a
+    // entrada do formulário por ela.
+    if (saved) {
+      context.leave(
+        ref,
+        Routes.bean(id!),
+        openedInApp: widget.openedInApp,
+        targetIsPrevious: widget.bean != null,
+      );
+    }
   }
 
   /// Abre o calendário em [current] (ou hoje). Sem datas no futuro: o café

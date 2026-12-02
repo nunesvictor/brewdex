@@ -1,10 +1,10 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A receita de referência em uma linha: "18 g → 36 g em 28 s".
@@ -119,7 +119,7 @@ class ReferenceCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: FilledButton.icon(
                 onPressed: () =>
-                    context.go(Routes.newShot(beanId, from: shot.id)),
+                    context.openInApp(Routes.newShot(beanId, from: shot.id)),
                 icon: const Icon(Icons.replay),
                 label: Text(l10n.referenceRepeat),
               ),
