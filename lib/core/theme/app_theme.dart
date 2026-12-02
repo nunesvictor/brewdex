@@ -1,3 +1,4 @@
+import 'package:brewdex/core/router/browser_navigation.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,9 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+      // As animações de troca de tela da plataforma, menos as que vêm do
+      // navegador (o gesto de voltar do iPhone, #59).
+      pageTransitionsTheme: BrowserAwareTransitionsBuilder.theme(),
     );
   }
 
