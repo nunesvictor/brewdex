@@ -1,4 +1,5 @@
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -89,6 +90,41 @@ void main() {
       expect(basketWallLabel(ptText, BasketWall.singleWall), 'Parede simples');
       expect(basketWallLabel(enText, BasketWall.doubleWall), 'Double wall');
       expect(basketSizeLabel(enText, BasketSize.oneCup), '1 cup');
+    });
+  });
+
+  group('coado (#63)', () {
+    test('o tempo em m:ss, nos dois sentidos', () {
+      expect(formatMinSec(225), '3:45');
+      expect(formatMinSec(60), '1:00');
+      expect(parseMinSec(''), isNull);
+      expect(parseMinSec(' 3:45 '), 225);
+      expect(parseMinSec('4'), 240);
+      expect(parseMinSec('3:75'), 0);
+      expect(parseMinSec('abc'), 0);
+    });
+
+    test('a receita, com e sem o tempo', () {
+      final coado = Shot(
+        id: 'c',
+        beanId: 'b1',
+        method: BrewMethod.pourOver,
+        doseGrams: 30,
+        yieldGrams: 480,
+        createdAt: DateTime.utc(2026),
+      );
+
+      expect(shotRecipeText(ptText, coado), '30 g → 480 g');
+      expect(
+        shotRecipeText(ptText, coado.copyWith(timeSeconds: 225)),
+        '30 g → 480 g · 3:45',
+      );
+      expect(referenceRecipe(ptText, coado), '30 g → 480 g');
+      expect(
+        referenceRecipe(enText, coado.copyWith(timeSeconds: 225)),
+        '30 g → 480 g in 3:45',
+      );
+      expect(methodLabel(enText, BrewMethod.pourOver), 'Pour-over');
     });
   });
 }

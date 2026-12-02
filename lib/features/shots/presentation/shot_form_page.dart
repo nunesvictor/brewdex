@@ -26,6 +26,7 @@ class ShotFormPage extends StatelessWidget {
     super.key,
     this.shotId,
     this.fromShotId,
+    this.method,
     this.openedInApp = false,
   });
 
@@ -35,6 +36,10 @@ class ShotFormPage extends StatelessWidget {
   /// Numa nova, a extração de onde copiar a receita (o Repetir da
   /// referência); sem ela, a última do grão.
   final String? fromShotId;
+
+  /// Numa nova, o método escolhido (#63); sem ele, o espresso. Editando ou
+  /// no Repetir, vale o da extração.
+  final BrewMethod? method;
 
   /// Aberta de dentro do app: sair volta no histórico (#51).
   final bool openedInApp;
@@ -55,6 +60,7 @@ class ShotFormPage extends StatelessWidget {
         bean: bean,
         shot: shot,
         fromShotId: fromShotId,
+        method: method,
         openedInApp: openedInApp,
       );
     },
@@ -67,12 +73,14 @@ class _ShotForm extends ConsumerStatefulWidget {
     required this.bean,
     this.shot,
     this.fromShotId,
+    this.method,
     this.openedInApp = false,
   });
 
   final BrewData data;
   final Bean bean;
   final String? fromShotId;
+  final BrewMethod? method;
   final bool openedInApp;
 
   /// A extração sendo editada; `null` numa nova.
@@ -87,9 +95,18 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// for deste grão; senão, a última do grão. `null` editando, ou na
   /// primeira do grão.
   late final Shot? _source = widget.shot == null
-      ? _requestedSource ??
-            latestShot(widget.data, widget.bean.id, BrewMethod.espresso)
+      ? _requestedSource ?? latestShot(widget.data, widget.bean.id, _method)
       : null;
+
+  /// Espresso ou coado (#63): o da extração editada, o do Repetir, ou o
+  /// escolhido em "Nova extração".
+  late final BrewMethod _method =
+      widget.shot?.method ??
+      _requestedSource?.method ??
+      widget.method ??
+      BrewMethod.espresso;
+
+  bool get _pourOver => _method == BrewMethod.pourOver;
 
   Shot? get _requestedSource => switch (widget.fromShotId) {
     final id? => switch (shotById(widget.data, id)) {
@@ -108,13 +125,22 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   late final ShotDraft _initial = switch ((widget.shot, _source)) {
     (final shot?, _) => ShotDraft.of(shot),
     (null, final source?) => ShotDraft.prefilledFrom(source),
-    (null, null) => ShotDraft(grinderId: defaultGrinderId(widget.data)),
+    (null, null) => ShotDraft(
+      method: _method,
+      // Pó de pacote no coado: sem moedor (#63).
+      grinderId: _pourOver && widget.bean.ground
+          ? null
+          : defaultGrinderId(widget.data),
+    ),
   };
 
   late final _dose = TextEditingController(text: _grams(_initial.doseGrams));
   late final _yield = TextEditingController(text: _grams(_initial.yieldGrams));
   late final _time = TextEditingController(
-    text: _initial.timeSeconds?.toString(),
+    text: switch (_initial.timeSeconds) {
+      final seconds? when _pourOver => formatMinSec(seconds),
+      final seconds => seconds?.toString(),
+    },
   );
   late final _grind = TextEditingController(text: _initial.grindSetting);
   late final _temperature = TextEditingController(
@@ -124,9 +150,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   /// Com um moedor só, é sempre ele (o campo nem aparece).
   late String? _grinderId = switch (widget.data.grinders) {
+    _ when _groundPourOver => null,
     [final only] => only.id,
     _ => _initial.grinderId,
   };
+
+  /// Coado com pó de pacote: o formulário não pede moedor nem regulagem.
+  bool get _groundPourOver => _pourOver && widget.bean.ground;
   late int? _rating = _initial.rating;
   late BasketSize? _basketSize = _initial.basketSize;
   late BasketWall? _basketWall = _initial.basketWall;
@@ -137,8 +167,12 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   /// Os controladores são `late`: criados no primeiro `build`, quando o
   /// idioma da tela já existe.
-  String? _grams(double? grams) =>
-      grams == null ? null : formatGrams(context.l10n, grams);
+  String? _grams(double? grams) => grams == null ? null : _format(grams);
+
+  /// No coado, gramas inteiras costumam bastar: "30", não "30,0".
+  String _format(double grams) => _pourOver
+      ? formatGramsShort(context.l10n, grams)
+      : formatGrams(context.l10n, grams);
 
   @override
   void dispose() {
@@ -149,11 +183,15 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   }
 
   ShotDraft get _draft => ShotDraft(
+    method: _method,
     doseGrams: parseDecimal(_dose.text),
     yieldGrams: parseDecimal(_yield.text),
-    timeSeconds: int.tryParse(_time.text.trim()),
+    // No coado, m:ss e opcional (#63).
+    timeSeconds: _pourOver
+        ? parseMinSec(_time.text)
+        : int.tryParse(_time.text.trim()),
     grinderId: _grinderId,
-    grindSetting: _grind.text,
+    grindSetting: _groundPourOver ? null : _grind.text,
     temperatureC: int.tryParse(_temperature.text.trim()),
     basketSize: _basketSize,
     basketWall: _basketWall,
@@ -191,7 +229,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// Soma [delta] gramas ao campo (vazio conta como zero; nunca abaixo de 0).
   void _stepGrams(TextEditingController field, double delta) {
     final next = roundGrams((parseDecimal(field.text) ?? 0) + delta);
-    setState(() => field.text = formatGrams(context.l10n, next < 0 ? 0 : next));
+    setState(() => field.text = _format(next < 0 ? 0 : next));
   }
 
   /// O tempo da extração de onde veio a receita (a referência ou a
@@ -203,6 +241,17 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     final current = int.tryParse(_time.text.trim()) ?? _timeReference ?? 0;
     final next = current + delta;
     setState(() => _time.text = '${next < 0 ? 0 : next}');
+  }
+
+  double get _doseStep => _pourOver ? pourOverDoseStep : gramsStep;
+  double get _yieldStep => _pourOver ? pourOverWaterStep : gramsStep;
+
+  /// O ponto de partida do coado (#63): com o pó digitado e a água vazia, a
+  /// água pela proporção 1:16. `null` fora disso.
+  double? get _suggestedWater {
+    if (!_pourOver || _yield.text.trim().isNotEmpty) return null;
+    final dose = parseDecimal(_dose.text);
+    return dose == null || dose <= 0 ? null : suggestedWater(dose);
   }
 
   String? _error(ShotFieldProblem problem, String message) =>
@@ -228,7 +277,12 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.shot == null ? l10n.shotNew : l10n.shotEditTitle),
+            Text(switch ((_pourOver, widget.shot == null)) {
+              (false, true) => l10n.shotNew,
+              (false, false) => l10n.shotEditTitle,
+              (true, true) => l10n.pourOverNew,
+              (true, false) => l10n.pourOverEditTitle,
+            }),
             Text(
               widget.bean.name,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -278,7 +332,9 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                               child: Text(
                                 _fromReference
                                     ? l10n.shotPrefilledReference
-                                    : l10n.shotPrefilled(
+                                    : (_pourOver
+                                          ? l10n.pourOverPrefilled
+                                          : l10n.shotPrefilled)(
                                         shotWhen(
                                           l10n,
                                           source.createdAt,
@@ -299,35 +355,54 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   ],
                   _StepperField(
                     controller: _dose,
-                    label: l10n.shotDoseLabel,
+                    label: _pourOver
+                        ? l10n.pourOverDoseLabel
+                        : l10n.shotDoseLabel,
                     unit: grams,
                     decimal: true,
-                    minusLabel: l10n.shotDoseLess,
-                    plusLabel: l10n.shotDoseMore,
-                    onMinus: () => _stepGrams(_dose, -gramsStep),
-                    onPlus: () => _stepGrams(_dose, gramsStep),
+                    minusLabel: _pourOver
+                        ? l10n.pourOverDoseLess
+                        : l10n.shotDoseLess,
+                    plusLabel: _pourOver
+                        ? l10n.pourOverDoseMore
+                        : l10n.shotDoseMore,
+                    onMinus: () => _stepGrams(_dose, -_doseStep),
+                    onPlus: () => _stepGrams(_dose, _doseStep),
                     onChanged: () => setState(() {}),
                     errorText: _error(
                       ShotFieldProblem.dose,
-                      l10n.shotDoseError,
+                      _pourOver ? l10n.pourOverDoseError : l10n.shotDoseError,
                     ),
                   ),
                   gap,
                   _StepperField(
                     controller: _yield,
-                    label: l10n.shotYieldLabel,
+                    label: _pourOver
+                        ? l10n.pourOverWaterLabel
+                        : l10n.shotYieldLabel,
                     unit: grams,
                     decimal: true,
-                    minusLabel: l10n.shotYieldLess,
-                    plusLabel: l10n.shotYieldMore,
-                    onMinus: () => _stepGrams(_yield, -gramsStep),
-                    onPlus: () => _stepGrams(_yield, gramsStep),
+                    minusLabel: _pourOver
+                        ? l10n.pourOverWaterLess
+                        : l10n.shotYieldLess,
+                    plusLabel: _pourOver
+                        ? l10n.pourOverWaterMore
+                        : l10n.shotYieldMore,
+                    onMinus: () => _stepGrams(_yield, -_yieldStep),
+                    onPlus: () => _stepGrams(_yield, _yieldStep),
                     onChanged: () => setState(() {}),
                     errorText: _error(
                       ShotFieldProblem.yield,
-                      l10n.shotYieldError,
+                      _pourOver ? l10n.pourOverWaterError : l10n.shotYieldError,
                     ),
                   ),
+                  if (_suggestedWater case final water?) ...[
+                    const SizedBox(height: 12),
+                    _WaterSuggestion(
+                      water: _format(water),
+                      onUse: () => setState(() => _yield.text = _format(water)),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Center(
                     child: DecoratedBox(
@@ -361,29 +436,46 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _StepperField(
-                    controller: _time,
-                    label: l10n.shotTimeLabel,
-                    unit: l10n.unitSeconds,
-                    decimal: false,
-                    minusLabel: l10n.shotTimeLess,
-                    plusLabel: l10n.shotTimeMore,
-                    onMinus: () => _stepSeconds(-1),
-                    onPlus: () => _stepSeconds(1),
-                    onChanged: () {},
-                    helperText: switch (_timeReference) {
-                      final seconds? when _fromReference =>
-                        l10n.shotTimeReference(seconds),
-                      final seconds? => l10n.shotTimeLast(seconds),
-                      null => null,
-                    },
-                    errorText: _error(
-                      ShotFieldProblem.time,
-                      l10n.shotTimeError,
+                  if (_pourOver)
+                    TextField(
+                      controller: _time,
+                      keyboardType: TextInputType.datetime,
+                      decoration: InputDecoration(
+                        labelText: l10n.pourOverTimeLabel,
+                        hintText: 'm:ss',
+                        helperText: l10n.pourOverTimeHelper,
+                        errorText: _error(
+                          ShotFieldProblem.time,
+                          l10n.pourOverTimeError,
+                        ),
+                      ),
+                    )
+                  else
+                    _StepperField(
+                      controller: _time,
+                      label: l10n.shotTimeLabel,
+                      unit: l10n.unitSeconds,
+                      decimal: false,
+                      minusLabel: l10n.shotTimeLess,
+                      plusLabel: l10n.shotTimeMore,
+                      onMinus: () => _stepSeconds(-1),
+                      onPlus: () => _stepSeconds(1),
+                      onChanged: () {},
+                      helperText: switch (_timeReference) {
+                        final seconds? when _fromReference =>
+                          l10n.shotTimeReference(seconds),
+                        final seconds? => l10n.shotTimeLast(seconds),
+                        null => null,
+                      },
+                      errorText: _error(
+                        ShotFieldProblem.time,
+                        l10n.shotTimeError,
+                      ),
                     ),
-                  ),
                   gap,
-                  if (grinders.isEmpty) ...[
+                  if (_groundPourOver)
+                    const SizedBox.shrink()
+                  else if (grinders.isEmpty) ...[
                     TextField(
                       controller: _grind,
                       decoration: InputDecoration(
@@ -446,14 +538,26 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         ),
                       ],
                     ),
-                  gap,
-                  _BasketField(
-                    size: _basketSize,
-                    wall: _basketWall,
-                    onSize: (size) => setState(() => _basketSize = size),
-                    onWall: (wall) => setState(() => _basketWall = wall),
-                  ),
-                  gap,
+                  if (_pourOver && !_groundPourOver) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.pourOverGrindHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  // O filtro do porta-filtro é só do espresso (#63).
+                  if (!_pourOver) ...[
+                    gap,
+                    _BasketField(
+                      size: _basketSize,
+                      wall: _basketWall,
+                      onSize: (size) => setState(() => _basketSize = size),
+                      onWall: (wall) => setState(() => _basketWall = wall),
+                    ),
+                  ],
+                  if (!_groundPourOver) gap,
                   TextField(
                     controller: _temperature,
                     keyboardType: TextInputType.number,
@@ -665,6 +769,53 @@ class _BasketField extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// O ponto de partida do coado: a água sugerida, com o botão para usar.
+class _WaterSuggestion extends StatelessWidget {
+  const _WaterSuggestion({required this.water, required this.onUse});
+
+  final String water;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = AppColors.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.highlightContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Text(
+              l10n.pourOverSuggestion(water),
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                color: colors.onHighlightContainer,
+              ),
+            ),
+            Text(
+              l10n.pourOverSuggestionHint,
+              style: TextStyle(
+                fontSize: 13,
+                color: colors.onHighlightContainer,
+              ),
+            ),
+            FilledButton(
+              onPressed: onUse,
+              child: Text(l10n.pourOverUseSuggestion(water)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

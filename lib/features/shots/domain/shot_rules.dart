@@ -7,6 +7,17 @@ import 'package:brewdex/features/shots/domain/shot.dart';
 /// (decidido no mock da #8). O tempo anda de 1 em 1 segundo.
 const gramsStep = 0.1;
 
+/// A proporção de partida do coado (#63): 1:16, uns 60 g de pó por litro.
+const pourOverRatio = 16;
+
+/// O passo dos botões −/+ no coado: 1 g de pó e 10 g de água.
+const pourOverDoseStep = 1.0;
+const pourOverWaterStep = 10.0;
+
+/// A água sugerida para [dose] gramas de pó, pela [pourOverRatio], em gramas
+/// inteiras (30 g → 480 g).
+double suggestedWater(double dose) => (dose * pourOverRatio).roundToDouble();
+
 /// A faixa aceita para a temperatura da água, em °C.
 const minTemperatureC = 70;
 const maxTemperatureC = 100;

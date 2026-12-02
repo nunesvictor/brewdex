@@ -82,8 +82,19 @@ void main() {
 
     await tester.tap(find.widgetWithText(FloatingActionButton, ptText.shotNew));
     await tester.pumpAndSettle();
+    // Pergunta o método (#63); desistir não abre nada.
+    expect(find.text(ptText.methodPourOverHint), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShotFormPage), findsNothing);
+
+    await tester.tap(find.widgetWithText(FloatingActionButton, ptText.shotNew));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ptText.methodEspresso));
+    await tester.pumpAndSettle();
 
     expect(find.byType(ShotFormPage), findsOneWidget);
+    expect(find.text(ptText.shotNew), findsOneWidget);
   });
 
   testWidgets('Editar abre a extração no formulário', (tester) async {

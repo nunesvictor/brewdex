@@ -69,3 +69,44 @@ String? shotSetup(AppLocalizations l10n, BrewData data, Shot shot) {
   final parts = [?grind, if (basket.isNotEmpty) basket];
   return parts.isEmpty ? null : parts.join(' · ');
 }
+
+/// O nome do método: "Espresso", "Coado" (#63).
+String methodLabel(AppLocalizations l10n, BrewMethod method) =>
+    switch (method) {
+      BrewMethod.espresso => l10n.methodEspresso,
+      BrewMethod.pourOver => l10n.methodPourOver,
+    };
+
+/// Segundos como m:ss ("3:45"), o tempo do coado.
+String formatMinSec(int seconds) =>
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+/// Lê o tempo do coado: "3:45", ou só os minutos ("4"). Vazio é `null`
+/// (opcional); inválido é 0, que a validação recusa.
+int? parseMinSec(String text) {
+  final clean = text.trim();
+  if (clean.isEmpty) return null;
+  final match = RegExp(r'^(\d{1,3})(?::([0-5]\d))?$').firstMatch(clean);
+  if (match == null) return 0;
+  return int.parse(match[1]!) * 60 + int.parse(match[2] ?? '0');
+}
+
+/// A receita da extração na lista: "18,0 g → 36,0 g · 28 s" no espresso;
+/// "30 g → 480 g · 3:45" no coado (o tempo, se houver).
+String shotRecipeText(AppLocalizations l10n, Shot shot) =>
+    switch ((shot.method, shot.timeSeconds)) {
+      (BrewMethod.espresso, final seconds) => l10n.shotRecipe(
+        formatGrams(l10n, shot.doseGrams),
+        formatGrams(l10n, shot.yieldGrams),
+        seconds ?? 0,
+      ),
+      (BrewMethod.pourOver, final seconds?) => l10n.pourOverRecipeTime(
+        formatGramsShort(l10n, shot.doseGrams),
+        formatGramsShort(l10n, shot.yieldGrams),
+        formatMinSec(seconds),
+      ),
+      (BrewMethod.pourOver, null) => l10n.pourOverRecipe(
+        formatGramsShort(l10n, shot.doseGrams),
+        formatGramsShort(l10n, shot.yieldGrams),
+      ),
+    };

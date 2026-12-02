@@ -15,6 +15,7 @@ import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
+import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -178,8 +179,8 @@ class BeanCard extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              if (referenceShot(data, bean, BrewMethod.espresso)
-                  case final reference?) ...[
+              // A referência do método usado por último (#63).
+              if (cardReference(data, bean) case final reference?) ...[
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -187,7 +188,11 @@ class BeanCard extends ConsumerWidget {
                   children: [
                     const ReferenceBadge(),
                     Text(
-                      referenceRecipe(l10n, reference),
+                      // O espresso é o de sempre; o coado diz o método.
+                      reference.method == BrewMethod.espresso
+                          ? referenceRecipe(l10n, reference)
+                          : '${methodLabel(l10n, reference.method)} · '
+                                '${referenceRecipe(l10n, reference)}',
                       style: const TextStyle(fontWeight: FontWeight.w500),
                     ),
                   ],

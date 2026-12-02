@@ -102,6 +102,8 @@ void main() {
       await openApp(tester, history: history);
       await openBean(tester);
       await tap(tester, find.text(ptText.shotNew));
+      // "Nova extração" pergunta o método (#63).
+      await tap(tester, find.text(ptText.methodEspresso));
 
       await tap(tester, find.byTooltip(ptText.actionClose));
 

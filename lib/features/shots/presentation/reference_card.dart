@@ -7,13 +7,25 @@ import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A receita de referência em uma linha: "18 g → 36 g em 28 s".
-String referenceRecipe(AppLocalizations l10n, Shot shot) =>
-    l10n.referenceRecipe(
-      formatGramsShort(l10n, shot.doseGrams),
-      formatGramsShort(l10n, shot.yieldGrams),
-      shot.timeSeconds ?? 0,
-    );
+/// A receita de referência em uma linha: "18 g → 36 g em 28 s"; no coado,
+/// "30 g → 480 g em 3:45" (ou sem o tempo).
+String referenceRecipe(AppLocalizations l10n, Shot shot) {
+  final dose = formatGramsShort(l10n, shot.doseGrams);
+  final out = formatGramsShort(l10n, shot.yieldGrams);
+  return switch ((shot.method, shot.timeSeconds)) {
+    (BrewMethod.espresso, final seconds) => l10n.referenceRecipe(
+      dose,
+      out,
+      seconds ?? 0,
+    ),
+    (BrewMethod.pourOver, final seconds?) => l10n.pourOverReferenceRecipe(
+      dose,
+      out,
+      formatMinSec(seconds),
+    ),
+    (BrewMethod.pourOver, null) => l10n.pourOverRecipe(dose, out),
+  };
+}
 
 /// O que vai embaixo da receita: moedor e regulagem, o filtro (#33) e a
 /// proporção ("Kingrinder K6 na 12 · 1 xícara, parede simples · 1:2,0").
@@ -92,12 +104,14 @@ class ReferenceCard extends StatelessWidget {
               children: [
                 Icon(Icons.star, size: 16, color: colors.highlight),
                 const SizedBox(width: 6),
-                Text(
-                  l10n.referenceTitle,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: colors.onHighlightContainer,
+                Flexible(
+                  child: Text(
+                    l10n.referenceTitleMethod(methodLabel(l10n, shot.method)),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: colors.onHighlightContainer,
+                    ),
                   ),
                 ),
               ],
