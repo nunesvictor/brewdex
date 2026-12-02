@@ -10,17 +10,17 @@ Tudo que queremos fazer e ainda não tem versão. Ao planejar uma versão, os it
 ## Preparo
 | Ideia | Notas |
 | --- | --- |
-| Coado (V60, Chemex, AeroPress) | O modelo já tem `method`; falta a tela com água, temperatura e etapas. |
+| Outros métodos de coado (V60, Chemex, AeroPress, prensa) | O coado no suporte Melitta entrou na v0.4.0; os outros, quando o usuário tiver. |
 | Receitas com timer guiado | "Despeje 50 g, espere 30 s, …". Faz mais sentido com o coado. |
-| Calculadora de proporção | Dose → água e água → dose (1:15, 1:16…); no espresso, dose → rendimento. |
+| Calculadora de proporção | A sugestão de água no coado (1:16) entrou na v0.4.0; falta a calculadora à parte (água → dose, outras proporções, espresso). |
 | Máquinas | Cadastro de máquinas, para quem tem mais de uma. O filtro (cesto) da extração entrou na v0.2.0; a máquina volta quando houver uma segunda. |
 | Dica de dial-in | A partir do sabor (ácido/amargo) e do tempo, sugerir afinar ou engrossar a moagem. |
 
 ## Degustação
 | Ideia | Notas |
 | --- | --- |
-| Notas com a roda de sabores | Roda como JSON de referência no app. |
-| Comparar extrações do mesmo grão | Lado a lado, com o que mudou entre elas destacado. |
+| Notas com a roda de sabores | Planejada para a v0.5.0 (degustação). Roda como JSON de referência no app. |
+| Comparar extrações do mesmo grão | Planejada para a v0.5.0 (degustação). Lado a lado, com o que mudou entre elas destacado. |
 
 ## Plataforma
 | Ideia | Notas |
