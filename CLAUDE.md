@@ -22,6 +22,7 @@ O usuário está aprendendo Flutter: explique as decisões e mantenha `docs/` at
 - Riverpod 3 com providers escritos à mão (sem `riverpod_generator`); `ProviderScope(retry: noRetry)`.
 - Testes espelham `lib/` em `test/`; telas testadas em `compactSize` e `expandedSize` (`test/helpers/helpers.dart`).
 - Textos da UI nos `.arb` de `lib/l10n/` (en é o modelo, pt traduz), via `context.l10n`. Texto novo nasce nos dois ARBs, com um teste em inglês.
+- O BrewDex se apresenta como aplicativo: os textos falam em "aparelho" e "app", nunca em "navegador", "página" ou "site" (#52).
 - A paleta é dado (`core/theme/app_palette.dart`); os widgets só leem as cores do tema.
 - Dependência entra com a issue que a usa.
 

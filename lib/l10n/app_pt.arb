@@ -130,7 +130,7 @@
   "referenceMarked": "Agora é a referência",
   "referenceRemoved": "Sem referência agora",
   "settingsData": "Dados",
-  "backupHint": "Os dados ficam só neste navegador. Exporte de vez em quando para não perder nada.",
+  "backupHint": "Os dados ficam só neste aparelho. Exporte um backup de vez em quando para não perder nada.",
   "backupExport": "Exportar backup",
   "backupExportHint": "Baixa todos os dados num arquivo .json",
   "backupImport": "Importar backup",
@@ -227,5 +227,6 @@
   "syncErrorNewerData": "O arquivo no Dropbox é de um BrewDex mais novo. Feche e abra o app de novo para atualizar.",
   "syncErrorUnreadableData": "O arquivo no Dropbox não é um arquivo do BrewDex.",
   "syncErrorFailed": "Resposta inesperada do Dropbox: {detail}",
-  "syncPulled": "Atualizado com as mudanças de outro aparelho."
+  "syncPulled": "Atualizado com as mudanças de outro aparelho.",
+  "backupHintSynced": "Os dados também ficam no seu Dropbox. O backup é uma cópia extra, num arquivo."
 }

@@ -664,9 +664,9 @@
   "@settingsData": {
     "description": "Backup (#10)."
   },
-  "backupHint": "Your data lives only in this browser. Export now and then so you don't lose anything.",
+  "backupHint": "Your data stays only on this device. Export a backup now and then so you don't lose anything.",
   "@backupHint": {
-    "description": "Backup (#10)."
+    "description": "Backup (#10), sync off (#52)."
   },
   "backupExport": "Export backup",
   "@backupExport": {
@@ -1164,5 +1164,9 @@
   "syncPulled": "Updated with the changes from another device.",
   "@syncPulled": {
     "description": "Automatic sync (#45)."
+  },
+  "backupHintSynced": "Your data is also in your Dropbox. The backup is an extra copy, in a file.",
+  "@backupHintSynced": {
+    "description": "Backup with sync on (#52)."
   }
 }

@@ -82,7 +82,11 @@ class _SettingsList extends ConsumerWidget {
           header(l10n.settingsData),
           // Só num build com a App key do Dropbox (#44).
           if (ref.watch(syncAvailableProvider)) const SyncTile(),
-          const BackupSection(),
+          BackupSection(
+            synced: ref.watch(
+              syncControllerProvider.select((s) => s.connected),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
