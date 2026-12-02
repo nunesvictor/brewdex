@@ -4,6 +4,7 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +32,7 @@ Future<void> open(
 );
 
 String? referenceOf(MemoryLocalStore store, String beanId) =>
-    beanById(savedData(store), beanId)!.referenceShotId;
+    beanById(savedData(store), beanId)!.references[BrewMethod.espresso];
 
 /// O ⋮ da extração cuja receita é [recipe].
 Future<void> openMenuOf(WidgetTester tester, String recipe) async {

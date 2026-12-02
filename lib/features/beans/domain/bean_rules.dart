@@ -169,28 +169,48 @@ BrewData updateBean(BrewData data, String id, Bean Function(Bean) change) =>
       ],
     );
 
-/// A extração de referência do grão, ou `null` (sem referência, ou uma que
-/// não existe mais).
-Shot? referenceShot(BrewData data, Bean bean) {
-  final id = bean.referenceShotId;
+/// A extração de referência do grão no [method], ou `null` (sem referência,
+/// ou uma que não existe mais).
+Shot? referenceShot(BrewData data, Bean bean, BrewMethod method) {
+  final id = bean.references[method];
   if (id == null) return null;
   for (final shot in data.shots) {
-    if (shot.id == id && shot.beanId == bean.id) return shot;
+    if (shot.id == id && shot.beanId == bean.id && shot.method == method) {
+      return shot;
+    }
   }
   return null;
 }
 
-/// Marca [shotId] como a referência do grão [beanId] (ou tira a
-/// referência, com `null`). Cada grão tem no máximo uma: marcar outra
-/// troca. Uma extração de outro grão não pode ser a referência.
-BrewData setReference(BrewData data, String beanId, String? shotId) {
+/// Marca [shotId] como a referência do grão [beanId] no [method] (ou tira
+/// a desse método, com `null`). Cada grão tem no máximo uma por método:
+/// marcar outra troca, e a do outro método não muda (#62). A extração tem de
+/// ser do grão e do método.
+BrewData setReference(
+  BrewData data,
+  String beanId,
+  BrewMethod method,
+  String? shotId,
+) {
   if (shotId != null &&
-      !data.shots.any((s) => s.id == shotId && s.beanId == beanId)) {
-    throw ArgumentError.value(shotId, 'shotId', 'não é uma extração do grão');
+      !data.shots.any(
+        (s) => s.id == shotId && s.beanId == beanId && s.method == method,
+      )) {
+    throw ArgumentError.value(
+      shotId,
+      'shotId',
+      'não é uma extração do grão nesse método',
+    );
   }
   return updateBean(
     data,
     beanId,
-    (bean) => bean.copyWith(referenceShotId: shotId),
+    (bean) => bean.copyWith(
+      references: {
+        for (final MapEntry(:key, :value) in bean.references.entries)
+          if (key != method) key: value,
+        method: ?shotId,
+      },
+    ),
   );
 }

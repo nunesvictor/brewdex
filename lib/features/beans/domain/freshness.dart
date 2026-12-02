@@ -24,6 +24,7 @@ enum Freshness {
 /// ou sem nenhuma das duas datas.
 Freshness? freshnessOf(Bean bean, DateTime today) {
   if (bean.archived) return null;
+  if (bean.ground) return _groundFreshness(bean, today);
   if (bean.roastDate case final date?) {
     final days = daysSince(date, today);
     if (days < 7) return Freshness.resting;
@@ -35,6 +36,23 @@ Freshness? freshnessOf(Bean bean, DateTime today) {
     if (days <= 21) return Freshness.openedRecently;
     if (days <= 35) return Freshness.finishSoon;
     return Freshness.past;
+  }
+  return null;
+}
+
+/// O pó (#64): depois de moído, o café perde o aroma em poucos dias. A
+/// abertura manda mais que a torra: aberto até 7 dias, aberto há pouco; até
+/// 14, acabe logo; depois, passando do ponto. Só com a data de torra: até 30
+/// dias no auge, depois passando do ponto.
+Freshness? _groundFreshness(Bean bean, DateTime today) {
+  if (bean.openedDate case final date?) {
+    final days = daysSince(date, today);
+    if (days <= 7) return Freshness.openedRecently;
+    if (days <= 14) return Freshness.finishSoon;
+    return Freshness.past;
+  }
+  if (bean.roastDate case final date?) {
+    return daysSince(date, today) <= 30 ? Freshness.peak : Freshness.past;
   }
   return null;
 }

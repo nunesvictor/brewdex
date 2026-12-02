@@ -14,13 +14,17 @@ import 'package:brewdex/features/local/domain/brew_file.dart';
 ///   as exclusões (`deleted`), os aparelhos (`devices`) e a chegada das
 ///   exclusões ao Dropbox (`arrived`, #45) ao lado. Um app da
 ///   v0.2 descartaria as marcas, e o sync traria de volta o que foi apagado.
-const currentSchemaVersion = 3;
+/// - **4** (v0.4.0): o coado (#62). A extração pode ser `pourOver` e o tempo
+///   fica opcional; a referência do grão vira uma por método
+///   (`references`); o grão ganha `ground`. Um app da v0.3 descartaria as
+///   referências e leria o coado como espresso.
+const currentSchemaVersion = 4;
 
 /// Converte o JSON de uma versão para a seguinte.
 typedef Migration = Map<String, dynamic> Function(Map<String, dynamic> json);
 
 /// `migrations[n]` leva o documento da versão `n` para a `n + 1`.
-const migrations = <int, Migration>{1: _v1ToV2, 2: _v2ToV3};
+const migrations = <int, Migration>{1: _v1ToV2, 2: _v2ToV3, 3: _v3ToV4};
 
 /// Da 1 para a 2: os campos novos são opcionais, e ausente já é vazio.
 /// Nada a converter; a migração existe para a versão subir.
@@ -34,6 +38,25 @@ Map<String, dynamic> _v2ToV3(Map<String, dynamic> json) => {
   'deleted': <String, dynamic>{},
   'devices': <String, dynamic>{},
   'arrived': <String, dynamic>{},
+};
+
+/// Da 3 para a 4: a referência de cada grão, que até aqui só podia ser de
+/// espresso, vira a referência do espresso.
+Map<String, dynamic> _v3ToV4(Map<String, dynamic> json) => {
+  ...json,
+  'beans': [
+    for (final bean in (json['beans'] as List?) ?? const [])
+      if (bean case final Map<String, dynamic> b)
+        {
+          for (final MapEntry(:key, :value) in b.entries)
+            if (key != 'referenceShotId') key: value,
+          'references': {
+            if (b['referenceShotId'] case final String id) 'espresso': id,
+          },
+        }
+      else
+        bean,
+  ],
 };
 
 /// Por que um documento salvo (ou importado) não pôde ser lido. O domínio
@@ -96,11 +119,11 @@ BrewFile decodeBrewFile(
   if (version > current) {
     throw DataFailure(DataProblem.newerVersion, version: version);
   }
-  var migrated = json;
-  for (var v = version; v < current; v++) {
-    migrated = steps[v]!(migrated);
-  }
   try {
+    var migrated = json;
+    for (var v = version; v < current; v++) {
+      migrated = steps[v]!(migrated);
+    }
     return BrewFile.fromJson(migrated);
   } on Object {
     // Campo obrigatório que falta, tipo errado (TypeError, FormatException

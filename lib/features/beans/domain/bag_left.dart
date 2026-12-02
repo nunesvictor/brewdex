@@ -18,8 +18,8 @@ class BagLeft {
   /// Nunca menos que zero.
   final double leftGrams;
 
-  /// A dose de costume: a da referência ou, sem ela, a da extração mais
-  /// recente. `null` antes da primeira extração.
+  /// A dose de costume: a da referência do método da extração mais recente
+  /// (#62) ou, sem ela, a dessa extração. `null` antes da primeira.
   final double? doseGrams;
 
   /// Quantas doses inteiras ainda saem do pacote, ou `null` (sem dose).
@@ -48,6 +48,9 @@ BagLeft? bagLeftOf(BrewData data, Bean bean) {
   return BagLeft(
     bagGrams: bag,
     leftGrams: left < 0 ? 0 : left,
-    doseGrams: (referenceShot(data, bean) ?? shots.firstOrNull)?.doseGrams,
+    doseGrams: switch (shots.firstOrNull) {
+      final last? => (referenceShot(data, bean, last.method) ?? last).doseGrams,
+      null => null,
+    },
   );
 }

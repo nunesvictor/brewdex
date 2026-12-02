@@ -1,6 +1,7 @@
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Matcher failsWith(DataProblem problem, {int? version}) => throwsA(
@@ -61,12 +62,13 @@ void main() {
   });
 
   test('migra passo a passo um documento antigo', () {
-    // Uma v4 de mentira: a v1→2 renomeia `mills` para `grinders`; as
+    // Uma v5 de mentira: a v1→2 renomeia `mills` para `grinders`; as
     // seguintes não mudam nada.
     final steps = <int, Migration>{
       1: (json) => {...json, 'grinders': json['mills']}..remove('mills'),
       2: (json) => json,
       3: (json) => json,
+      4: (json) => json,
     };
 
     final migrated = decodeBrewData(
@@ -74,7 +76,7 @@ void main() {
         'schemaVersion': 1,
         'mills': [data.grinders.single.toJson()],
       },
-      current: 4,
+      current: 5,
       steps: steps,
     );
 
@@ -88,7 +90,7 @@ void main() {
     );
   });
 
-  test('um documento da v0.1 (formato 1) é lido no formato 3', () {
+  test('um documento da v0.1 (formato 1) é lido no formato atual', () {
     final v1 = {
       'schemaVersion': 1,
       'grinders': <Object>[],
@@ -107,13 +109,13 @@ void main() {
 
     final file = decodeBrewFile(v1);
 
-    expect(currentSchemaVersion, 3);
+    expect(currentSchemaVersion, 4);
     expect(file.data.beans.single.name, 'Catucaí');
     expect(file.data.beans.single.openedDate, isNull);
     // Sem histórico, o grão "mudou" quando foi criado (#43).
     expect(file.updatedAt['beans'], {'b1': '2026-11-28T09:00:00.000Z'});
     expect(file.deleted, isEmpty);
-    expect(encodeBrewFile(file)['schemaVersion'], 3);
+    expect(encodeBrewFile(file)['schemaVersion'], 4);
   });
 
   test('um documento da v0.2 (formato 2) ganha os campos do sync', () {
@@ -132,5 +134,65 @@ void main() {
       ((json['grinders'] as List).single as Map)['updatedAt'],
       data.grinders.single.createdAt.toUtc().toIso8601String(),
     );
+  });
+
+  group('formato 4 (#62)', () {
+    Map<String, dynamic> bean(String id, {String? reference}) => {
+      'id': id,
+      'roaster': 'Orfeu',
+      'name': 'Catucaí',
+      'createdAt': '2026-11-28T09:00:00.000Z',
+      'referenceShotId': ?reference,
+    };
+
+    test('a referência da v0.3 vira a do espresso', () {
+      final v3 = {
+        'schemaVersion': 3,
+        'grinders': <Object>[],
+        'beans': [bean('b1', reference: 's1'), bean('b2')],
+        'shots': [
+          {
+            'id': 's1',
+            'beanId': 'b1',
+            'doseGrams': 15.0,
+            'yieldGrams': 39.0,
+            'timeSeconds': 27,
+            'createdAt': '2026-11-28T09:00:00.000Z',
+          },
+        ],
+        'deleted': <String, dynamic>{},
+        'devices': <String, dynamic>{},
+        'arrived': <String, dynamic>{},
+      };
+
+      final data = decodeBrewData(v3);
+
+      expect(data.beans.first.references, {BrewMethod.espresso: 's1'});
+      expect(data.beans.last.references, isEmpty);
+      expect(data.beans.first.ground, isFalse);
+      expect(data.shots.single.method, BrewMethod.espresso);
+      final json = encodeBrewData(data);
+      expect(((json['beans'] as List).first as Map)['references'], {
+        'espresso': 's1',
+      });
+      expect(
+        ((json['beans'] as List).first as Map).containsKey('referenceShotId'),
+        isFalse,
+      );
+    });
+
+    test('um documento antigo quebrado é ilegível, sem erro solto', () {
+      expect(
+        () => decodeBrewData({'schemaVersion': 3, 'beans': 'x'}),
+        throwsA(isA<DataFailure>()),
+      );
+      expect(
+        () => decodeBrewData({
+          'schemaVersion': 3,
+          'beans': ['x'],
+        }),
+        throwsA(isA<DataFailure>()),
+      );
+    });
   });
 }

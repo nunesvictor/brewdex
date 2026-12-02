@@ -16,6 +16,7 @@ import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_list.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -226,7 +227,8 @@ class _Details extends ConsumerWidget {
                   ),
                 ],
                 const Divider(height: 32),
-                if (referenceShot(data, bean) case final reference?) ...[
+                if (referenceShot(data, bean, BrewMethod.espresso)
+                    case final reference?) ...[
                   ReferenceCard(beanId: bean.id, shot: reference, data: data),
                   const SizedBox(height: 20),
                 ] else if (shots > 0) ...[
@@ -251,7 +253,7 @@ class _Details extends ConsumerWidget {
                 ShotList(
                   beanId: bean.id,
                   data: data,
-                  referenceShotId: referenceShot(data, bean)?.id,
+                  references: bean.references.values.toSet(),
                 ),
               ],
             ),

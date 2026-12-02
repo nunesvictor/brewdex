@@ -3,9 +3,15 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'shot.freezed.dart';
 part 'shot.g.dart';
 
-/// O método de preparo. Só espresso na v0.1; o campo existe para o coado
-/// entrar depois sem migrar os registros antigos.
-enum BrewMethod { espresso }
+/// O método de preparo. O campo existe desde a v0.1 (só espresso); o coado
+/// entrou na v0.4 (#62).
+enum BrewMethod {
+  espresso,
+
+  /// Coado no suporte (tipo Melitta), com filtro de papel. A dose é o pó e o
+  /// rendimento é a água despejada.
+  pourOver,
+}
 
 /// O tamanho do filtro (a cesta do porta-filtro): de 1 ou de 2 xícaras
 /// (#33).
@@ -15,7 +21,7 @@ enum BasketSize { oneCup, twoCups }
 /// a pressurizada, que segura a pressão mesmo com moagem grossa (#33).
 enum BasketWall { singleWall, doubleWall }
 
-/// Uma extração (um shot de espresso), ligada ao grão usado.
+/// Uma extração (um espresso ou um coado), ligada ao grão usado.
 @freezed
 abstract class Shot with _$Shot {
   const factory Shot({
@@ -23,8 +29,9 @@ abstract class Shot with _$Shot {
     required String beanId,
     required double doseGrams,
     required double yieldGrams,
-    required int timeSeconds,
     required DateTime createdAt,
+    // Obrigatório no espresso; no coado, opcional (#62).
+    int? timeSeconds,
     @Default(BrewMethod.espresso) BrewMethod method,
     String? grinderId,
     // Texto: cada moedor numera do seu jeito (`12`, `2.3.1`, `18 cliques`).

@@ -1,6 +1,7 @@
 import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fixtures.dart';
@@ -29,7 +30,11 @@ void main() {
   });
 
   test('sem referência, a dose da extração mais recente', () {
-    final data = withBag(setReference(shotsData(), 'b1', null), 'b1', 100);
+    final data = withBag(
+      setReference(shotsData(), 'b1', BrewMethod.espresso, null),
+      'b1',
+      100,
+    );
     final left = bagLeftOf(data, beanById(data, 'b1')!)!;
 
     expect(left.doseGrams, 18);
@@ -39,7 +44,11 @@ void main() {
   });
 
   test('menos de duas doses: acabando; menos de uma: vazio', () {
-    final data = withBag(setReference(shotsData(), 'b1', null), 'b1', 85);
+    final data = withBag(
+      setReference(shotsData(), 'b1', BrewMethod.espresso, null),
+      'b1',
+      85,
+    );
     final oneDose = bagLeftOf(data, beanById(data, 'b1')!)!;
     expect(oneDose.doses, 1);
     expect(oneDose.low, isTrue);

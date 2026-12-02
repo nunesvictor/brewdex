@@ -22,7 +22,6 @@ class ShotActions {
         beanId: beanId,
         doseGrams: 0,
         yieldGrams: 0,
-        timeSeconds: 0,
         createdAt: _ref.read(clockProvider)().toUtc(),
       ),
       draft,
