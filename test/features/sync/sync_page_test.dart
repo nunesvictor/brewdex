@@ -105,6 +105,7 @@ void main() {
     await SyncSetup().pump(tester, location: Routes.settings);
 
     expect(find.text(ptText.syncOff), findsOneWidget);
+    expect(find.text(ptText.backupHint), findsOneWidget);
     await tapText(tester, ptText.syncTitle);
 
     expect(find.byType(SyncPage), findsOneWidget);
@@ -308,6 +309,9 @@ void main() {
 
       // O sync ao abrir o app (#45) já enviou.
       expect(find.text(ptText.syncDone(ptText.syncJustNow)), findsOneWidget);
+      // Ligado, o lembrete de Dados fala do Dropbox (#52).
+      expect(find.text(ptText.backupHintSynced), findsOneWidget);
+      expect(find.text(ptText.backupHint), findsNothing);
       expect(setup.dropbox.content, isNotNull);
       await tapText(tester, ptText.syncTitle);
       expect(find.text(ptText.syncDropboxOf('Ana B.')), findsOneWidget);
@@ -418,6 +422,18 @@ void main() {
       expect(find.text(enText.syncWhen), findsOneWidget);
       expect(find.text(enText.syncDisconnectNote), findsOneWidget);
     });
+  });
+
+  testWidgets('o lembrete de Dados em inglês, ligado', (tester) async {
+    final setup = SyncSetup();
+    await setup.connected();
+    await setup.pump(
+      tester,
+      location: Routes.settings,
+      locales: const [english],
+    );
+
+    expect(find.text(enText.backupHintSynced), findsOneWidget);
   });
 
   testWidgets('desligado, em inglês', (tester) async {

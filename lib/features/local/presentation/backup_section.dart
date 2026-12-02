@@ -9,7 +9,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Ajustes → Dados: o lembrete, exportar e importar o backup.
 class BackupSection extends ConsumerWidget {
-  const BackupSection({super.key});
+  const BackupSection({this.synced = false, super.key});
+
+  /// O sync pelo Dropbox está ligado: o lembrete muda (#52).
+  final bool synced;
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
@@ -96,7 +99,7 @@ class BackupSection extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
           child: Text(
-            l10n.backupHint,
+            synced ? l10n.backupHintSynced : l10n.backupHint,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
