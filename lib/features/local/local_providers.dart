@@ -61,13 +61,13 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
     return _file!.data;
   }
 
-  /// Troca todos os dados por [incoming] (importar um backup), com os
-  /// carimbos dele; o que só existia aqui vira exclusão
-  /// ([BrewFile.replacedBy]). Funciona mesmo se a leitura dos dados salvos
-  /// falhou: é o jeito de sair desse estado. Grava antes de mostrar: se a
-  /// gravação falhar, nada muda.
+  /// Troca todos os dados por [incoming] (importar um backup), como uma
+  /// mudança feita agora ([BrewFile.imported], #53): com o sync ligado, o
+  /// backup vale em todos os aparelhos. Funciona mesmo se a leitura dos dados
+  /// salvos falhou: é o jeito de sair desse estado. Grava antes de mostrar:
+  /// se a gravação falhar, nada muda.
   Future<void> replaceFile(BrewFile incoming) async {
-    final next = _file?.replacedBy(incoming, _now) ?? incoming;
+    final next = _file?.imported(incoming, _now) ?? incoming;
     await _write(next);
     _file = next;
     state = AsyncData(next.data);
@@ -75,23 +75,27 @@ class BrewDataNotifier extends AsyncNotifier<BrewData> {
 
   /// O sync (#44): junta [remote] aos dados daqui ([merge]) ou troca os
   /// daqui por ele ("usar só os do Dropbox"). As telas se atualizam.
+  ///
+  /// A memória muda antes de gravar, como em [change] (#53): uma mudança do
+  /// app durante a gravação parte destes dados, e não dos de antes.
   Future<void> applyRemote(BrewFile remote, {required bool merge}) async {
     await future;
     final current = file;
     final next = merge
         ? mergeBrewFiles(current, remote)
         : current.replacedBy(remote, _now);
-    await _write(next);
     _file = next;
     state = AsyncData(next.data);
+    await _write(next);
   }
 
-  /// O sync (#44): anota que [device] sincronizou em [at].
+  /// O sync (#44): anota que [device] sincronizou em [at]. A memória muda
+  /// antes de gravar, como em [applyRemote].
   Future<void> markSynced(String device, DateTime at) async {
     await future;
     final next = file.synced(device, at);
-    await _write(next);
     _file = next;
+    await _write(next);
   }
 
   /// [replaceFile] com dados sem histórico.

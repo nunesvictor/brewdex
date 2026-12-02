@@ -69,6 +69,19 @@ void main() {
     });
   });
 
+  test('importar: o diferente ganha a hora; o igual mantém (#53)', () {
+    final here = fileOf([grinder('g1', 'K6'), grinder('g2', 'Comandante')]);
+    final backup = fileOf([grinder('g1', 'K6'), grinder('g3', 'Timemore')]);
+
+    final imported = here.imported(backup, DateTime.utc(2026, 12, 2));
+
+    expect(imported.data, backup.data);
+    expect(imported.updatedAt['grinders'], {'g1': iso2611(1), 'g3': iso(2)});
+    expect(imported.deleted, {
+      'grinders': {'g2': iso(2)},
+    });
+  });
+
   group('JSON', () {
     test('vai e volta com carimbos, exclusões e aparelhos', () {
       final file = BrewFile(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:brewdex/core/clock.dart';
@@ -179,5 +180,48 @@ void main() {
     );
     expect(container.read(clockProvider)(), today);
     expect(FakeBrowser().page.toString(), 'https://x.github.io/brewdex/');
+  });
+
+  group('desconectar no meio de um sync (#53)', () {
+    for (final (name, fail) in [('que termina', false), ('que falha', true)]) {
+      test('um sync $name não mexe no estado', () async {
+        final setup = SyncSetup();
+        await setup.connected();
+        final container = createContainer(
+          overrides: [
+            localStoreProvider.overrideWithValue(setup.store),
+            ...setup.overrides,
+          ],
+        );
+        final controller = container.read(syncControllerProvider.notifier);
+        await controller.start();
+        setup.dropbox.beforeUpload = () {
+          unawaited(controller.disconnect());
+          if (fail) setup.dropbox.revoked = true;
+        };
+        // Uma mudança para o próximo sync ter o que enviar.
+        await container
+            .read(brewDataProvider.notifier)
+            .change((data) => data.copyWith(grinders: const []));
+        if (fail) {
+          // Falha no meio: o envio dá conflito e a nova tentativa não tem
+          // mais acesso.
+          setup.dropbox.beforeUpload = () {
+            unawaited(controller.disconnect());
+            setup.dropbox
+              ..put(const {'schemaVersion': 3})
+              ..revoked = true;
+          };
+        }
+
+        await controller.sync();
+
+        final state = container.read(syncControllerProvider);
+        expect(state.phase, SyncPhase.off);
+        expect(state.connected, isFalse);
+        expect(state.error, isNull);
+        expect((await setup.sessionStore.read()).lastSync, isNull);
+      });
+    }
   });
 }

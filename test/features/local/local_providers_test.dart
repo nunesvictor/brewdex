@@ -297,4 +297,44 @@ void main() {
       });
     });
   });
+
+  group('sync: a memória muda antes de gravar (#53)', () {
+    test('uma mudança durante a gravação do sync não se perde', () async {
+      final store = ControlledStore();
+      final container = containerWith(store);
+      final notifier = container.read(brewDataProvider.notifier);
+      await container.read(brewDataProvider.future);
+      final remote = BrewFile.of(BrewData(grinders: [grinder]));
+
+      final applying = notifier.applyRemote(remote, merge: true);
+      await pumpEventQueue();
+      // A gravação do sync ainda não terminou, e a tela já mostra o moedor.
+      expect(container.read(brewDataProvider).value?.grinders, [grinder]);
+      final changing = notifier.change(
+        (data) => data.copyWith(grinders: [...data.grinders, grinder2]),
+      );
+      final syncing = notifier.markSynced('aparelho', now);
+      // As gravações saem uma de cada vez: libera cada uma quando chega.
+      var finished = false;
+      final all = Future.wait([applying, changing, syncing])
+          .whenComplete(() => finished = true);
+      while (!finished) {
+        await pumpEventQueue();
+        for (final (_, done) in store.pending) {
+          if (!done.isCompleted) done.complete();
+        }
+      }
+      await all;
+
+      expect(notifier.file.data.grinders, [grinder, grinder2]);
+      expect(notifier.file.devices, {'aparelho': now.toIso8601String()});
+      expect(savedFile(store.raw!).data.grinders, [grinder, grinder2]);
+    });
+  });
 }
+
+final grinder2 = Grinder(
+  id: 'g2',
+  name: 'Comandante',
+  createdAt: DateTime.utc(2026, 11, 28),
+);
