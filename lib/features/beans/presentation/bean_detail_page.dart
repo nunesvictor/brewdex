@@ -216,6 +216,7 @@ class _Details extends ConsumerWidget {
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final today = ref.watch(clockProvider)();
     final facts = [
+      if (bean.ground) l10n.beanGround,
       ?bean.origin,
       if (bean.process case final process?) process.label(l10n),
       // O nome do café muitas vezes já é a variedade ("Catucaí"): não

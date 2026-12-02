@@ -2,6 +2,7 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
@@ -61,6 +62,8 @@ void main() {
     await tester.enterText(field(ptText.beanOriginLabel), 'Etiópia');
     await tester.enterText(field(ptText.beanVarietyLabel), 'Heirloom');
     await tester.enterText(field(ptText.beanNotesLabel), 'Floral');
+    await tester.ensureVisible(find.text(ptText.beanProcessUnknown));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.beanProcessUnknown));
     await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.processWashed).last);
@@ -240,5 +243,30 @@ void main() {
     expect(find.text(enText.beanNew), findsOneWidget);
     expect(find.text(enText.beanRoasterLabel), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
+  });
+
+  testWidgets('já moído (pó): liga no cadastro e aparece no grão (#64)', (
+    tester,
+  ) async {
+    final store = storeWith(beansData());
+    await openForm(tester, store: store, location: Routes.editBean('b3'));
+
+    expect(find.text(ptText.beanGroundHint), findsOneWidget);
+    await tester.tap(find.text(ptText.beanGroundLabel));
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    expect(beanById(savedData(store), 'b3')!.ground, isTrue);
+    // No detalhe, "Pó" abre a linha dos fatos.
+    expect(find.text(ptText.beanGround), findsOneWidget);
+    // E o pó aberto há 2 dias tem o frescor do pó.
+    expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
+  });
+
+  testWidgets('já moído em inglês', (tester) async {
+    await openForm(tester, locales: const [english]);
+
+    expect(find.text(enText.beanGroundLabel), findsOneWidget);
+    expect(enText.beanGround, 'Ground');
   });
 }

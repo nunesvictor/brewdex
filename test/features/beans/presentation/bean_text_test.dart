@@ -73,4 +73,17 @@ void main() {
     expect(formatDate(ptText, DateTime(2026, 11, 20)), '20/11/2026');
     expect(formatDate(enText, DateTime(2026, 11, 20)), '11/20/2026');
   });
+
+  test('pó: "Pó" antes do resto (#64)', () {
+    final ground = Bean(
+      id: 'p',
+      roaster: 'R',
+      name: 'N',
+      createdAt: DateTime.utc(2026),
+      ground: true,
+      openedDate: DateTime(2026, 11, 26),
+    );
+
+    expect(beanSummary(ptText, ground, today), 'Pó · aberto há 2 dias');
+  });
 }

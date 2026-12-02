@@ -9,6 +9,8 @@ import 'package:intl/intl.dart';
 /// só a de torra, a mais informativa. Sem processo ou sem datas, só a parte
 /// que existe.
 String beanSummary(AppLocalizations l10n, Bean bean, DateTime today) => [
+  // Pacote de pó: a primeira coisa a saber dele (#64).
+  if (bean.ground) l10n.beanGround,
   if (bean.process case final process?) process.label(l10n),
   if (bean.roastDate case final date?)
     l10n.roastedDaysAgo(daysSince(date, today))

@@ -16,6 +16,7 @@ class BeanDraft {
     this.openedDate,
     this.bagGrams,
     this.notes,
+    this.ground = false,
   });
 
   /// O rascunho de um grão existente (para editar).
@@ -31,7 +32,8 @@ class BeanDraft {
         final grams? => _plain(grams),
         null => null,
       },
-      notes = bean.notes;
+      notes = bean.notes,
+      ground = bean.ground;
 
   final String roaster;
   final String name;
@@ -44,6 +46,9 @@ class BeanDraft {
   /// O peso do pacote como foi digitado ("250" ou "340,5"); vazio = sem peso.
   final String? bagGrams;
   final String? notes;
+
+  /// Pacote de pó, já moído (#64).
+  final bool ground;
 
   /// O peso digitado, ou `null` (vazio ou inválido).
   double? get bagGramsValue => parseDecimal(bagGrams ?? '');
@@ -63,6 +68,7 @@ class BeanDraft {
       null => null,
     },
     notes: _clean(notes),
+    ground: ground,
   );
 }
 
