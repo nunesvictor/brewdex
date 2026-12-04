@@ -229,8 +229,17 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// Soma [delta] gramas ao campo (vazio conta como zero; nunca abaixo de 0).
   void _stepGrams(TextEditingController field, double delta) {
     final next = roundGrams((parseDecimal(field.text) ?? 0) + delta);
-    setState(() => field.text = _format(next < 0 ? 0 : next));
+    setState(() {
+      field.text = _format(next < 0 ? 0 : next);
+      _edited(field);
+    });
   }
+
+  /// O campo do coado mexido por último (#70): a sugestão segue ele.
+  PourOverField? _lastEdited;
+
+  void _edited(TextEditingController field) => _lastEdited =
+      identical(field, _dose) ? PourOverField.coffee : PourOverField.water;
 
   /// O tempo da extração de onde veio a receita (a referência ou a
   /// última): a dica do campo Tempo, que vem vazio (#28).
@@ -246,13 +255,19 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   double get _doseStep => _pourOver ? pourOverDoseStep : gramsStep;
   double get _yieldStep => _pourOver ? pourOverWaterStep : gramsStep;
 
-  /// O ponto de partida do coado (#63): com o pó digitado e a água vazia, a
-  /// água pela proporção 1:16. `null` fora disso.
-  double? get _suggestedWater {
-    if (!_pourOver || _yield.text.trim().isNotEmpty) return null;
-    final dose = parseDecimal(_dose.text);
-    return dose == null || dose <= 0 ? null : suggestedWater(dose);
-  }
+  /// A proporção da receita que veio preenchida (o último coado, a
+  /// referência ou a editada): a que a sugestão mantém (#70).
+  late final double? _baseRatio = _initial.ratio;
+
+  /// A sugestão do coado (#63, #70); `null` no espresso ou sem o que sugerir.
+  PourOverSuggestion? get _suggestion => _pourOver
+      ? pourOverSuggestion(
+          coffee: parseDecimal(_dose.text),
+          water: parseDecimal(_yield.text),
+          baseRatio: _baseRatio,
+          lastEdited: _lastEdited,
+        )
+      : null;
 
   String? _error(ShotFieldProblem problem, String message) =>
       _problems.contains(problem) ? message : null;
@@ -368,7 +383,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         : l10n.shotDoseMore,
                     onMinus: () => _stepGrams(_dose, -_doseStep),
                     onPlus: () => _stepGrams(_dose, _doseStep),
-                    onChanged: () => setState(() {}),
+                    onChanged: () => setState(() => _edited(_dose)),
                     errorText: _error(
                       ShotFieldProblem.dose,
                       _pourOver ? l10n.pourOverDoseError : l10n.shotDoseError,
@@ -390,17 +405,26 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         : l10n.shotYieldMore,
                     onMinus: () => _stepGrams(_yield, -_yieldStep),
                     onPlus: () => _stepGrams(_yield, _yieldStep),
-                    onChanged: () => setState(() {}),
+                    onChanged: () => setState(() => _edited(_yield)),
                     errorText: _error(
                       ShotFieldProblem.yield,
                       _pourOver ? l10n.pourOverWaterError : l10n.shotYieldError,
                     ),
                   ),
-                  if (_suggestedWater case final water?) ...[
+                  if (_suggestion case final suggestion?) ...[
                     const SizedBox(height: 12),
-                    _WaterSuggestion(
-                      water: _format(water),
-                      onUse: () => setState(() => _yield.text = _format(water)),
+                    _PourOverSuggestionCard(
+                      suggestion: suggestion,
+                      grams: _format(suggestion.grams),
+                      onUse: () => setState(
+                        () =>
+                            (suggestion.field == PourOverField.coffee
+                                    ? _dose
+                                    : _yield)
+                                .text = _format(
+                              suggestion.grams,
+                            ),
+                      ),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -774,10 +798,17 @@ class _BasketField extends StatelessWidget {
 }
 
 /// O ponto de partida do coado: a água sugerida, com o botão para usar.
-class _WaterSuggestion extends StatelessWidget {
-  const _WaterSuggestion({required this.water, required this.onUse});
+/// A sugestão do coado (#63, #70): o ponto de partida (1:16) ou a
+/// proporção de antes, com o botão para usar.
+class _PourOverSuggestionCard extends StatelessWidget {
+  const _PourOverSuggestionCard({
+    required this.suggestion,
+    required this.grams,
+    required this.onUse,
+  });
 
-  final String water;
+  final PourOverSuggestion suggestion;
+  final String grams;
   final VoidCallback onUse;
 
   @override
@@ -796,22 +827,37 @@ class _WaterSuggestion extends StatelessWidget {
           spacing: 8,
           children: [
             Text(
-              l10n.pourOverSuggestion(water),
+              switch ((suggestion.field, suggestion.keptRatio)) {
+                (PourOverField.water, null) => l10n.pourOverSuggestion(grams),
+                (PourOverField.coffee, null) => l10n.pourOverSuggestionCoffee(
+                  grams,
+                ),
+                (PourOverField.water, final ratio?) => l10n.pourOverKeepWater(
+                  formatRatio(l10n, ratio),
+                  grams,
+                ),
+                (PourOverField.coffee, final ratio?) => l10n.pourOverKeepCoffee(
+                  formatRatio(l10n, ratio),
+                  grams,
+                ),
+              },
               style: TextStyle(
                 fontWeight: FontWeight.w500,
                 color: colors.onHighlightContainer,
               ),
             ),
-            Text(
-              l10n.pourOverSuggestionHint,
-              style: TextStyle(
-                fontSize: 13,
-                color: colors.onHighlightContainer,
+            // A explicação do 1:16, só no ponto de partida.
+            if (suggestion.keptRatio == null)
+              Text(
+                l10n.pourOverSuggestionHint,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colors.onHighlightContainer,
+                ),
               ),
-            ),
             FilledButton(
               onPressed: onUse,
-              child: Text(l10n.pourOverUseSuggestion(water)),
+              child: Text(l10n.pourOverUseSuggestion(grams)),
             ),
           ],
         ),

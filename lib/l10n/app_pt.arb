@@ -258,5 +258,8 @@
   "referenceTitleMethod": "Receita de referência · {method}",
   "beanGroundLabel": "Já moído (pó)",
   "beanGroundHint": "Pacote de pó. O coado não pede moedor, e o frescor conta mais rápido.",
-  "beanGround": "Pó"
+  "beanGround": "Pó",
+  "pourOverSuggestionCoffee": "Ponto de partida: {coffee} g de pó (1:16)",
+  "pourOverKeepWater": "Para manter a proporção de antes ({ratio}): {water} g de água",
+  "pourOverKeepCoffee": "Para manter a proporção de antes ({ratio}): {coffee} g de pó"
 }
