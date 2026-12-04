@@ -196,4 +196,59 @@ void main() {
     expect(enText.pourOverSuggestion('480'), contains('1:16'));
     expect(enText.methodPourOverHint, contains('paper filter'));
   });
+
+  testWidgets('trocar de garrafa: o pó segue a água (#70)', (tester) async {
+    final store = storeWith(withPourOver());
+    await openApp(
+      tester,
+      store: store,
+      location: Routes.newShot('b1', method: BrewMethod.pourOver),
+    );
+    // Preenchido com 30 g → 480 g: nada a sugerir.
+    expect(find.textContaining('Para manter'), findsNothing);
+
+    await tester.enterText(field('480'), '300');
+    await tester.pump();
+    expect(
+      find.text(ptText.pourOverKeepCoffee('1:16,0', '19')),
+      findsOneWidget,
+    );
+    expect(find.text(ptText.pourOverSuggestionHint), findsNothing);
+    await tap(tester, find.text(ptText.pourOverUseSuggestion('19')));
+    expect(find.widgetWithText(TextField, '19'), findsOneWidget);
+    expect(find.textContaining('Para manter'), findsNothing);
+
+    // Agora o pó: o + conta como mexer no pó, e a água segue.
+    await tap(tester, find.byTooltip(ptText.pourOverDoseMore));
+    expect(
+      find.text(ptText.pourOverKeepWater('1:16,0', '320')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('vazio: com só a água, sugere o pó', (tester) async {
+    await openApp(
+      tester,
+      store: storeWith(shotsData()),
+      location: Routes.newShot('b2', method: BrewMethod.pourOver),
+    );
+
+    await tester.enterText(field(ptText.pourOverWaterLabel), '500');
+    await tester.pump();
+    expect(find.text(ptText.pourOverSuggestionCoffee('31')), findsOneWidget);
+    await tap(tester, find.text(ptText.pourOverUseSuggestion('31')));
+    expect(find.widgetWithText(TextField, '31'), findsOneWidget);
+  });
+
+  test('os textos novos em inglês', () {
+    expect(enText.pourOverSuggestionCoffee('31'), contains('31 g of coffee'));
+    expect(
+      enText.pourOverKeepWater('1:16.0', '320'),
+      'To keep the previous ratio (1:16.0): 320 g of water',
+    );
+    expect(
+      enText.pourOverKeepCoffee('1:16.0', '19'),
+      contains('19 g of coffee'),
+    );
+  });
 }

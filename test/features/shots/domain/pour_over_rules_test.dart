@@ -27,6 +27,8 @@ BrewData withPourOver() {
 }
 
 void main() {
+  suggestionTests();
+
   group('o tempo (#62)', () {
     test('no espresso, obrigatório', () {
       expect(checkShot(const ShotDraft(doseGrams: 18, yieldGrams: 36)), {
@@ -155,5 +157,68 @@ void main() {
     final left = bagLeftOf(data, beanById(data, 'b1')!)!;
     expect(left.doseGrams, 30);
     expect(left.leftGrams, 250 - 18 - 18.5 - 18 - 30);
+  });
+}
+
+void suggestionTests() {
+  group('a sugestão do coado (#70)', () {
+    test('vazio, ou os dois sem receita de antes: nada', () {
+      expect(pourOverSuggestion(), isNull);
+      expect(pourOverSuggestion(coffee: 30, water: 500), isNull);
+      expect(pourOverSuggestion(coffee: 30, water: 480, baseRatio: 16), isNull);
+    });
+
+    test('ponto de partida, 1:16, nos dois sentidos', () {
+      expect(pourOverSuggestion(coffee: 30), (
+        field: PourOverField.water,
+        grams: 480.0,
+        keptRatio: null,
+      ));
+      expect(pourOverSuggestion(water: 500), (
+        field: PourOverField.coffee,
+        grams: 31.0,
+        keptRatio: null,
+      ));
+    });
+
+    test('preenchido: o outro campo segue o mexido, na proporção de antes', () {
+      expect(
+        pourOverSuggestion(
+          coffee: 30,
+          water: 300,
+          baseRatio: 16,
+          lastEdited: PourOverField.water,
+        ),
+        (field: PourOverField.coffee, grams: 19.0, keptRatio: 16.0),
+      );
+      // A água de 10 em 10: 22 × 16 = 352 → 350.
+      expect(
+        pourOverSuggestion(
+          coffee: 22,
+          water: 480,
+          baseRatio: 16,
+          lastEdited: PourOverField.coffee,
+        ),
+        (field: PourOverField.water, grams: 350.0, keptRatio: 16.0),
+      );
+      // Apagou a água: volta pela proporção de antes.
+      expect(pourOverSuggestion(coffee: 25, baseRatio: 16), (
+        field: PourOverField.water,
+        grams: 400.0,
+        keptRatio: 16.0,
+      ));
+    });
+
+    test('quando já bate, sem sugestão', () {
+      expect(
+        pourOverSuggestion(
+          coffee: 19,
+          water: 300,
+          baseRatio: 16,
+          lastEdited: PourOverField.water,
+        ),
+        isNull,
+      );
+    });
   });
 }

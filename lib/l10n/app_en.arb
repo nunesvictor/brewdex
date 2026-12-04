@@ -1343,5 +1343,38 @@
   "beanGround": "Ground",
   "@beanGround": {
     "description": "Pre-ground coffee (#64)."
+  },
+  "pourOverSuggestionCoffee": "Starting point: {coffee} g of coffee (1:16)",
+  "@pourOverSuggestionCoffee": {
+    "description": "Pour-over ratio both ways (#70).",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      }
+    }
+  },
+  "pourOverKeepWater": "To keep the previous ratio ({ratio}): {water} g of water",
+  "@pourOverKeepWater": {
+    "description": "Pour-over ratio both ways (#70).",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "pourOverKeepCoffee": "To keep the previous ratio ({ratio}): {coffee} g of coffee",
+  "@pourOverKeepCoffee": {
+    "description": "Pour-over ratio both ways (#70).",
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      },
+      "coffee": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -14,9 +14,58 @@ const pourOverRatio = 16;
 const pourOverDoseStep = 1.0;
 const pourOverWaterStep = 10.0;
 
-/// A água sugerida para [dose] gramas de pó, pela [pourOverRatio], em gramas
-/// inteiras (30 g → 480 g).
-double suggestedWater(double dose) => (dose * pourOverRatio).roundToDouble();
+/// Os dois campos do coado (#70).
+enum PourOverField { coffee, water }
+
+/// Uma sugestão do coado: o campo (`field`), o valor (`grams`) e a
+/// proporção mantida (`keptRatio`), que é `null` no ponto de partida (1:16).
+typedef PourOverSuggestion = ({
+  PourOverField field,
+  double grams,
+  double? keptRatio,
+});
+
+/// A sugestão do coado (#63, #70), ou `null` quando não há o que sugerir.
+///
+/// - Com um campo só, sugere o outro: pela [baseRatio] (a da receita que
+///   veio preenchida) ou, sem ela, pelo ponto de partida, 1:16.
+/// - Com os dois, só com a [baseRatio]: o campo que não foi mexido por
+///   último ([lastEdited]) segue o que foi, para manter a proporção (trocar
+///   de garrafa: a água muda, e o pó acompanha).
+/// - Sem sugestão quando o valor já bate.
+///
+/// O pó sai em gramas inteiras. A água sai em gramas inteiras no ponto de
+/// partida (30 g → 480 g) e de 10 em 10 ao manter a proporção, o passo dos
+/// botões.
+PourOverSuggestion? pourOverSuggestion({
+  double? coffee,
+  double? water,
+  double? baseRatio,
+  PourOverField? lastEdited,
+}) {
+  final c = coffee != null && coffee > 0 ? coffee : null;
+  final w = water != null && water > 0 ? water : null;
+  final target = switch ((c, w, lastEdited)) {
+    (_?, null, _) => PourOverField.water,
+    (null, _?, _) => PourOverField.coffee,
+    (_?, _?, PourOverField.water) when baseRatio != null =>
+      PourOverField.coffee,
+    (_?, _?, PourOverField.coffee) when baseRatio != null =>
+      PourOverField.water,
+    _ => null,
+  };
+  if (target == null) return null;
+  final ratio = baseRatio ?? pourOverRatio.toDouble();
+  final grams = switch (target) {
+    PourOverField.coffee => (w! / ratio).roundToDouble(),
+    PourOverField.water when baseRatio != null =>
+      (c! * ratio / pourOverWaterStep).roundToDouble() * pourOverWaterStep,
+    PourOverField.water => (c! * ratio).roundToDouble(),
+  };
+  final current = target == PourOverField.coffee ? c : w;
+  if (grams <= 0 || grams == current) return null;
+  return (field: target, grams: grams, keptRatio: baseRatio);
+}
 
 /// A faixa aceita para a temperatura da água, em °C.
 const minTemperatureC = 70;
