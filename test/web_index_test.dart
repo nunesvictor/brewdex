@@ -90,4 +90,57 @@ void main() {
       expect(sw, contains("url.pathname.endsWith('/version.json')"));
     });
   });
+
+  group('splash do carregamento (#72)', () {
+    final l = AppTheme.light().colorScheme;
+    final d = AppTheme.dark().colorScheme;
+
+    test('nas cores da paleta, no claro e no escuro', () {
+      expect(html, contains('color: ${hex(l.onSurface)}; opacity: 0;'));
+      expect(
+        html,
+        contains('margin-top: 8px; background: ${hex(l.primaryContainer)};'),
+      );
+      expect(
+        html,
+        contains('border-radius: 2px; background: ${hex(l.primary)};'),
+      );
+      expect(html, contains('#splash { color: ${hex(d.onSurface)}; }'));
+      expect(
+        html,
+        contains('.splash-track { background: ${hex(d.primaryContainer)}; }'),
+      );
+      expect(html, contains('.splash-bar { background: ${hex(d.primary)}; }'));
+      expect(
+        html,
+        contains(
+          ':root[data-theme="dark"] .splash-bar { background: ${hex(d.primary)}; }',
+        ),
+      );
+    });
+
+    test('só aparece depois de meio segundo', () {
+      expect(html, contains('animation: splash-in 200ms ease 450ms forwards;'));
+    });
+
+    test('some no primeiro quadro; depois de 15 s, oferece recarregar', () {
+      expect(html, contains('<div id="splash" aria-hidden="true">'));
+      expect(
+        html,
+        contains("window.addEventListener('flutter-first-frame', () => {"),
+      );
+      expect(html, contains('splash.remove()'));
+      expect(html, contains('}, 15000);'));
+      expect(html, contains('onclick="location.reload()"'));
+    });
+
+    test('em português num aparelho em português', () {
+      expect(
+        html,
+        contains("navigator.language?.toLowerCase().startsWith('pt')"),
+      );
+      expect(html, contains('data-pt="Está demorando mais que o normal."'));
+      expect(html, contains('data-pt="Recarregar">Reload</button>'));
+    });
+  });
 }
