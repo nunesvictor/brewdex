@@ -10,6 +10,7 @@ import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/tasting/presentation/flavor_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,6 +66,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
   );
   late CoffeeProcess? _process = widget.bean?.process;
   late bool _ground = widget.bean?.ground ?? false;
+  late List<String> _packNotes = widget.bean?.packNotes ?? const [];
   late DateTime? _roastDate = widget.bean?.roastDate;
 
   /// No grão novo, hoje: o pacote costuma ser cadastrado quando é aberto
@@ -90,6 +92,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     roaster: _roaster.text,
     name: _name.text,
     ground: _ground,
+    packNotes: _packNotes,
     origin: _origin.text,
     process: _process,
     variety: _variety.text,
@@ -165,6 +168,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     const gap = SizedBox(height: 16);
     return Scaffold(
       appBar: AppBar(
@@ -290,6 +294,22 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                         l10n.beanBagInvalid,
                       ),
                     ),
+                  ),
+                  gap,
+                  // As notas do pacote (#77), na mesma roda das extrações.
+                  Text(l10n.packNotesLabel, style: theme.textTheme.bodyLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.packNotesHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FlavorChips(
+                    ids: _packNotes,
+                    chooseLabel: l10n.packNotesChoose,
+                    onChanged: (ids) => setState(() => _packNotes = ids),
                   ),
                   gap,
                   TextField(

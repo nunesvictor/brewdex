@@ -2,6 +2,7 @@ import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 
 /// O que o formulário de grão preenche. O resto do [Bean] (id, data de
 /// criação, referência, arquivado) não é do formulário.
@@ -193,6 +194,13 @@ Shot? referenceShot(BrewData data, Bean bean, BrewMethod method) {
   }
   return null;
 }
+
+/// Os sabores já sentidos no grão (#77): os de todas as extrações dele, em
+/// qualquer método, na ordem da roda, sem repetir.
+List<Flavor> tastedFlavors(BrewData data, Bean bean) => Flavor.fromIds([
+  for (final shot in data.shots)
+    if (shot.beanId == bean.id) ...shot.flavors,
+]);
 
 /// As referências do grão, uma por método, na ordem dos métodos (espresso,
 /// depois coado), só as que existem (#63).

@@ -13,6 +13,7 @@ import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
+import 'package:brewdex/features/beans/presentation/pack_notes_card.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
@@ -20,6 +21,7 @@ import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_list.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -268,6 +270,15 @@ class _Details extends ConsumerWidget {
                 if (bean.notes case final notes?) ...[
                   const SizedBox(height: 8),
                   Text(notes),
+                ],
+                // O pacote e a xícara (#77).
+                if (bean.packNotes.isNotEmpty ||
+                    tastedFlavors(data, bean).isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  PackNotesCard(
+                    packNotes: Flavor.fromIds(bean.packNotes),
+                    tasted: tastedFlavors(data, bean),
+                  ),
                 ],
                 if (bagLeftOf(data, bean) case final left?) ...[
                   const SizedBox(height: 16),
