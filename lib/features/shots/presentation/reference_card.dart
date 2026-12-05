@@ -5,6 +5,7 @@ import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
+import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A receita de referência em uma linha: "18 g → 36 g em 28 s"; no coado,
@@ -128,6 +129,13 @@ class ReferenceCard extends StatelessWidget {
               referenceDetails(l10n, data, shot),
               style: TextStyle(color: colors.onHighlightContainer),
             ),
+            // Os sabores da receita de referência (#76).
+            if (flavorsLine(l10n, shot.flavors) case final flavors
+                when flavors.isNotEmpty)
+              Text(
+                flavors,
+                style: TextStyle(color: colors.onHighlightContainer),
+              ),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,

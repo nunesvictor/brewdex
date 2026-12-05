@@ -13,6 +13,9 @@ import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
+import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
+import 'package:brewdex/features/tasting/presentation/tasting_section.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -159,6 +162,15 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   bool get _groundPourOver => _pourOver && widget.bean.ground;
   late int? _rating = _initial.rating;
   late BasketSize? _basketSize = _initial.basketSize;
+
+  /// A degustação (#76): os atributos e os sabores.
+  late final Map<TasteAttribute, TasteLevel?> _levels = {
+    TasteAttribute.acidity: _initial.acidity,
+    TasteAttribute.sweetness: _initial.sweetness,
+    TasteAttribute.bitterness: _initial.bitterness,
+    TasteAttribute.body: _initial.body,
+  };
+  late List<String> _flavors = _initial.flavors;
   late BasketWall? _basketWall = _initial.basketWall;
 
   /// Os erros aparecem só depois da primeira tentativa de salvar.
@@ -197,6 +209,11 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     basketWall: _basketWall,
     rating: _rating,
     notes: _notes.text,
+    flavors: _flavors,
+    acidity: _levels[TasteAttribute.acidity],
+    sweetness: _levels[TasteAttribute.sweetness],
+    bitterness: _levels[TasteAttribute.bitterness],
+    body: _levels[TasteAttribute.body],
   );
 
   /// Fechar ou salvar volta ao grão, sem deixar o formulário no histórico
@@ -602,6 +619,14 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   _RatingField(
                     rating: _rating,
                     onChanged: (rating) => setState(() => _rating = rating),
+                  ),
+                  gap,
+                  TastingSection(
+                    levels: _levels,
+                    onLevel: (attribute, level) =>
+                        setState(() => _levels[attribute] = level),
+                    flavors: _flavors,
+                    onFlavors: (flavors) => setState(() => _flavors = flavors),
                   ),
                   gap,
                   TextField(
