@@ -3,6 +3,7 @@ import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fixtures.dart';
@@ -28,6 +29,7 @@ BrewData withPourOver() {
 
 void main() {
   suggestionTests();
+  tastingTests();
 
   group('o tempo (#62)', () {
     test('no espresso, obrigatório', () {
@@ -219,6 +221,51 @@ void suggestionTests() {
         ),
         isNull,
       );
+    });
+  });
+}
+
+void tastingTests() {
+  group('degustação (#75)', () {
+    final tasted = shotById(withPourOver(), 's9')!.copyWith(
+      flavors: ['berry', 'cocoa'],
+      acidity: TasteLevel.high,
+      sweetness: TasteLevel.low,
+      bitterness: TasteLevel.medium,
+      body: TasteLevel.high,
+    );
+
+    test('vai e volta do JSON; um nível desconhecido vira nulo', () {
+      expect(Shot.fromJson(tasted.toJson()), tasted);
+      final json = tasted.toJson()..['acidity'] = 'extreme';
+      expect(Shot.fromJson(json).acidity, isNull);
+      expect(Shot.fromJson(json).flavors, ['berry', 'cocoa']);
+    });
+
+    test('editar copia; a nova (e o Repetir) não', () {
+      final edit = ShotDraft.of(tasted);
+      expect(edit.flavors, ['berry', 'cocoa']);
+      expect(edit.body, TasteLevel.high);
+      expect(applyDraft(tasted, edit), tasted);
+
+      final next = ShotDraft.prefilledFrom(tasted);
+      expect(next.flavors, isEmpty);
+      expect([
+        next.acidity,
+        next.sweetness,
+        next.bitterness,
+        next.body,
+      ], everyElement(isNull));
+    });
+
+    test('o grão guarda as notas do pacote', () {
+      final bean = beanById(
+        withPourOver(),
+        'b1',
+      )!.copyWith(packNotes: ['milkChocolate', 'caramel']);
+      expect(BeanDraft.of(bean).packNotes, ['milkChocolate', 'caramel']);
+      expect(BeanDraft.of(bean).applyTo(bean), bean);
+      expect(bean.copyWith(packNotes: []).toJson()['packNotes'], isEmpty);
     });
   });
 }

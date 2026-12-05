@@ -1376,5 +1376,169 @@
         "type": "String"
       }
     }
+  },
+  "flavorGroupFruity": "Fruity",
+  "@flavorGroupFruity": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupFloral": "Floral",
+  "@flavorGroupFloral": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupSweet": "Sweet",
+  "@flavorGroupSweet": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupChocolate": "Chocolate",
+  "@flavorGroupChocolate": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupNutty": "Nutty",
+  "@flavorGroupNutty": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupSpices": "Spices",
+  "@flavorGroupSpices": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupRoasted": "Roasted",
+  "@flavorGroupRoasted": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupFermented": "Fermented",
+  "@flavorGroupFermented": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupVegetal": "Vegetal",
+  "@flavorGroupVegetal": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorGroupDefects": "Defects",
+  "@flavorGroupDefects": {
+    "description": "Flavor wheel group (#75)."
+  },
+  "flavorBerry": "Berries",
+  "@flavorBerry": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorCitrus": "Citrus",
+  "@flavorCitrus": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorStoneFruit": "Stone fruit",
+  "@flavorStoneFruit": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorTropical": "Tropical fruit",
+  "@flavorTropical": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorDriedFruit": "Dried fruit",
+  "@flavorDriedFruit": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorFlowers": "Flowers",
+  "@flavorFlowers": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorTea": "Tea",
+  "@flavorTea": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorCaramel": "Caramel",
+  "@flavorCaramel": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorBrownSugar": "Brown sugar",
+  "@flavorBrownSugar": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorHoney": "Honey",
+  "@flavorHoney": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorVanilla": "Vanilla",
+  "@flavorVanilla": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorMilkChocolate": "Milk chocolate",
+  "@flavorMilkChocolate": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorDarkChocolate": "Dark chocolate",
+  "@flavorDarkChocolate": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorCocoa": "Cocoa",
+  "@flavorCocoa": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorNuts": "Nuts",
+  "@flavorNuts": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorAlmond": "Almond",
+  "@flavorAlmond": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorPeanut": "Peanut",
+  "@flavorPeanut": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorCinnamon": "Cinnamon",
+  "@flavorCinnamon": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorClove": "Clove",
+  "@flavorClove": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorPepper": "Pepper",
+  "@flavorPepper": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorCereal": "Cereal",
+  "@flavorCereal": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorToast": "Toast",
+  "@flavorToast": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorSmoky": "Smoky",
+  "@flavorSmoky": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorWine": "Wine",
+  "@flavorWine": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorFermented": "Fermented",
+  "@flavorFermented": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorSour": "Sour",
+  "@flavorSour": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorHerbal": "Herbal",
+  "@flavorHerbal": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorGreen": "Green",
+  "@flavorGreen": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorPapery": "Papery",
+  "@flavorPapery": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorEarthy": "Earthy",
+  "@flavorEarthy": {
+    "description": "Flavor wheel (#75)."
+  },
+  "flavorRubber": "Rubber",
+  "@flavorRubber": {
+    "description": "Flavor wheel (#75)."
   }
 }

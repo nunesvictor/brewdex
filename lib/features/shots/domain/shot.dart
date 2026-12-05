@@ -1,3 +1,4 @@
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'shot.freezed.dart';
@@ -45,6 +46,18 @@ abstract class Shot with _$Shot {
     BasketWall? basketWall,
     // De 1 a 5.
     int? rating,
+    // A degustação (#75): os ids dos sabores sentidos (ver `Flavor`) e
+    // acidez, doçura, amargor e corpo. Um id ou nível que o app não conhece
+    // (de uma versão nova) é ignorado na tela; o id continua salvo.
+    @Default(<String>[]) List<String> flavors,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    TasteLevel? acidity,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    TasteLevel? sweetness,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    TasteLevel? bitterness,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    TasteLevel? body,
     String? notes,
   }) = _Shot;
 
