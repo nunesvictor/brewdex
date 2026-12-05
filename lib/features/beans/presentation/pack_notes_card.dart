@@ -44,11 +44,12 @@ class PackNotesCard extends StatelessWidget {
       ],
     );
     return Card(
+      // A largura toda, como os outros quadros do grão.
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
             if (packNotes.isNotEmpty) ...[
