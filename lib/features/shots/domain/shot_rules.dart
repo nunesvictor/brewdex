@@ -2,6 +2,7 @@ import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 
 /// O passo dos botões −/+ de dose e rendimento: a precisão da balança
 /// (decidido no mock da #8). O tempo anda de 1 em 1 segundo.
@@ -85,6 +86,11 @@ class ShotDraft {
     this.basketWall,
     this.rating,
     this.notes,
+    this.flavors = const [],
+    this.acidity,
+    this.sweetness,
+    this.bitterness,
+    this.body,
   });
 
   /// Os campos de uma extração existente (para editar).
@@ -99,14 +105,19 @@ class ShotDraft {
       basketSize = shot.basketSize,
       basketWall = shot.basketWall,
       rating = shot.rating,
-      notes = shot.notes;
+      notes = shot.notes,
+      flavors = shot.flavors,
+      acidity = shot.acidity,
+      sweetness = shot.sweetness,
+      bitterness = shot.bitterness,
+      body = shot.body;
 
   /// O ponto de partida de uma nova extração a partir de [shot]: copia os
   /// ajustes (dose, moedor, regulagem, temperatura e filtro) e o alvo
   /// (rendimento).
   /// Não copia o tempo, que é resultado: só se sabe no fim da extração
-  /// (#28); a tela mostra o de [shot] como referência. Nem a nota e o
-  /// comentário, que são daquela xícara.
+  /// (#28); a tela mostra o de [shot] como referência. Nem a nota, o
+  /// comentário e a degustação (#75), que são daquela xícara.
   ShotDraft.prefilledFrom(Shot shot)
     : method = shot.method,
       doseGrams = shot.doseGrams,
@@ -117,8 +128,14 @@ class ShotDraft {
       temperatureC = shot.temperatureC,
       basketSize = shot.basketSize,
       basketWall = shot.basketWall,
+      // A nota, o comentário e a degustação são daquela xícara (#75).
       rating = null,
-      notes = null;
+      notes = null,
+      flavors = const [],
+      acidity = null,
+      sweetness = null,
+      bitterness = null,
+      body = null;
 
   /// Espresso ou coado (#62). No coado, [doseGrams] é o pó e [yieldGrams]
   /// é a água.
@@ -133,6 +150,13 @@ class ShotDraft {
   final BasketWall? basketWall;
   final int? rating;
   final String? notes;
+
+  /// A degustação (#75): os ids dos sabores e os quatro atributos.
+  final List<String> flavors;
+  final TasteLevel? acidity;
+  final TasteLevel? sweetness;
+  final TasteLevel? bitterness;
+  final TasteLevel? body;
 
   /// A proporção, quando dose e rendimento são válidos.
   double? get ratio => switch ((doseGrams, yieldGrams)) {
@@ -229,6 +253,11 @@ Shot applyDraft(Shot shot, ShotDraft draft) {
     basketWall: espresso ? draft.basketWall : null,
     rating: draft.rating,
     notes: notes == null || notes.isEmpty ? null : notes,
+    flavors: draft.flavors,
+    acidity: draft.acidity,
+    sweetness: draft.sweetness,
+    bitterness: draft.bitterness,
+    body: draft.body,
   );
 }
 

@@ -36,6 +36,8 @@ abstract class Bean with _$Bean {
     // Pacote de pó, já moído (#62): o coado não pede moedor e o frescor conta
     // mais rápido.
     @Default(false) bool ground,
+    // As notas que a torrefação escreve no pacote (#75): ids de `Flavor`.
+    @Default(<String>[]) List<String> packNotes,
     // Pacote acabou: sai da lista, mas as extrações continuam guardadas.
     @Default(false) bool archived,
     String? notes,
