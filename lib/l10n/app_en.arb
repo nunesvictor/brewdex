@@ -1710,5 +1710,41 @@
   "tastedTitle": "What you tasted",
   "@tastedTitle": {
     "description": "Bag notes (#77)."
+  },
+  "dialInGrindFinerEspresso": "Sour and fast: grind finer next time (target 25–32 s).",
+  "@dialInGrindFinerEspresso": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInGrindCoarserEspresso": "Bitter and slow: grind coarser next time (target 25–32 s).",
+  "@dialInGrindCoarserEspresso": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInMoreYield": "Sour: let a bit more coffee out next time (more yield).",
+  "@dialInMoreYield": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInLessYield": "Bitter: stop the shot a bit earlier next time (less yield).",
+  "@dialInLessYield": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInGrindFiner": "Sour: grind finer next time.",
+  "@dialInGrindFiner": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInGrindCoarser": "Bitter: grind coarser next time.",
+  "@dialInGrindCoarser": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInHotterOrMoreCoffee": "Sour: with pre-ground coffee, use hotter water or a bit more coffee.",
+  "@dialInHotterOrMoreCoffee": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInMoreWater": "Bitter: with pre-ground coffee, try a bit more water.",
+  "@dialInMoreWater": {
+    "description": "Dial-in tip (#78)."
+  },
+  "dialInLabel": "Tip",
+  "@dialInLabel": {
+    "description": "Dial-in tip (#78)."
   }
 }

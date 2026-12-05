@@ -340,5 +340,14 @@
   "packNotesChoose": "Escolher",
   "packNotesMatched": "Você sentiu {matched} de {total} notas do pacote.",
   "tastedAlso": "Você também sentiu",
-  "tastedTitle": "O que você sentiu"
+  "tastedTitle": "O que você sentiu",
+  "dialInGrindFinerEspresso": "Ácido e rápido: moa mais fino na próxima (alvo 25–32 s).",
+  "dialInGrindCoarserEspresso": "Amargo e lento: moa mais grosso na próxima (alvo 25–32 s).",
+  "dialInMoreYield": "Ácido: deixe sair um pouco mais de café na próxima (mais rendimento).",
+  "dialInLessYield": "Amargo: corte a extração um pouco antes na próxima (menos rendimento).",
+  "dialInGrindFiner": "Ácido: moa mais fino na próxima.",
+  "dialInGrindCoarser": "Amargo: moa mais grosso na próxima.",
+  "dialInHotterOrMoreCoffee": "Ácido: com pó de pacote, use água mais quente ou um pouco mais de pó.",
+  "dialInMoreWater": "Amargo: com pó de pacote, experimente um pouco mais de água.",
+  "dialInLabel": "Dica"
 }

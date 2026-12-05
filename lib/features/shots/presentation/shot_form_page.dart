@@ -13,7 +13,9 @@ import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
+import 'package:brewdex/features/tasting/domain/dial_in.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
+import 'package:brewdex/features/tasting/presentation/dial_in_tip.dart';
 import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
 import 'package:brewdex/features/tasting/presentation/tasting_section.dart';
 import 'package:flutter/services.dart';
@@ -383,6 +385,12 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         ),
                       ),
                     ),
+                    // A dica de dial-in da extração de onde esta partiu (#78).
+                    if (dialInAdvice(source, ground: widget.bean.ground)
+                        case final advice?) ...[
+                      const SizedBox(height: 8),
+                      DialInTipBox(advice: advice, method: source.method),
+                    ],
                     gap,
                   ],
                   _StepperField(
