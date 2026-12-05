@@ -14,7 +14,8 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
-| v0.4.0 | lançada em 2026-12-02 (coado no suporte Melitta, referência por método, pó já moído), testada no iPhone; patches v0.4.1 (proporção nos dois sentidos) e v0.4.2 (splash); a v0.5.0 será a degustação | [v0.4.0.md](v0.4.0.md) |
+| v0.5.0 | planejada (degustação: sabores, atributos, notas do pacote e dica de dial-in) | [v0.5.0.md](v0.5.0.md) |
+| v0.4.0 | lançada em 2026-12-02 (coado no suporte Melitta, referência por método, pó já moído), testada no iPhone; patches v0.4.1 (proporção nos dois sentidos) e v0.4.2 (splash) | [v0.4.0.md](v0.4.0.md) |
 | v0.3.0 | lançada em 2026-12-01 (sync pelo Dropbox), testada no iPhone e no computador; patches v0.3.1 (navegação, texto de Dados, correções do sync, Pages) e v0.3.2 (gesto de voltar do iPhone) | [v0.3.0.md](v0.3.0.md) |
 | v0.2.0 | lançada em 2026-12-01 (o grão e o dia a dia: data de abertura, frescor, peso restante, filtro, offline); teste no iPhone quando chegar um pacote novo | [v0.2.0.md](v0.2.0.md) |
 | v0.1.0 | lançada em 2026-11-29 (espresso: grãos, diário de extrações, receita de referência e backup), confirmada no iPhone; patches v0.1.1 (topo do app no iPhone) e v0.1.2 (aviso com Desfazer) no mesmo dia | [v0.1.0.md](v0.1.0.md) |
