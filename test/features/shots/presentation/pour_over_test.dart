@@ -58,6 +58,7 @@ Finder field(String label) => find.widgetWithText(TextField, label);
 
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder.first);
+  await tester.pumpAndSettle();
   await tester.tap(finder.first);
   await tester.pumpAndSettle();
 }

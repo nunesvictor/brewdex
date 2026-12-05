@@ -1,4 +1,5 @@
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 
 /// O nome do grupo da roda de sabores (#75).
@@ -50,3 +51,70 @@ String flavorLabel(AppLocalizations l10n, Flavor flavor) => switch (flavor) {
   Flavor.earthy => l10n.flavorEarthy,
   Flavor.rubber => l10n.flavorRubber,
 };
+
+/// Os quatro atributos da degustação (#76).
+enum TasteAttribute { acidity, sweetness, bitterness, body }
+
+/// O nome do atributo: "Acidez".
+String tasteAttributeLabel(AppLocalizations l10n, TasteAttribute attribute) =>
+    switch (attribute) {
+      TasteAttribute.acidity => l10n.tasteAcidity,
+      TasteAttribute.sweetness => l10n.tasteSweetness,
+      TasteAttribute.bitterness => l10n.tasteBitterness,
+      TasteAttribute.body => l10n.tasteBody,
+    };
+
+/// O nível no botão, concordando com o atributo: "Pouca" acidez, "Pouco"
+/// amargor, corpo "Leve".
+String tasteLevelLabel(
+  AppLocalizations l10n,
+  TasteAttribute attribute,
+  TasteLevel level,
+) => switch ((attribute, level)) {
+  (TasteAttribute.body, TasteLevel.low) => l10n.tasteBodyLight,
+  (TasteAttribute.body, TasteLevel.medium) => l10n.tasteBodyMedium,
+  (TasteAttribute.body, TasteLevel.high) => l10n.tasteBodyFull,
+  (TasteAttribute.bitterness, TasteLevel.low) => l10n.tasteLevelLowMasc,
+  (TasteAttribute.bitterness, TasteLevel.medium) => l10n.tasteLevelMediumMasc,
+  (TasteAttribute.bitterness, TasteLevel.high) => l10n.tasteLevelHighMasc,
+  (_, TasteLevel.low) => l10n.tasteLevelLow,
+  (_, TasteLevel.medium) => l10n.tasteLevelMedium,
+  (_, TasteLevel.high) => l10n.tasteLevelHigh,
+};
+
+/// O atributo e o nível numa expressão: "Muita acidez", "Corpo médio".
+String tastePhrase(
+  AppLocalizations l10n,
+  TasteAttribute attribute,
+  TasteLevel level,
+) => switch ((attribute, level)) {
+  (TasteAttribute.acidity, TasteLevel.low) => l10n.acidityLow,
+  (TasteAttribute.acidity, TasteLevel.medium) => l10n.acidityMedium,
+  (TasteAttribute.acidity, TasteLevel.high) => l10n.acidityHigh,
+  (TasteAttribute.sweetness, TasteLevel.low) => l10n.sweetnessLow,
+  (TasteAttribute.sweetness, TasteLevel.medium) => l10n.sweetnessMedium,
+  (TasteAttribute.sweetness, TasteLevel.high) => l10n.sweetnessHigh,
+  (TasteAttribute.bitterness, TasteLevel.low) => l10n.bitternessLow,
+  (TasteAttribute.bitterness, TasteLevel.medium) => l10n.bitternessMedium,
+  (TasteAttribute.bitterness, TasteLevel.high) => l10n.bitternessHigh,
+  (TasteAttribute.body, TasteLevel.low) => l10n.bodyLow,
+  (TasteAttribute.body, TasteLevel.medium) => l10n.bodyMedium,
+  (TasteAttribute.body, TasteLevel.high) => l10n.bodyHigh,
+};
+
+/// Os sabores salvos numa linha, na ordem da roda: "Cítrico · Cacau".
+/// Vazio sem sabores (os desconhecidos ficam de fora).
+String flavorsLine(AppLocalizations l10n, List<String> ids) =>
+    Flavor.fromIds(ids).map((f) => flavorLabel(l10n, f)).join(' · ');
+
+/// Os atributos marcados da extração numa linha: "Muita acidez · Corpo
+/// médio". Vazio sem nenhum.
+String tasteLine(AppLocalizations l10n, Shot shot) => [
+  for (final (attribute, level) in [
+    (TasteAttribute.acidity, shot.acidity),
+    (TasteAttribute.sweetness, shot.sweetness),
+    (TasteAttribute.bitterness, shot.bitterness),
+    (TasteAttribute.body, shot.body),
+  ])
+    if (level != null) tastePhrase(l10n, attribute, level),
+].join(' · ');

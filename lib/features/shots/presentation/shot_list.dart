@@ -12,6 +12,7 @@ import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
+import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -183,6 +184,13 @@ class ShotCard extends ConsumerWidget {
                     ],
                   ),
                   if (setup != null) Text(setup, style: muted),
+                  // A degustação (#76): os sabores e os atributos marcados.
+                  if (flavorsLine(l10n, shot.flavors) case final flavors
+                      when flavors.isNotEmpty)
+                    Text(flavors),
+                  if (tasteLine(l10n, shot) case final taste
+                      when taste.isNotEmpty)
+                    Text(taste, style: muted.copyWith(fontSize: 12)),
                   const SizedBox(height: 2),
                   Row(
                     children: [

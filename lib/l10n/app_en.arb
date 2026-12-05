@@ -1540,5 +1540,143 @@
   "flavorRubber": "Rubber",
   "@flavorRubber": {
     "description": "Flavor wheel (#75)."
+  },
+  "tastingTitle": "Tasting",
+  "@tastingTitle": {
+    "description": "Tasting (#76)."
+  },
+  "tastingOptional": "optional",
+  "@tastingOptional": {
+    "description": "Tasting (#76)."
+  },
+  "tasteAcidity": "Acidity",
+  "@tasteAcidity": {
+    "description": "Tasting (#76)."
+  },
+  "tasteSweetness": "Sweetness",
+  "@tasteSweetness": {
+    "description": "Tasting (#76)."
+  },
+  "tasteBitterness": "Bitterness",
+  "@tasteBitterness": {
+    "description": "Tasting (#76)."
+  },
+  "tasteBody": "Body",
+  "@tasteBody": {
+    "description": "Tasting (#76)."
+  },
+  "tasteLevelLow": "Low",
+  "@tasteLevelLow": {
+    "description": "Tasting (#76)."
+  },
+  "tasteLevelMedium": "Medium",
+  "@tasteLevelMedium": {
+    "description": "Tasting (#76)."
+  },
+  "tasteLevelHigh": "High",
+  "@tasteLevelHigh": {
+    "description": "Tasting (#76)."
+  },
+  "tasteLevelLowMasc": "Low",
+  "@tasteLevelLowMasc": {
+    "description": "Tasting (#76)."
+  },
+  "tasteLevelMediumMasc": "Medium",
+  "@tasteLevelMediumMasc": {
+    "description": "Tasting (#76)."
+  },
+  "tasteLevelHighMasc": "High",
+  "@tasteLevelHighMasc": {
+    "description": "Tasting (#76)."
+  },
+  "tasteBodyLight": "Light",
+  "@tasteBodyLight": {
+    "description": "Tasting (#76)."
+  },
+  "tasteBodyMedium": "Medium",
+  "@tasteBodyMedium": {
+    "description": "Tasting (#76)."
+  },
+  "tasteBodyFull": "Full",
+  "@tasteBodyFull": {
+    "description": "Tasting (#76)."
+  },
+  "acidityLow": "Low acidity",
+  "@acidityLow": {
+    "description": "Tasting (#76)."
+  },
+  "acidityMedium": "Medium acidity",
+  "@acidityMedium": {
+    "description": "Tasting (#76)."
+  },
+  "acidityHigh": "High acidity",
+  "@acidityHigh": {
+    "description": "Tasting (#76)."
+  },
+  "sweetnessLow": "Low sweetness",
+  "@sweetnessLow": {
+    "description": "Tasting (#76)."
+  },
+  "sweetnessMedium": "Medium sweetness",
+  "@sweetnessMedium": {
+    "description": "Tasting (#76)."
+  },
+  "sweetnessHigh": "High sweetness",
+  "@sweetnessHigh": {
+    "description": "Tasting (#76)."
+  },
+  "bitternessLow": "Low bitterness",
+  "@bitternessLow": {
+    "description": "Tasting (#76)."
+  },
+  "bitternessMedium": "Medium bitterness",
+  "@bitternessMedium": {
+    "description": "Tasting (#76)."
+  },
+  "bitternessHigh": "High bitterness",
+  "@bitternessHigh": {
+    "description": "Tasting (#76)."
+  },
+  "bodyLow": "Light body",
+  "@bodyLow": {
+    "description": "Tasting (#76)."
+  },
+  "bodyMedium": "Medium body",
+  "@bodyMedium": {
+    "description": "Tasting (#76)."
+  },
+  "bodyHigh": "Full body",
+  "@bodyHigh": {
+    "description": "Tasting (#76)."
+  },
+  "flavorsLabel": "Flavors",
+  "@flavorsLabel": {
+    "description": "Tasting (#76)."
+  },
+  "flavorsChoose": "Choose flavors",
+  "@flavorsChoose": {
+    "description": "Tasting (#76)."
+  },
+  "flavorsDone": "Done",
+  "@flavorsDone": {
+    "description": "Tasting (#76)."
+  },
+  "flavorsChosen": "{count, plural, =0{none chosen} =1{1 chosen} other{{count} chosen}}",
+  "@flavorsChosen": {
+    "description": "Tasting (#76).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "flavorRemove": "Remove {flavor}",
+  "@flavorRemove": {
+    "description": "Tasting (#76).",
+    "placeholders": {
+      "flavor": {
+        "type": "String"
+      }
+    }
   }
 }
