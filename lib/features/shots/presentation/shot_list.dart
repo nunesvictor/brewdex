@@ -12,6 +12,8 @@ import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
+import 'package:brewdex/features/tasting/domain/dial_in.dart';
+import 'package:brewdex/features/tasting/presentation/dial_in_tip.dart';
 import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +54,8 @@ class ShotList extends StatelessWidget {
         ),
       );
     }
+    // A dica de dial-in (#78) vai na mais recente de cada método.
+    final latest = <BrewMethod>{};
     return Column(
       children: [
         for (final shot in shots)
@@ -61,6 +65,7 @@ class ShotList extends StatelessWidget {
               shot: shot,
               data: data,
               isReference: references.contains(shot.id),
+              showTip: latest.add(shot.method),
             ),
           ),
       ],
@@ -75,12 +80,18 @@ class ShotCard extends ConsumerWidget {
     required this.shot,
     required this.data,
     this.isReference = false,
+    this.showTip = false,
     super.key,
   });
 
   final Shot shot;
   final BrewData data;
   final bool isReference;
+
+  /// A mais recente do método: mostra a dica de dial-in, se houver (#78).
+  final bool showTip;
+
+  bool get _ground => beanById(data, shot.beanId)?.ground ?? false;
 
   /// Marca (ou desmarca) como referência, sem confirmação: o aviso tem
   /// Desfazer, que volta à referência de antes.
@@ -207,6 +218,11 @@ class ShotCard extends ConsumerWidget {
                   if (shot.notes case final notes?) ...[
                     const SizedBox(height: 4),
                     Text(notes),
+                  ],
+                  if (showTip ? dialInAdvice(shot, ground: _ground) : null
+                      case final advice?) ...[
+                    const SizedBox(height: 8),
+                    DialInTipBox(advice: advice, method: shot.method),
                   ],
                 ],
               ),
