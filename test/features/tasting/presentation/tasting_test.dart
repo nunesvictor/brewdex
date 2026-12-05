@@ -135,7 +135,9 @@ void main() {
       overrides: [clockProvider.overrideWithValue(() => today)],
     );
 
-    expect(find.text(enText.flavorCaramel), findsNWidgets(2));
+    // Na referência, na extração e no "O que você sentiu" do grão (#77).
+    expect(find.text(enText.flavorCaramel), findsNWidgets(3));
+    expect(find.text(enText.tastedTitle), findsOneWidget);
   });
 
   test('os textos de cada atributo e nível', () {

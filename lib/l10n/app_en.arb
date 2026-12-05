@@ -1678,5 +1678,37 @@
         "type": "String"
       }
     }
+  },
+  "packNotesLabel": "Bag notes",
+  "@packNotesLabel": {
+    "description": "Bag notes (#77)."
+  },
+  "packNotesHint": "What the roaster writes on the bag. Same wheel as the shots, to compare with what you taste.",
+  "@packNotesHint": {
+    "description": "Bag notes (#77)."
+  },
+  "packNotesChoose": "Choose",
+  "@packNotesChoose": {
+    "description": "Bag notes (#77)."
+  },
+  "packNotesMatched": "You tasted {matched} of {total} bag notes.",
+  "@packNotesMatched": {
+    "description": "Bag notes (#77).",
+    "placeholders": {
+      "matched": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tastedAlso": "You also tasted",
+  "@tastedAlso": {
+    "description": "Bag notes (#77)."
+  },
+  "tastedTitle": "What you tasted",
+  "@tastedTitle": {
+    "description": "Bag notes (#77)."
   }
 }
