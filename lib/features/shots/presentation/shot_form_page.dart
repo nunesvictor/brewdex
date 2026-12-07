@@ -132,10 +132,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     (null, final source?) => ShotDraft.prefilledFrom(source),
     (null, null) => ShotDraft(
       method: _method,
-      // Pó de pacote no coado: sem moedor (#63).
-      grinderId: _pourOver && widget.bean.ground
-          ? null
-          : defaultGrinderId(widget.data),
+      // Pó de pacote: sem moedor, em qualquer método (#63, #85).
+      grinderId: widget.bean.ground ? null : defaultGrinderId(widget.data),
     ),
   };
 
@@ -155,13 +153,14 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   /// Com um moedor só, é sempre ele (o campo nem aparece).
   late String? _grinderId = switch (widget.data.grinders) {
-    _ when _groundPourOver => null,
+    _ when _ground => null,
     [final only] => only.id,
     _ => _initial.grinderId,
   };
 
-  /// Coado com pó de pacote: o formulário não pede moedor nem regulagem.
-  bool get _groundPourOver => _pourOver && widget.bean.ground;
+  /// Pó de pacote: o formulário não pede moedor nem regulagem, no coado e
+  /// no espresso (#85).
+  bool get _ground => widget.bean.ground;
   late int? _rating = _initial.rating;
   late BasketSize? _basketSize = _initial.basketSize;
 
@@ -205,7 +204,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
         ? parseMinSec(_time.text)
         : int.tryParse(_time.text.trim()),
     grinderId: _grinderId,
-    grindSetting: _groundPourOver ? null : _grind.text,
+    grindSetting: _ground ? null : _grind.text,
     temperatureC: int.tryParse(_temperature.text.trim()),
     basketSize: _basketSize,
     basketWall: _basketWall,
@@ -522,7 +521,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       ),
                     ),
                   gap,
-                  if (_groundPourOver)
+                  if (_ground)
                     const SizedBox.shrink()
                   else if (grinders.isEmpty) ...[
                     TextField(
@@ -587,7 +586,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         ),
                       ],
                     ),
-                  if (_pourOver && !_groundPourOver) ...[
+                  if (_pourOver && !_ground) ...[
                     const SizedBox(height: 6),
                     Text(
                       l10n.pourOverGrindHint,
@@ -598,7 +597,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   ],
                   // O filtro do porta-filtro é só do espresso (#63).
                   if (!_pourOver) ...[
-                    gap,
+                    // Sem moedor, o filtro vem logo depois do tempo.
+                    if (!_ground) gap,
                     _BasketField(
                       size: _basketSize,
                       wall: _basketWall,
@@ -606,7 +606,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       onWall: (wall) => setState(() => _basketWall = wall),
                     ),
                   ],
-                  if (!_groundPourOver) gap,
+                  if (!_ground || !_pourOver) gap,
                   TextField(
                     controller: _temperature,
                     keyboardType: TextInputType.number,

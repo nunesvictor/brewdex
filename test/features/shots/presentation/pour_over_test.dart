@@ -64,6 +64,37 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('pó de pacote no espresso: sem moedor, com o filtro (#85)', (
+    tester,
+  ) async {
+    final store = storeWith(
+      shotsData().copyWith(
+        beans: [for (final b in shotsData().beans) b.copyWith(ground: true)],
+      ),
+    );
+    // O b1 já tem espressos com moedor: a nova vem preenchida da última.
+    await openApp(tester, store: store, location: Routes.bean('b1'));
+    await tap(tester, find.text(ptText.shotNew));
+    await tap(tester, find.text(ptText.methodEspresso));
+
+    expect(find.text(ptText.shotGrinderLabel), findsNothing);
+    expect(find.textContaining(ptText.shotGrindLabel), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text(ptText.shotBasketTitle),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(ptText.shotBasketTitle), findsOneWidget);
+    await tester.enterText(field(ptText.shotTimeLabel), '28');
+    await tap(tester, find.text(ptText.actionSave));
+
+    // Mesmo vindo de uma extração com moedor, a nova sai sem ele.
+    final shot = shotById(savedData(store), 'novo')!;
+    expect(shot.method, BrewMethod.espresso);
+    expect(shot.grinderId, isNull);
+    expect(shot.grindSetting, isNull);
+  });
+
   testWidgets('pó de pacote: sem moedor, com o ponto de partida', (
     tester,
   ) async {

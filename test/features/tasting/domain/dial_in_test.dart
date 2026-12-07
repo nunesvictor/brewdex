@@ -60,6 +60,22 @@ void main() {
       ));
     });
 
+    test('pó de pacote: a dose no lugar da moagem (#85)', () {
+      expect(dialInAdvice(shot(seconds: 17, acidity: high), ground: true), (
+        tip: DialInTip.moreDose,
+        reason: DialInReason.sourFast,
+      ));
+      expect(dialInAdvice(shot(seconds: 36, bitterness: high), ground: true), (
+        tip: DialInTip.lessDose,
+        reason: DialInReason.bitterSlow,
+      ));
+      // No tempo, o rendimento vale para o pó também.
+      expect(
+        dialInAdvice(shot(acidity: high), ground: true)?.tip,
+        DialInTip.moreYield,
+      );
+    });
+
     test('no tempo, ou do lado contrário: o rendimento', () {
       expect(dialInAdvice(shot(acidity: high), ground: false), (
         tip: DialInTip.moreYield,
