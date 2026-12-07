@@ -93,5 +93,21 @@ void main() {
       ), BrewMethod.pourOver),
       ptText.dialInGrindCoarser,
     );
+    expect(
+      dialInText(enText, (
+        tip: DialInTip.moreDose,
+        reason: DialInReason.sourFast,
+      ), BrewMethod.espresso),
+      'Sour and fast: with pre-ground coffee, use a bit more coffee next '
+      'time (target 25–32 s).',
+    );
+    expect(
+      dialInText(enText, (
+        tip: DialInTip.lessDose,
+        reason: DialInReason.bitterSlow,
+      ), BrewMethod.espresso),
+      'Bitter and slow: with pre-ground coffee, use a bit less coffee next '
+      'time (target 25–32 s).',
+    );
   });
 }

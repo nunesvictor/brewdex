@@ -349,5 +349,7 @@
   "dialInGrindCoarser": "Amargo: moa mais grosso na próxima.",
   "dialInHotterOrMoreCoffee": "Ácido: com pó de pacote, use água mais quente ou um pouco mais de pó.",
   "dialInMoreWater": "Amargo: com pó de pacote, experimente um pouco mais de água.",
+  "dialInMoreDose": "Ácido e rápido: com pó de pacote, aumente a dose na próxima (alvo 25–32 s).",
+  "dialInLessDose": "Amargo e lento: com pó de pacote, diminua a dose na próxima (alvo 25–32 s).",
   "dialInLabel": "Dica"
 }

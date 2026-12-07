@@ -23,6 +23,13 @@ enum DialInTip {
 
   /// Pó de pacote amargo: um pouco mais de água.
   moreWater,
+
+  /// Espresso com pó de pacote, ácido e rápido: mais dose segura o fluxo
+  /// (#85).
+  moreDose,
+
+  /// Espresso com pó de pacote, amargo e lento: menos dose (#85).
+  lessDose,
 }
 
 /// Por que veio a dica: ácido ou amargo, e o tempo do espresso (#78).
@@ -62,10 +69,17 @@ DialInAdvice? dialInAdvice(Shot shot, {required bool ground}) {
   final slow = seconds > espressoTargetSeconds.max;
   if (sour) {
     return fast
-        ? (tip: DialInTip.grindFiner, reason: DialInReason.sourFast)
+        // Pó de pacote não muda de moagem: a dose segura o fluxo (#85).
+        ? (
+            tip: ground ? DialInTip.moreDose : DialInTip.grindFiner,
+            reason: DialInReason.sourFast,
+          )
         : (tip: DialInTip.moreYield, reason: DialInReason.sour);
   }
   return slow
-      ? (tip: DialInTip.grindCoarser, reason: DialInReason.bitterSlow)
+      ? (
+          tip: ground ? DialInTip.lessDose : DialInTip.grindCoarser,
+          reason: DialInReason.bitterSlow,
+        )
       : (tip: DialInTip.lessYield, reason: DialInReason.bitter);
 }

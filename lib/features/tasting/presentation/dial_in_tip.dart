@@ -19,6 +19,8 @@ String dialInText(
   (DialInTip.lessYield, _) => l10n.dialInLessYield,
   (DialInTip.hotterOrMoreCoffee, _) => l10n.dialInHotterOrMoreCoffee,
   (DialInTip.moreWater, _) => l10n.dialInMoreWater,
+  (DialInTip.moreDose, _) => l10n.dialInMoreDose,
+  (DialInTip.lessDose, _) => l10n.dialInLessDose,
 };
 
 /// A dica para a próxima extração (#78), já calculada (`dialInAdvice`).

@@ -1743,6 +1743,14 @@
   "@dialInMoreWater": {
     "description": "Dial-in tip (#78)."
   },
+  "dialInMoreDose": "Sour and fast: with pre-ground coffee, use a bit more coffee next time (target 25–32 s).",
+  "@dialInMoreDose": {
+    "description": "Dial-in tip for a sour, fast espresso with pre-ground coffee (#85)."
+  },
+  "dialInLessDose": "Bitter and slow: with pre-ground coffee, use a bit less coffee next time (target 25–32 s).",
+  "@dialInLessDose": {
+    "description": "Dial-in tip for a bitter, slow espresso with pre-ground coffee (#85)."
+  },
   "dialInLabel": "Tip",
   "@dialInLabel": {
     "description": "Dial-in tip (#78)."
