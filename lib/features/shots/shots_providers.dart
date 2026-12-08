@@ -15,7 +15,8 @@ class ShotActions {
 
   BrewDataNotifier get _data => _ref.read(brewDataProvider.notifier);
 
-  Future<void> create(String beanId, ShotDraft draft) {
+  /// Cria a extração e devolve o id dela (o aviso usa para o Avaliar).
+  Future<String> create(String beanId, ShotDraft draft) async {
     final shot = applyDraft(
       Shot(
         id: _ref.read(newIdProvider)(),
@@ -26,11 +27,16 @@ class ShotActions {
       ),
       draft,
     );
-    return _data.change((data) => addShot(data, shot));
+    await _data.change((data) => addShot(data, shot));
+    return shot.id;
   }
 
   Future<void> update(String id, ShotDraft draft) =>
       _data.change((data) => updateShot(data, id, draft));
+
+  /// Salva a avaliação (#88).
+  Future<void> taste(String id, TastingDraft draft) =>
+      _data.change((data) => tasteShot(data, id, draft));
 
   Future<void> delete(String id) =>
       _data.change((data) => deleteShot(data, id));

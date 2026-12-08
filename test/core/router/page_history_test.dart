@@ -115,7 +115,7 @@ void main() {
       await openApp(tester, history: history);
       await openBean(tester);
       await tap(tester, find.byTooltip(ptText.shotActions).first);
-      await tap(tester, find.text(ptText.actionEdit));
+      await tap(tester, find.text(ptText.shotEditBrew));
 
       await save(tester);
 

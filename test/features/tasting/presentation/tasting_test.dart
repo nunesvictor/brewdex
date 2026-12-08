@@ -1,5 +1,4 @@
 import 'package:brewdex/core/clock.dart';
-import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
@@ -27,22 +26,16 @@ Finder level(String attribute, String label) => find.descendant(
 );
 
 void main() {
-  testWidgets('marca a degustação, escolhe sabores e salva (#76)', (
+  testWidgets('marca a degustação, escolhe sabores e salva (#76, #88)', (
     tester,
   ) async {
     final store = storeWith(shotsData());
+    // s2 ainda não foi avaliada: a avaliação tem a tela dela (#88).
     await pumpFullApp(
       tester,
       store: store,
-      location: Routes.newShot('b1'),
-      overrides: [
-        clockProvider.overrideWithValue(() => today),
-        newIdProvider.overrideWithValue(() => 'novo'),
-      ],
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, ptText.shotTimeLabel),
-      '21',
+      location: Routes.tasteShot('b1', 's2'),
+      overrides: [clockProvider.overrideWithValue(() => today)],
     );
 
     expect(
@@ -69,13 +62,13 @@ void main() {
     await tap(tester, find.byTooltip(ptText.flavorRemove(ptText.flavorCocoa)));
 
     await tap(tester, find.text(ptText.actionSave));
-    final shot = shotById(savedData(store), 'novo')!;
+    final shot = shotById(savedData(store), 's2')!;
     expect(shot.flavors, ['berry', 'citrus']);
     expect(shot.acidity, TasteLevel.high);
     expect(shot.sweetness, isNull);
     expect(shot.body, TasteLevel.medium);
-    // Na lista do grão.
-    expect(find.text('Frutas vermelhas · Cítrico'), findsOneWidget);
+    // Na lista do grão e na referência (s2 é a referência do b1).
+    expect(find.text('Frutas vermelhas · Cítrico'), findsNWidgets(2));
     expect(find.text('Muita acidez · Corpo médio'), findsOneWidget);
   });
 

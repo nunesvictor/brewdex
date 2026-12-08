@@ -351,5 +351,10 @@
   "dialInMoreWater": "Amargo: com pó de pacote, experimente um pouco mais de água.",
   "dialInMoreDose": "Ácido e rápido: com pó de pacote, aumente a dose na próxima (alvo 25–32 s).",
   "dialInLessDose": "Amargo e lento: com pó de pacote, diminua a dose na próxima (alvo 25–32 s).",
-  "dialInLabel": "Dica"
+  "dialInLabel": "Dica",
+  "tastingPageTitle": "Avaliar",
+  "shotTaste": "Avaliar",
+  "shotUntasted": "sem avaliação",
+  "shotSavedTasteLater": "Extração salva. Avalie depois de tomar.",
+  "shotEditBrew": "Editar preparo"
 }

@@ -3,6 +3,7 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
+import 'package:brewdex/features/shots/presentation/shot_tasting_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,11 +51,35 @@ void main() {
     expect(find.text('Comandante'), findsOneWidget);
     expect(find.text('Regulagem 11'), findsOneWidget);
     expect(find.text('hoje, 09:05'), findsOneWidget);
-    expect(find.text('ontem, 09:10'), findsOneWidget);
+    expect(find.text('ontem, 09:10 · ${ptText.shotUntasted}'), findsOneWidget);
     expect(find.bySemanticsLabel(ptText.shotRatingLabel(4)), findsOneWidget);
-    expect(find.text(ptText.shotNoRating), findsNWidgets(2));
+    // As duas sem avaliação pedem a avaliação (#88).
+    expect(find.text(ptText.shotTaste), findsNWidgets(2));
     expect(find.text('Doce, um pouco ácido no fim'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('avaliada sem nota: "sem nota"; Avaliar abre a avaliação', (
+    tester,
+  ) async {
+    final data = shotsData();
+    final store = storeWith(
+      data.copyWith(
+        shots: [
+          for (final shot in data.shots)
+            if (shot.id == 's2') shot.copyWith(notes: 'Aguado') else shot,
+        ],
+      ),
+    );
+    await openBean(tester, 'b1', store: store);
+
+    expect(find.text(ptText.shotNoRating), findsOneWidget);
+    expect(find.text(ptText.shotTaste), findsOneWidget);
+    await tester.ensureVisible(find.text(ptText.shotTaste));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ptText.shotTaste));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShotTastingPage), findsOneWidget);
   });
 
   testWidgets('extração sem moedor nem regulagem: só a receita', (
@@ -97,16 +122,17 @@ void main() {
     expect(find.text(ptText.shotNew), findsOneWidget);
   });
 
-  testWidgets('Editar abre a extração no formulário', (tester) async {
+  testWidgets('Editar preparo abre a extração no formulário', (tester) async {
     await openBean(tester, 'b1');
     await openMenu(tester, 0);
-    await tester.tap(find.text(ptText.actionEdit));
+    await tester.tap(find.text(ptText.shotEditBrew));
     await tester.pumpAndSettle();
 
     expect(find.text(ptText.shotEditTitle), findsOneWidget);
+    // O comentário é da avaliação, não do preparo (#88).
     expect(
       find.widgetWithText(TextField, 'Doce, um pouco ácido no fim'),
-      findsOneWidget,
+      findsNothing,
     );
   });
 

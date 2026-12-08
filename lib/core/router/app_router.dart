@@ -8,6 +8,7 @@ import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
+import 'package:brewdex/features/shots/presentation/shot_tasting_page.dart';
 import 'package:brewdex/features/sync/presentation/sync_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +34,10 @@ abstract final class Routes {
 
   static String editShot(String beanId, String shotId) =>
       '/beans/$beanId/shots/$shotId/edit';
+
+  /// A avaliação da extração, depois de tomar (#88).
+  static String tasteShot(String beanId, String shotId) =>
+      '/beans/$beanId/shots/$shotId/taste';
 
   static const settings = '/settings';
 
@@ -105,6 +110,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                         builder: (_, state) => ShotFormPage(
                           beanId: state.pathParameters['id']!,
                           shotId: state.pathParameters['shotId'],
+                          openedInApp: openedInApp(state),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'shots/:shotId/taste',
+                        parentNavigatorKey: _rootKey,
+                        builder: (_, state) => ShotTastingPage(
+                          beanId: state.pathParameters['id']!,
+                          shotId: state.pathParameters['shotId']!,
                           openedInApp: openedInApp(state),
                         ),
                       ),

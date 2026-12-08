@@ -43,24 +43,26 @@ Future<void> save(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets(
-    'nova: preenchida com a última extração, sem nota nem comentário',
-    (tester) async {
-      await openForm(tester);
+  testWidgets('nova: preenchida com a última extração, só com o preparo', (
+    tester,
+  ) async {
+    await openForm(tester);
 
-      expect(find.text(ptText.shotPrefilled('hoje, 09:05')), findsOneWidget);
-      expect(valueOf(tester, ptText.shotDoseLabel), '18,0');
-      expect(valueOf(tester, ptText.shotYieldLabel), '36,0');
-      // O tempo é resultado: vem vazio, com o da última como dica (#28).
-      expect(valueOf(tester, ptText.shotTimeLabel), '');
-      expect(find.text(ptText.shotTimeLast(28)), findsOneWidget);
-      expect(valueOf(tester, ptText.shotGrindLabel), '12');
-      expect(valueOf(tester, ptText.shotTemperatureLabel), '93');
-      expect(valueOf(tester, ptText.shotNotesLabel), '');
-      expect(find.textContaining('1:2,0', findRichText: true), findsOneWidget);
-      expect(find.text('Kingrinder K6'), findsOneWidget);
-    },
-  );
+    expect(find.text(ptText.shotPrefilled('hoje, 09:05')), findsOneWidget);
+    expect(valueOf(tester, ptText.shotDoseLabel), '18,0');
+    expect(valueOf(tester, ptText.shotYieldLabel), '36,0');
+    // O tempo é resultado: vem vazio, com o da última como dica (#28).
+    expect(valueOf(tester, ptText.shotTimeLabel), '');
+    expect(find.text(ptText.shotTimeLast(28)), findsOneWidget);
+    expect(valueOf(tester, ptText.shotGrindLabel), '12');
+    expect(valueOf(tester, ptText.shotTemperatureLabel), '93');
+    // A avaliação vem depois, numa tela própria (#88).
+    expect(field(ptText.shotNotesLabel), findsNothing);
+    expect(find.byTooltip(ptText.shotRatingLabel(5)), findsNothing);
+    expect(find.text(ptText.tastingTitle, findRichText: true), findsNothing);
+    expect(find.textContaining('1:2,0', findRichText: true), findsOneWidget);
+    expect(find.text('Kingrinder K6'), findsOneWidget);
+  });
 
   testWidgets('os botões −/+ andam 0,1 g e 1 s; a proporção acompanha', (
     tester,
@@ -154,7 +156,7 @@ void main() {
     expect(store.writes, 0);
   });
 
-  testWidgets('salva a nova com moedor, nota e comentário e volta ao grão', (
+  testWidgets('salva a nova com moedor e volta ao grão, pedindo a avaliação', (
     tester,
   ) async {
     final store = storeWith(shotsData());
@@ -169,11 +171,6 @@ void main() {
     await tester.tap(find.text(ptText.basketTwoCups));
     await tester.tap(find.text(ptText.basketDoubleWall));
     await tester.pump();
-    await tester.ensureVisible(find.byTooltip(ptText.shotRatingLabel(5)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(ptText.shotRatingLabel(5)));
-    await tester.pump();
-    await tester.enterText(field(ptText.shotNotesLabel), 'Equilibrado');
     await tester.enterText(field(ptText.shotTimeLabel), '27');
     await save(tester);
 
@@ -182,16 +179,21 @@ void main() {
     expect(shot.doseGrams, 18);
     expect(shot.grinderId, 'g2');
     expect(shot.grindSetting, '13');
-    expect(shot.rating, 5);
-    expect(shot.notes, 'Equilibrado');
+    expect(shot.rating, isNull);
+    expect(shot.notes, isNull);
     expect(shot.basketSize, BasketSize.twoCups);
     expect(shot.basketWall, BasketWall.doubleWall);
     expect(find.byType(BeanDetailPane), findsOneWidget);
-    expect(find.text('Equilibrado'), findsOneWidget);
     expect(
       find.text('Comandante na 13 · 2 xícaras, parede dupla'),
       findsOneWidget,
     );
+    // Sem avaliação: o aviso e o cartão levam até ela (#88).
+    expect(find.text(ptText.shotSavedTasteLater), findsOneWidget);
+    expect(find.text('hoje, 10:00 · ${ptText.shotUntasted}'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, ptText.shotTaste));
+    await tester.pumpAndSettle();
+    expect(find.text(ptText.tastingPageTitle), findsOneWidget);
   });
 
   testWidgets('o filtro vem da anterior; tocar de novo tira a escolha', (
@@ -228,17 +230,6 @@ void main() {
     final shot = shotById(savedData(store), 'novo')!;
     expect(shot.basketSize, isNull);
     expect(shot.basketWall, BasketWall.singleWall);
-  });
-
-  testWidgets('tocar na estrela escolhida tira a nota', (tester) async {
-    final store = storeWith(shotsData());
-    await openForm(tester, store: store, location: Routes.editShot('b1', 's1'));
-
-    await tester.tap(find.byTooltip(ptText.shotRatingLabel(4)));
-    await tester.pump();
-    await save(tester);
-
-    expect(shotById(savedData(store), 's1')!.rating, isNull);
   });
 
   testWidgets('pode escolher "sem moedor"', (tester) async {
