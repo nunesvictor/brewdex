@@ -3,15 +3,13 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
-import 'package:brewdex/core/widgets/save_action.dart';
-import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
+import 'package:brewdex/features/shots/presentation/shot_menu.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
-import 'package:brewdex/features/shots/shots_providers.dart';
 import 'package:brewdex/features/tasting/domain/dial_in.dart';
 import 'package:brewdex/features/tasting/presentation/dial_in_tip.dart';
 import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
@@ -73,8 +71,8 @@ class ShotList extends StatelessWidget {
   }
 }
 
-enum _Action { reference, edit, delete }
-
+/// O cartão de uma extração (#87): só o que muda de uma xícara para outra.
+/// Tocar abre o detalhe, com tudo.
 class ShotCard extends ConsumerWidget {
   const ShotCard({
     required this.shot,
@@ -93,64 +91,15 @@ class ShotCard extends ConsumerWidget {
 
   bool get _ground => beanById(data, shot.beanId)?.ground ?? false;
 
-  /// Marca (ou desmarca) como referência, sem confirmação: o aviso tem
-  /// Desfazer, que volta à referência de antes.
-  Future<void> _toggleReference(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final actions = ref.read(beanActionsProvider);
-    final previous = switch (beanById(data, shot.beanId)) {
-      final bean? => bean.references[shot.method],
-      null => null,
+  /// O preparo: na referência, nada (o quadro dela já mostra); nas outras,
+  /// só o que mudou em relação à referência ou à anterior; na primeira, o
+  /// preparo inteiro.
+  String? _setup(AppLocalizations l10n) {
+    if (isReference) return null;
+    return switch (setupBase(data, shot)) {
+      final base? => shotSetupChanges(l10n, data, shot, base),
+      null => shotSetup(l10n, data, shot),
     };
-    final next = isReference ? null : shot.id;
-    final saved = await runSave(
-      context,
-      () => actions.markReference(shot.beanId, shot.method, next),
-    );
-    if (!saved) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          next == null ? l10n.referenceRemoved : l10n.referenceMarked,
-        ),
-        // Com um botão, o Flutter deixa o aviso na tela até alguém tocar
-        // nele (persist); um Desfazer some sozinho depois de alguns
-        // segundos (#25).
-        persist: false,
-        action: SnackBarAction(
-          label: l10n.actionUndo,
-          onPressed: () =>
-              actions.markReference(shot.beanId, shot.method, previous),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.shotDeleteTitle),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.actionDelete),
-          ),
-        ],
-      ),
-    );
-    if ((confirmed ?? false) && context.mounted) {
-      await runSave(
-        context,
-        () => ref.read(shotActionsProvider).delete(shot.id),
-      );
-    }
   }
 
   @override
@@ -158,11 +107,15 @@ class ShotCard extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    final setup = shotSetup(l10n, data, shot);
+    final setup = _setup(l10n);
     final now = ref.watch(clockProvider)();
     final highlight = AppColors.of(context).highlight;
+    final when = shotWhen(l10n, shot.createdAt, now);
+    final taste = tasteLine(l10n, shot, notableOnly: true);
+    final flavors = flavorsLine(l10n, shot.flavors);
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       // A referência ganha um contorno dourado.
       shape: isReference
           ? RoundedRectangleBorder(
@@ -170,119 +123,79 @@ class ShotCard extends ConsumerWidget {
               side: BorderSide(color: highlight, width: 2),
             )
           : null,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.end,
-                    children: [
-                      Text(
-                        shotRecipeText(l10n, shot),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      Text(formatRatio(l10n, shot.ratio), style: muted),
-                      // O coado ganha a marca; o espresso é a maioria (#63).
-                      if (shot.method == BrewMethod.pourOver)
-                        _MethodTag(methodLabel(l10n, shot.method)),
-                      if (isReference) const ReferenceBadge(small: true),
-                    ],
-                  ),
-                  if (setup != null) Text(setup, style: muted),
-                  // A degustação (#76): os sabores e os atributos marcados.
-                  if (flavorsLine(l10n, shot.flavors) case final flavors
-                      when flavors.isNotEmpty)
-                    Text(flavors),
-                  if (tasteLine(l10n, shot) case final taste
-                      when taste.isNotEmpty)
-                    Text(taste, style: muted.copyWith(fontSize: 12)),
-                  const SizedBox(height: 2),
-                  if (isTasted(shot))
-                    Row(
+      child: InkWell(
+        onTap: () => context.openInApp(Routes.shot(shot.beanId, shot.id)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.end,
                       children: [
-                        _Stars(rating: shot.rating),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            shotWhen(l10n, shot.createdAt, now),
-                            style: muted.copyWith(fontSize: 13),
-                          ),
+                        Text(
+                          shotRecipeText(l10n, shot),
+                          style: theme.textTheme.titleMedium,
                         ),
+                        Text(formatRatio(l10n, shot.ratio), style: muted),
+                        // O coado ganha a marca; o espresso é a maioria (#63).
+                        if (shot.method == BrewMethod.pourOver)
+                          _MethodTag(methodLabel(l10n, shot.method)),
+                        if (isReference) const ReferenceBadge(small: true),
                       ],
-                    )
-                  else ...[
-                    // Ainda sem avaliação (#88): o botão leva até ela.
-                    Text(
-                      '${shotWhen(l10n, shot.createdAt, now)} · '
-                      '${l10n.shotUntasted}',
-                      style: muted.copyWith(fontSize: 13),
                     ),
-                    const SizedBox(height: 6),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.openInApp(
-                        Routes.tasteShot(shot.beanId, shot.id),
+                    if (setup != null) Text(setup),
+                    if (flavors.isNotEmpty) Text(flavors),
+                    if (taste.isNotEmpty)
+                      Text(taste, style: muted.copyWith(fontSize: 13)),
+                    if (isTasted(shot))
+                      Row(
+                        children: [
+                          ShotStars(rating: shot.rating),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              when,
+                              style: muted.copyWith(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      // Ainda sem avaliação (#88): o botão leva até ela.
+                      Text(
+                        '$when · ${l10n.shotUntasted}',
+                        style: muted.copyWith(fontSize: 13),
                       ),
-                      icon: const Icon(Icons.star_border, size: 18),
-                      label: Text(l10n.shotTaste),
-                    ),
+                      const SizedBox(height: 4),
+                      FilledButton.tonalIcon(
+                        onPressed: () => context.openInApp(
+                          Routes.tasteShot(shot.beanId, shot.id),
+                        ),
+                        icon: const Icon(Icons.star_border, size: 18),
+                        label: Text(l10n.shotTaste),
+                      ),
+                    ],
+                    // O comentário inteiro fica no detalhe.
+                    if (shot.notes case final notes?)
+                      Text(notes, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (showTip ? dialInAdvice(shot, ground: _ground) : null
+                        case final advice?) ...[
+                      const SizedBox(height: 6),
+                      DialInTipBox(advice: advice, method: shot.method),
+                    ],
                   ],
-                  if (shot.notes case final notes?) ...[
-                    const SizedBox(height: 4),
-                    Text(notes),
-                  ],
-                  if (showTip ? dialInAdvice(shot, ground: _ground) : null
-                      case final advice?) ...[
-                    const SizedBox(height: 8),
-                    DialInTipBox(advice: advice, method: shot.method),
-                  ],
-                ],
+                ),
               ),
-            ),
-            PopupMenuButton<_Action>(
-              tooltip: l10n.shotActions,
-              onSelected: (action) => switch (action) {
-                _Action.reference => _toggleReference(context, ref),
-                _Action.edit => context.openInApp(
-                  Routes.editShot(shot.beanId, shot.id),
-                ),
-                _Action.delete => _delete(context, ref),
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: _Action.reference,
-                  child: ListTile(
-                    leading: Icon(
-                      isReference ? Icons.star : Icons.star_border,
-                      color: highlight,
-                    ),
-                    title: Text(
-                      isReference ? l10n.referenceUnset : l10n.referenceUse,
-                    ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: _Action.edit,
-                  child: ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: Text(l10n.shotEditBrew),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: _Action.delete,
-                  child: ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: Text(l10n.actionDelete),
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ShotMenuButton(shot: shot, data: data, isReference: isReference),
+            ],
+          ),
         ),
       ),
     );
@@ -290,8 +203,11 @@ class ShotCard extends ConsumerWidget {
 }
 
 /// A nota em estrelas, ou "sem nota".
-class _Stars extends StatelessWidget {
-  const _Stars({required this.rating});
+class ShotStars extends StatelessWidget {
+  const ShotStars({required this.rating, this.size = 16, super.key});
+
+  /// O tamanho de cada estrela: 16 no cartão, maior no detalhe.
+  final double size;
 
   final int? rating;
 
@@ -320,7 +236,7 @@ class _Stars extends StatelessWidget {
           for (var i = 1; i <= 5; i++)
             Icon(
               i <= rating ? Icons.star : Icons.star_border,
-              size: 16,
+              size: size,
               color: color,
             ),
         ],

@@ -45,6 +45,13 @@ String basketWallLabel(AppLocalizations l10n, BasketWall wall) =>
       BasketWall.doubleWall => l10n.basketDoubleWall,
     };
 
+/// A parede do filtro no meio de uma frase: "parede simples".
+String basketWallShort(AppLocalizations l10n, BasketWall wall) =>
+    switch (wall) {
+      BasketWall.singleWall => l10n.basketSingleWallShort,
+      BasketWall.doubleWall => l10n.basketDoubleWallShort,
+    };
+
 /// Como a extração foi feita, na linha embaixo da receita: moedor e
 /// regulagem, e o filtro ("Oster Xpert na 12 · 1 xícara, parede simples").
 /// `null` quando nada disso foi registrado.
@@ -60,13 +67,32 @@ String? shotSetup(AppLocalizations l10n, BrewData data, Shot shot) {
   };
   final basket = [
     if (shot.basketSize case final size?) basketSizeLabel(l10n, size),
-    if (shot.basketWall case final wall?)
-      switch (wall) {
-        BasketWall.singleWall => l10n.basketSingleWallShort,
-        BasketWall.doubleWall => l10n.basketDoubleWallShort,
-      },
+    if (shot.basketWall case final wall?) basketWallShort(l10n, wall),
   ].join(', ');
   final parts = [?grind, if (basket.isNotEmpty) basket];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
+/// O que mudou no preparo de [shot] em relação a [base] (#87), na linha do
+/// cartão: "Regulagem 13 · Parede dupla". `null` quando nada mudou. Só
+/// entra o que [shot] registrou (um campo deixado vazio não é mudança).
+String? shotSetupChanges(
+  AppLocalizations l10n,
+  BrewData data,
+  Shot shot,
+  Shot base,
+) {
+  final parts = [
+    if (shot.grinderId != base.grinderId)
+      grinderById(data, shot.grinderId)?.name ?? l10n.shotGrinderNone,
+    if (shot.grindSetting case final grind? when grind != base.grindSetting)
+      l10n.shotGrindOnly(grind),
+    if (shot.basketSize case final size? when size != base.basketSize)
+      basketSizeLabel(l10n, size),
+    if (shot.basketWall case final wall? when wall != base.basketWall)
+      basketWallLabel(l10n, wall),
+    if (shot.temperatureC case final t? when t != base.temperatureC) '$t °C',
+  ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
 

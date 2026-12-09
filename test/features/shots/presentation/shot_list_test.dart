@@ -45,11 +45,12 @@ void main() {
     final tops = [for (final r in recipes) tester.getTopLeft(find.text(r)).dy];
     expect(tops, orderedEquals([...tops]..sort()));
     expect(find.text(ptText.beanShotCount(3)), findsOneWidget);
-    // Proporção, moedor e regulagem, quando, nota e comentário.
+    // Proporção, o que mudou em relação à referência (s2, que não repete
+    // o preparo), quando, nota e comentário (#87).
     expect(find.text('1:2,0'), findsOneWidget);
-    expect(find.text('Kingrinder K6 na 12'), findsOneWidget);
-    expect(find.text('Comandante'), findsOneWidget);
-    expect(find.text('Regulagem 11'), findsOneWidget);
+    expect(find.text('Kingrinder K6 · Regulagem 12 · 93 °C'), findsOneWidget);
+    expect(find.text('Comandante'), findsNothing);
+    expect(find.text('Sem moedor · Regulagem 11'), findsOneWidget);
     expect(find.text('hoje, 09:05'), findsOneWidget);
     expect(find.text('ontem, 09:10 · ${ptText.shotUntasted}'), findsOneWidget);
     expect(find.bySemanticsLabel(ptText.shotRatingLabel(4)), findsOneWidget);
@@ -172,7 +173,7 @@ void main() {
     await openBean(tester, 'b1', locales: const [english], size: expandedSize);
 
     expect(find.text('18.0 g → 36.0 g · 28 s'), findsOneWidget);
-    expect(find.text('Kingrinder K6 at 12'), findsOneWidget);
+    expect(find.text('Kingrinder K6 · Grind 12 · 93 °C'), findsOneWidget);
     expect(find.text('today, 09:05'), findsOneWidget);
   });
 }

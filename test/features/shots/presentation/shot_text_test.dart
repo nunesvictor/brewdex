@@ -1,4 +1,5 @@
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,5 +127,37 @@ void main() {
       );
       expect(methodLabel(enText, BrewMethod.pourOver), 'Pour-over');
     });
+  });
+
+  test('o que mudou em relação à base (#87)', () {
+    final data = shotsData();
+    final base = shotById(data, 's2')!;
+    final s1 = shotById(data, 's1')!;
+    expect(
+      shotSetupChanges(ptText, data, s1, base),
+      'Kingrinder K6 · Regulagem 12 · 93 °C',
+    );
+    expect(shotSetupChanges(ptText, data, base, base), isNull);
+    // Sem moedor é mudança; um campo vazio, não.
+    expect(
+      shotSetupChanges(ptText, data, shotById(data, 's3')!, base),
+      'Sem moedor · Regulagem 11',
+    );
+    expect(
+      shotSetupChanges(ptText, data, s1.copyWith(temperatureC: null), s1),
+      isNull,
+    );
+    expect(
+      shotSetupChanges(
+        enText,
+        data,
+        base.copyWith(
+          basketSize: BasketSize.twoCups,
+          basketWall: BasketWall.doubleWall,
+        ),
+        base,
+      ),
+      '2 cups · Double wall',
+    );
   });
 }

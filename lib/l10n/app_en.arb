@@ -1774,5 +1774,17 @@
   "shotEditBrew": "Edit brew",
   "@shotEditBrew": {
     "description": "Menu action that edits the brew (dose, yield, time, equipment) of a shot (#88)."
+  },
+  "shotDetailBrew": "Brew",
+  "@shotDetailBrew": {
+    "description": "Section title in the shot detail: dose, yield, equipment (#87)."
+  },
+  "shotDetailTasting": "Rating",
+  "@shotDetailTasting": {
+    "description": "Section title in the shot detail: rating, tasting and comment (#87)."
+  },
+  "shotDetailTemperature": "Temperature",
+  "@shotDetailTemperature": {
+    "description": "Row label for the water temperature in the shot detail (#87)."
   }
 }

@@ -108,13 +108,19 @@ String flavorsLine(AppLocalizations l10n, List<String> ids) =>
     Flavor.fromIds(ids).map((f) => flavorLabel(l10n, f)).join(' · ');
 
 /// Os atributos marcados da extração numa linha: "Muita acidez · Corpo
-/// médio". Vazio sem nenhum.
-String tasteLine(AppLocalizations l10n, Shot shot) => [
+/// médio". Vazio sem nenhum. Com [notableOnly], só os que fogem do médio,
+/// como no cartão (#87): "Pouca doçura".
+String tasteLine(
+  AppLocalizations l10n,
+  Shot shot, {
+  bool notableOnly = false,
+}) => [
   for (final (attribute, level) in [
     (TasteAttribute.acidity, shot.acidity),
     (TasteAttribute.sweetness, shot.sweetness),
     (TasteAttribute.bitterness, shot.bitterness),
     (TasteAttribute.body, shot.body),
   ])
-    if (level != null) tastePhrase(l10n, attribute, level),
+    if (level != null && !(notableOnly && level == TasteLevel.medium))
+      tastePhrase(l10n, attribute, level),
 ].join(' · ');

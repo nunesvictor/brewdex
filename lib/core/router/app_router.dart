@@ -7,6 +7,7 @@ import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/presentation/shot_detail_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_tasting_page.dart';
 import 'package:brewdex/features/sync/presentation/sync_page.dart';
@@ -31,6 +32,10 @@ abstract final class Routes {
       queryParameters: query.isEmpty ? null : query,
     ).toString();
   }
+
+  /// O detalhe da extração (#87).
+  static String shot(String beanId, String shotId) =>
+      '/beans/$beanId/shots/$shotId';
 
   static String editShot(String beanId, String shotId) =>
       '/beans/$beanId/shots/$shotId/edit';
@@ -110,6 +115,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                         builder: (_, state) => ShotFormPage(
                           beanId: state.pathParameters['id']!,
                           shotId: state.pathParameters['shotId'],
+                          openedInApp: openedInApp(state),
+                        ),
+                      ),
+                      // Depois de shots/new, que senão viraria um id.
+                      GoRoute(
+                        path: 'shots/:shotId',
+                        builder: (_, state) => ShotDetailPage(
+                          beanId: state.pathParameters['id']!,
+                          shotId: state.pathParameters['shotId']!,
                           openedInApp: openedInApp(state),
                         ),
                       ),

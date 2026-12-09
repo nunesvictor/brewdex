@@ -230,6 +230,25 @@ Shot? shotById(BrewData data, String id) {
   return null;
 }
 
+/// A extração com que [shot] se compara no cartão (#87): a referência do
+/// método no grão ou, sem ela, a anterior do mesmo método. `null` quando
+/// [shot] é a própria referência, ou a primeira sem referência.
+Shot? setupBase(BrewData data, Shot shot) {
+  final referenceId = switch (data.beans.where((b) => b.id == shot.beanId)) {
+    final beans when beans.isNotEmpty => beans.first.references[shot.method],
+    _ => null,
+  };
+  if (referenceId == shot.id) return null;
+  if (referenceId != null) {
+    if (shotById(data, referenceId) case final reference?) return reference;
+  }
+  final older = shotsOfBeanNewestFirst(data, shot.beanId)
+      .where((s) => s.method == shot.method)
+      .skipWhile((s) => s.id != shot.id)
+      .skip(1);
+  return older.isEmpty ? null : older.first;
+}
+
 /// O moedor que uma extração nova começa usando, quando não há uma anterior
 /// do grão para copiar: o da extração mais recente de qualquer grão; sem
 /// nenhuma, o primeiro em ordem alfabética.

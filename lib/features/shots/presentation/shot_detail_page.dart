@@ -1,0 +1,292 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
+import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/reference_card.dart';
+import 'package:brewdex/features/shots/presentation/shot_list.dart';
+import 'package:brewdex/features/shots/presentation/shot_menu.dart';
+import 'package:brewdex/features/shots/presentation/shot_text.dart';
+import 'package:brewdex/features/tasting/domain/dial_in.dart';
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
+import 'package:brewdex/features/tasting/presentation/dial_in_tip.dart';
+import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A extração inteira (#87): o preparo e a avaliação, com o comentário
+/// completo e a dica de dial-in. O cartão da lista mostra só o resumo.
+class ShotDetailPage extends StatelessWidget {
+  const ShotDetailPage({
+    required this.beanId,
+    required this.shotId,
+    this.openedInApp = false,
+    super.key,
+  });
+
+  final String beanId;
+  final String shotId;
+
+  /// Aberta de dentro do app: excluir volta no histórico (#51).
+  final bool openedInApp;
+
+  @override
+  Widget build(BuildContext context) => BrewDataView(
+    builder: (context, data) =>
+        switch ((beanById(data, beanId), shotById(data, shotId))) {
+          (final bean?, final shot?) when shot.beanId == bean.id => _Detail(
+            data: data,
+            bean: bean,
+            shot: shot,
+            openedInApp: openedInApp,
+          ),
+          _ => Scaffold(
+            appBar: AppBar(),
+            body: Center(child: Text(context.l10n.shotNotFound)),
+          ),
+        },
+  );
+}
+
+class _Detail extends ConsumerWidget {
+  const _Detail({
+    required this.data,
+    required this.bean,
+    required this.shot,
+    required this.openedInApp,
+  });
+
+  final BrewData data;
+  final Bean bean;
+  final Shot shot;
+  final bool openedInApp;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final isReference = bean.references[shot.method] == shot.id;
+    final now = ref.watch(clockProvider)();
+    const none = '—';
+    final espresso = shot.method == BrewMethod.espresso;
+    final basket = [
+      if (shot.basketSize case final size?) basketSizeLabel(l10n, size),
+      if (shot.basketWall case final wall?) basketWallShort(l10n, wall),
+    ].join(', ');
+    final flavors = Flavor.fromIds(shot.flavors);
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          ShotMenuButton(
+            shot: shot,
+            data: data,
+            isReference: isReference,
+            // A extração excluída não fica no histórico (#51).
+            onDeleted: () => context.leave(
+              ref,
+              Routes.bean(bean.id),
+              openedInApp: openedInApp,
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    [
+                      bean.name,
+                      methodLabel(l10n, shot.method),
+                      shotWhen(l10n, shot.createdAt, now),
+                    ].join(' · '),
+                    style: muted,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    shotRecipeText(l10n, shot),
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '${l10n.shotRatioLabel} '
+                        '${formatRatio(l10n, shot.ratio)}',
+                        style: muted,
+                      ),
+                      if (isReference) const ReferenceBadge(small: true),
+                    ],
+                  ),
+                  _Section(title: l10n.shotDetailBrew),
+                  // Pó de pacote não tem moedor nem regulagem (#64, #85).
+                  if (!bean.ground) ...[
+                    _Row(
+                      label: l10n.shotGrinderLabel,
+                      value: grinderById(data, shot.grinderId)?.name ?? none,
+                    ),
+                    _Row(
+                      label: l10n.shotGrindLabel,
+                      value: shot.grindSetting ?? none,
+                    ),
+                  ],
+                  if (espresso)
+                    _Row(
+                      label: l10n.shotBasketTitle,
+                      value: basket.isEmpty ? none : basket,
+                    ),
+                  _Row(
+                    label: l10n.shotDetailTemperature,
+                    value: switch (shot.temperatureC) {
+                      final t? => '$t °C',
+                      null => none,
+                    },
+                  ),
+                  _Section(
+                    title: l10n.shotDetailTasting,
+                    action: TextButton.icon(
+                      onPressed: () =>
+                          context.openInApp(Routes.tasteShot(bean.id, shot.id)),
+                      icon: Icon(
+                        isTasted(shot)
+                            ? Icons.edit_outlined
+                            : Icons.star_border,
+                        size: 18,
+                      ),
+                      label: Text(
+                        isTasted(shot) ? l10n.actionEdit : l10n.shotTaste,
+                      ),
+                    ),
+                  ),
+                  if (!isTasted(shot))
+                    Text(l10n.shotUntasted, style: muted)
+                  else ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ShotStars(rating: shot.rating, size: 22),
+                      ),
+                    ),
+                    for (final (attribute, level) in [
+                      (TasteAttribute.acidity, shot.acidity),
+                      (TasteAttribute.sweetness, shot.sweetness),
+                      (TasteAttribute.bitterness, shot.bitterness),
+                      (TasteAttribute.body, shot.body),
+                    ])
+                      _Row(
+                        label: tasteAttributeLabel(l10n, attribute),
+                        value: level == null
+                            ? none
+                            : tasteLevelLabel(l10n, attribute, level),
+                      ),
+                    if (flavors.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final flavor in flavors)
+                              Chip(label: Text(flavorLabel(l10n, flavor))),
+                          ],
+                        ),
+                      ),
+                    if (shot.notes case final notes?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(notes, style: theme.textTheme.bodyLarge),
+                      ),
+                  ],
+                  if (dialInAdvice(shot, ground: bean.ground)
+                      case final advice?) ...[
+                    const SizedBox(height: 16),
+                    DialInTipBox(advice: advice, method: shot.method),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// O título de um bloco ("Preparo", "Avaliação"), com uma ação ao lado.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, this.action});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title.toUpperCase(),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma linha "rótulo — valor", com um fio embaixo.
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: Text(value, textAlign: TextAlign.end)),
+          ],
+        ),
+      ),
+    );
+  }
+}
