@@ -242,20 +242,51 @@ void tastingTests() {
       expect(Shot.fromJson(json).flavors, ['berry', 'cocoa']);
     });
 
-    test('editar copia; a nova (e o Repetir) não', () {
-      final edit = ShotDraft.of(tasted);
-      expect(edit.flavors, ['berry', 'cocoa']);
-      expect(edit.body, TasteLevel.high);
-      expect(applyDraft(tasted, edit), tasted);
+    test('o preparo não mexe na avaliação; a avaliação, no preparo (#88)', () {
+      // Editar o preparo deixa a avaliação como estava.
+      final rebrewed = applyDraft(
+        tasted,
+        ShotDraft.of(tasted.copyWith(doseGrams: 31)),
+      );
+      expect(rebrewed.doseGrams, 31);
+      expect(rebrewed.flavors, ['berry', 'cocoa']);
+      expect(rebrewed.body, TasteLevel.high);
 
-      final next = ShotDraft.prefilledFrom(tasted);
-      expect(next.flavors, isEmpty);
-      expect([
-        next.acidity,
-        next.sweetness,
-        next.bitterness,
-        next.body,
-      ], everyElement(isNull));
+      final edit = TastingDraft.of(tasted);
+      expect(edit.flavors, ['berry', 'cocoa']);
+      expect(applyTasting(tasted, edit), tasted);
+      final cleared = applyTasting(tasted, const TastingDraft(notes: '  '));
+      expect(cleared.flavors, isEmpty);
+      expect(cleared.notes, isNull);
+      expect(cleared.doseGrams, tasted.doseGrams);
+    });
+
+    test('avaliada: nota, degustação ou comentário (#88)', () {
+      final bare = tasted.copyWith(
+        flavors: [],
+        acidity: null,
+        sweetness: null,
+        bitterness: null,
+        body: null,
+        rating: null,
+        notes: null,
+      );
+      expect(isTasted(bare), isFalse);
+      expect(isTasted(bare.copyWith(rating: 3)), isTrue);
+      expect(isTasted(bare.copyWith(notes: 'ok')), isTrue);
+      expect(isTasted(bare.copyWith(flavors: ['berry'])), isTrue);
+      expect(isTasted(bare.copyWith(body: TasteLevel.low)), isTrue);
+      expect(isTasted(tasted), isTrue);
+    });
+
+    test('salvar a avaliação só muda aquela extração', () {
+      final data = withPourOver();
+      final next = tasteShot(data, 's9', const TastingDraft(rating: 4));
+      expect(shotById(next, 's9')!.rating, 4);
+      expect(next.shots.length, data.shots.length);
+      for (final shot in next.shots.where((s) => s.id != 's9')) {
+        expect(shot, shotById(data, shot.id));
+      }
     });
 
     test('o grão guarda as notas do pacote', () {

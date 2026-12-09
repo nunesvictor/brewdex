@@ -72,7 +72,8 @@ PourOverSuggestion? pourOverSuggestion({
 const minTemperatureC = 70;
 const maxTemperatureC = 100;
 
-/// O que o formulário de extração preenche.
+/// O que o formulário de extração preenche: só o preparo. A avaliação
+/// (nota, degustação e comentário) vem depois, em [TastingDraft] (#88).
 class ShotDraft {
   const ShotDraft({
     this.method = BrewMethod.espresso,
@@ -84,13 +85,6 @@ class ShotDraft {
     this.temperatureC,
     this.basketSize,
     this.basketWall,
-    this.rating,
-    this.notes,
-    this.flavors = const [],
-    this.acidity,
-    this.sweetness,
-    this.bitterness,
-    this.body,
   });
 
   /// Os campos de uma extração existente (para editar).
@@ -103,21 +97,14 @@ class ShotDraft {
       grindSetting = shot.grindSetting,
       temperatureC = shot.temperatureC,
       basketSize = shot.basketSize,
-      basketWall = shot.basketWall,
-      rating = shot.rating,
-      notes = shot.notes,
-      flavors = shot.flavors,
-      acidity = shot.acidity,
-      sweetness = shot.sweetness,
-      bitterness = shot.bitterness,
-      body = shot.body;
+      basketWall = shot.basketWall;
 
   /// O ponto de partida de uma nova extração a partir de [shot]: copia os
   /// ajustes (dose, moedor, regulagem, temperatura e filtro) e o alvo
   /// (rendimento).
   /// Não copia o tempo, que é resultado: só se sabe no fim da extração
-  /// (#28); a tela mostra o de [shot] como referência. Nem a nota, o
-  /// comentário e a degustação (#75), que são daquela xícara.
+  /// (#28); a tela mostra o de [shot] como referência. A avaliação é
+  /// daquela xícara e nem entra no rascunho (#88).
   ShotDraft.prefilledFrom(Shot shot)
     : method = shot.method,
       doseGrams = shot.doseGrams,
@@ -127,15 +114,7 @@ class ShotDraft {
       grindSetting = shot.grindSetting,
       temperatureC = shot.temperatureC,
       basketSize = shot.basketSize,
-      basketWall = shot.basketWall,
-      // A nota, o comentário e a degustação são daquela xícara (#75).
-      rating = null,
-      notes = null,
-      flavors = const [],
-      acidity = null,
-      sweetness = null,
-      bitterness = null,
-      body = null;
+      basketWall = shot.basketWall;
 
   /// Espresso ou coado (#62). No coado, [doseGrams] é o pó e [yieldGrams]
   /// é a água.
@@ -148,15 +127,6 @@ class ShotDraft {
   final int? temperatureC;
   final BasketSize? basketSize;
   final BasketWall? basketWall;
-  final int? rating;
-  final String? notes;
-
-  /// A degustação (#75): os ids dos sabores e os quatro atributos.
-  final List<String> flavors;
-  final TasteLevel? acidity;
-  final TasteLevel? sweetness;
-  final TasteLevel? bitterness;
-  final TasteLevel? body;
 
   /// A proporção, quando dose e rendimento são válidos.
   double? get ratio => switch ((doseGrams, yieldGrams)) {
@@ -164,6 +134,53 @@ class ShotDraft {
     _ => null,
   };
 }
+
+/// A avaliação de uma extração (#88): a nota, a degustação (#75) e o
+/// comentário. Tudo opcional, preenchido depois de tomar.
+class TastingDraft {
+  const TastingDraft({
+    this.rating,
+    this.notes,
+    this.flavors = const [],
+    this.acidity,
+    this.sweetness,
+    this.bitterness,
+    this.body,
+  });
+
+  /// A avaliação que a extração já tem (para editar).
+  TastingDraft.of(Shot shot)
+    : rating = shot.rating,
+      notes = shot.notes,
+      flavors = shot.flavors,
+      acidity = shot.acidity,
+      sweetness = shot.sweetness,
+      bitterness = shot.bitterness,
+      body = shot.body;
+
+  final int? rating;
+  final String? notes;
+
+  /// Os ids dos sabores e os quatro atributos.
+  final List<String> flavors;
+  final TasteLevel? acidity;
+  final TasteLevel? sweetness;
+  final TasteLevel? bitterness;
+  final TasteLevel? body;
+}
+
+/// A extração já foi avaliada: tem nota, degustação ou comentário. Sem
+/// nada disso, o cartão pede a avaliação (#88).
+bool isTasted(Shot shot) =>
+    shot.rating != null ||
+    shot.notes != null ||
+    shot.flavors.isNotEmpty ||
+    [
+      shot.acidity,
+      shot.sweetness,
+      shot.bitterness,
+      shot.body,
+    ].any((level) => level != null);
 
 /// Por que um campo foi recusado. A tela traduz.
 enum ShotFieldProblem { dose, yield, time, temperature }
@@ -235,10 +252,10 @@ Grinder? grinderById(BrewData data, String? id) {
   return null;
 }
 
-/// [shot] com os campos do rascunho (já validado por [checkShot]).
+/// [shot] com o preparo do rascunho (já validado por [checkShot]). A
+/// avaliação fica como estava (#88).
 Shot applyDraft(Shot shot, ShotDraft draft) {
   final grind = draft.grindSetting?.trim();
-  final notes = draft.notes?.trim();
   final espresso = draft.method == BrewMethod.espresso;
   return shot.copyWith(
     method: draft.method,
@@ -251,6 +268,13 @@ Shot applyDraft(Shot shot, ShotDraft draft) {
     // O filtro do porta-filtro é só do espresso.
     basketSize: espresso ? draft.basketSize : null,
     basketWall: espresso ? draft.basketWall : null,
+  );
+}
+
+/// [shot] com a avaliação (#88). O comentário vazio vira `null`.
+Shot applyTasting(Shot shot, TastingDraft draft) {
+  final notes = draft.notes?.trim();
+  return shot.copyWith(
     rating: draft.rating,
     notes: notes == null || notes.isEmpty ? null : notes,
     flavors: draft.flavors,
@@ -270,6 +294,14 @@ BrewData updateShot(BrewData data, String id, ShotDraft draft) => data.copyWith(
       if (shot.id == id) applyDraft(shot, draft) else shot,
   ],
 );
+
+BrewData tasteShot(BrewData data, String id, TastingDraft draft) =>
+    data.copyWith(
+      shots: [
+        for (final shot in data.shots)
+          if (shot.id == id) applyTasting(shot, draft) else shot,
+      ],
+    );
 
 /// Apaga a extração. Se era uma referência do grão, o grão fica sem
 /// referência nesse método (a referência nunca aponta para uma extração que

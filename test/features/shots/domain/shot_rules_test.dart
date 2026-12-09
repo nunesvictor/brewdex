@@ -69,8 +69,6 @@ void main() {
         // O filtro vem junto, como o moedor (#33).
         expect(draft.basketSize, BasketSize.twoCups);
         expect(draft.basketWall, BasketWall.doubleWall);
-        expect(draft.rating, isNull);
-        expect(draft.notes, isNull);
       },
     );
 
@@ -88,15 +86,15 @@ void main() {
           yieldGrams: 36,
           timeSeconds: 27,
           grindSetting: '  ',
-          notes: ' bom ',
         ),
       );
 
       expect(shot.doseGrams, 18.2);
       expect(shot.grindSetting, isNull);
       expect(shot.grinderId, isNull);
-      expect(shot.notes, 'bom');
-      expect(shot.rating, isNull);
+      // A avaliação fica como estava (#88).
+      expect(shot.notes, data.shots.first.notes);
+      expect(shot.rating, data.shots.first.rating);
     });
   });
 

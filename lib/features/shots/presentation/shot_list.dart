@@ -203,18 +203,35 @@ class ShotCard extends ConsumerWidget {
                       when taste.isNotEmpty)
                     Text(taste, style: muted.copyWith(fontSize: 12)),
                   const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      _Stars(rating: shot.rating),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          shotWhen(l10n, shot.createdAt, now),
-                          style: muted.copyWith(fontSize: 13),
+                  if (isTasted(shot))
+                    Row(
+                      children: [
+                        _Stars(rating: shot.rating),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            shotWhen(l10n, shot.createdAt, now),
+                            style: muted.copyWith(fontSize: 13),
+                          ),
                         ),
+                      ],
+                    )
+                  else ...[
+                    // Ainda sem avaliação (#88): o botão leva até ela.
+                    Text(
+                      '${shotWhen(l10n, shot.createdAt, now)} · '
+                      '${l10n.shotUntasted}',
+                      style: muted.copyWith(fontSize: 13),
+                    ),
+                    const SizedBox(height: 6),
+                    FilledButton.tonalIcon(
+                      onPressed: () => context.openInApp(
+                        Routes.tasteShot(shot.beanId, shot.id),
                       ),
-                    ],
-                  ),
+                      icon: const Icon(Icons.star_border, size: 18),
+                      label: Text(l10n.shotTaste),
+                    ),
+                  ],
                   if (shot.notes case final notes?) ...[
                     const SizedBox(height: 4),
                     Text(notes),
@@ -253,7 +270,7 @@ class ShotCard extends ConsumerWidget {
                   value: _Action.edit,
                   child: ListTile(
                     leading: const Icon(Icons.edit_outlined),
-                    title: Text(l10n.actionEdit),
+                    title: Text(l10n.shotEditBrew),
                   ),
                 ),
                 PopupMenuItem(

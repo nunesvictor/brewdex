@@ -14,10 +14,7 @@ import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
 import 'package:brewdex/features/tasting/domain/dial_in.dart';
-import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:brewdex/features/tasting/presentation/dial_in_tip.dart';
-import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
-import 'package:brewdex/features/tasting/presentation/tasting_section.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -149,7 +146,6 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   late final _temperature = TextEditingController(
     text: _initial.temperatureC?.toString(),
   );
-  late final _notes = TextEditingController(text: _initial.notes);
 
   /// Com um moedor só, é sempre ele (o campo nem aparece).
   late String? _grinderId = switch (widget.data.grinders) {
@@ -161,17 +157,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// Pó de pacote: o formulário não pede moedor nem regulagem, no coado e
   /// no espresso (#85).
   bool get _ground => widget.bean.ground;
-  late int? _rating = _initial.rating;
   late BasketSize? _basketSize = _initial.basketSize;
 
-  /// A degustação (#76): os atributos e os sabores.
-  late final Map<TasteAttribute, TasteLevel?> _levels = {
-    TasteAttribute.acidity: _initial.acidity,
-    TasteAttribute.sweetness: _initial.sweetness,
-    TasteAttribute.bitterness: _initial.bitterness,
-    TasteAttribute.body: _initial.body,
-  };
-  late List<String> _flavors = _initial.flavors;
   late BasketWall? _basketWall = _initial.basketWall;
 
   /// Os erros aparecem só depois da primeira tentativa de salvar.
@@ -189,7 +176,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   @override
   void dispose() {
-    for (final c in [_dose, _yield, _time, _grind, _temperature, _notes]) {
+    for (final c in [_dose, _yield, _time, _grind, _temperature]) {
       c.dispose();
     }
     super.dispose();
@@ -208,13 +195,6 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     temperatureC: int.tryParse(_temperature.text.trim()),
     basketSize: _basketSize,
     basketWall: _basketWall,
-    rating: _rating,
-    notes: _notes.text,
-    flavors: _flavors,
-    acidity: _levels[TasteAttribute.acidity],
-    sweetness: _levels[TasteAttribute.sweetness],
-    bitterness: _levels[TasteAttribute.bitterness],
-    body: _levels[TasteAttribute.body],
   );
 
   /// Fechar ou salvar volta ao grão, sem deixar o formulário no histórico
@@ -232,16 +212,36 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     if (problems.isNotEmpty || _saving) return;
     setState(() => _saving = true);
     final actions = ref.read(shotActionsProvider);
-    final saved = await runSave(
-      context,
-      () => switch (widget.shot) {
-        final shot? => actions.update(shot.id, draft),
-        null => actions.create(widget.bean.id, draft),
-      },
-    );
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    String? created;
+    final saved = await runSave(context, () async {
+      switch (widget.shot) {
+        case final shot?:
+          await actions.update(shot.id, draft);
+        case null:
+          created = await actions.create(widget.bean.id, draft);
+      }
+    });
     if (!mounted) return;
     setState(() => _saving = false);
-    if (saved) _close();
+    if (!saved) return;
+    _close();
+    // A avaliação vem depois de tomar (#88): o aviso lembra e leva até ela.
+    if (created case final id?) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.shotSavedTasteLater),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.shotTaste,
+            onPressed: () =>
+                router.go(Routes.tasteShot(widget.bean.id, id), extra: true),
+          ),
+        ),
+      );
+    }
   }
 
   /// Soma [delta] gramas ao campo (vazio conta como zero; nunca abaixo de 0).
@@ -623,31 +623,6 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       ),
                     ),
                   ),
-                  gap,
-                  _RatingField(
-                    rating: _rating,
-                    onChanged: (rating) => setState(() => _rating = rating),
-                  ),
-                  gap,
-                  TastingSection(
-                    levels: _levels,
-                    onLevel: (attribute, level) =>
-                        setState(() => _levels[attribute] = level),
-                    flavors: _flavors,
-                    onFlavors: (flavors) => setState(() => _flavors = flavors),
-                  ),
-                  gap,
-                  TextField(
-                    controller: _notes,
-                    minLines: 2,
-                    maxLines: 5,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.shotNotesLabel,
-                      hintText: l10n.shotNotesHint,
-                      alignLabelWithHint: true,
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -728,41 +703,6 @@ class _StepperField extends StatelessWidget {
       ),
     ],
   );
-}
-
-/// A nota de 1 a 5 em estrelas; tocar na estrela já escolhida tira a nota.
-class _RatingField extends StatelessWidget {
-  const _RatingField({required this.rating, required this.onChanged});
-
-  final int? rating;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final color = AppColors.of(context).highlight;
-    return Row(
-      children: [
-        Text(
-          l10n.shotRatingTitle,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: 8),
-        for (var i = 1; i <= 5; i++)
-          IconButton(
-            tooltip: l10n.shotRatingLabel(i),
-            isSelected: rating == i,
-            onPressed: () => onChanged(rating == i ? null : i),
-            icon: Icon(
-              i <= (rating ?? 0) ? Icons.star : Icons.star_border,
-              color: color,
-            ),
-          ),
-      ],
-    );
-  }
 }
 
 /// O filtro (#33): tamanho e parede, cada um opcional. Tocar de novo na

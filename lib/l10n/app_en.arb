@@ -1754,5 +1754,25 @@
   "dialInLabel": "Tip",
   "@dialInLabel": {
     "description": "Dial-in tip (#78)."
+  },
+  "tastingPageTitle": "Rate",
+  "@tastingPageTitle": {
+    "description": "Title of the screen that rates a shot after drinking it (#88)."
+  },
+  "shotTaste": "Rate",
+  "@shotTaste": {
+    "description": "Button on a shot that has not been rated yet; opens the rating screen (#88)."
+  },
+  "shotUntasted": "not rated yet",
+  "@shotUntasted": {
+    "description": "Shown on a shot that has no rating, tasting or comment yet (#88)."
+  },
+  "shotSavedTasteLater": "Shot saved. Rate it after drinking.",
+  "@shotSavedTasteLater": {
+    "description": "Snackbar after saving a new shot; the action opens the rating screen (#88)."
+  },
+  "shotEditBrew": "Edit brew",
+  "@shotEditBrew": {
+    "description": "Menu action that edits the brew (dose, yield, time, equipment) of a shot (#88)."
   }
 }
