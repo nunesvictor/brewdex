@@ -68,8 +68,14 @@ class TastingSection extends StatelessWidget {
                         for (final level in TasteLevel.values)
                           ButtonSegment(
                             value: level,
-                            label: Text(
-                              tasteLevelLabel(l10n, attribute, level),
+                            // "Encorpado" não cabe inteiro em 390 px:
+                            // encolhe em vez de quebrar a linha.
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                tasteLevelLabel(l10n, attribute, level),
+                                maxLines: 1,
+                              ),
                             ),
                           ),
                       ],

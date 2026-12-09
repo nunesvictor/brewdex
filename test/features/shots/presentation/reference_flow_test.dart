@@ -125,6 +125,8 @@ void main() {
     final store = storeWith(shotsData());
     await open(tester, Routes.bean('b1'), store: store);
 
+    await tester.ensureVisible(find.text('18,5 g → 38,0 g · 24 s'));
+    await tester.pumpAndSettle();
     await openMenuOf(tester, '18,5 g → 38,0 g · 24 s');
     expect(find.text(ptText.referenceUse), findsNothing);
     await tester.tap(find.text(ptText.referenceUnset));

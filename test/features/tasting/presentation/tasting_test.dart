@@ -69,7 +69,10 @@ void main() {
     expect(shot.body, TasteLevel.medium);
     // Na lista do grão e na referência (s2 é a referência do b1).
     expect(find.text('Frutas vermelhas · Cítrico'), findsNWidgets(2));
-    expect(find.text('Muita acidez · Corpo médio'), findsOneWidget);
+    // No cartão, só o que foge do médio (#87).
+    expect(find.text('Muita acidez'), findsOneWidget);
+    expect(find.text('Muita acidez · Corpo médio'), findsNothing);
+    expect(tasteLine(ptText, shot), 'Muita acidez · Corpo médio');
   });
 
   testWidgets('desistir da roda não muda nada; um id novo não se perde', (

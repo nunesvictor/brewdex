@@ -184,8 +184,9 @@ void main() {
     expect(shot.basketSize, BasketSize.twoCups);
     expect(shot.basketWall, BasketWall.doubleWall);
     expect(find.byType(BeanDetailPane), findsOneWidget);
+    // O cartão mostra só o que mudou em relação à referência, s2 (#87).
     expect(
-      find.text('Comandante na 13 · 2 xícaras, parede dupla'),
+      find.text('Regulagem 13 · 2 xícaras · Parede dupla · 93 °C'),
       findsOneWidget,
     );
     // Sem avaliação: o aviso e o cartão levam até ela (#88).

@@ -356,5 +356,8 @@
   "shotTaste": "Avaliar",
   "shotUntasted": "sem avaliação",
   "shotSavedTasteLater": "Extração salva. Avalie depois de tomar.",
-  "shotEditBrew": "Editar preparo"
+  "shotEditBrew": "Editar preparo",
+  "shotDetailBrew": "Preparo",
+  "shotDetailTasting": "Avaliação",
+  "shotDetailTemperature": "Temperatura"
 }

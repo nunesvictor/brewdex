@@ -186,4 +186,46 @@ void main() {
       BrewMethod.espresso: 's2',
     });
   });
+
+  group('com quem o cartão se compara (#87)', () {
+    final data = shotsData();
+    Shot shot(String id) => shotById(data, id)!;
+
+    test('com referência: a referência; a própria referência, nada', () {
+      expect(setupBase(data, shot('s1'))?.id, 's2');
+      expect(setupBase(data, shot('s3'))?.id, 's2');
+      expect(setupBase(data, shot('s2')), isNull);
+    });
+
+    test('sem referência: a anterior do mesmo método; a primeira, nada', () {
+      final bare = data.copyWith(
+        beans: [for (final b in data.beans) b.copyWith(references: {})],
+      );
+      expect(setupBase(bare, shot('s1'))?.id, 's2');
+      expect(setupBase(bare, shot('s2'))?.id, 's3');
+      expect(setupBase(bare, shot('s3')), isNull);
+      // O coado não se compara com o espresso.
+      final coado = shot('s2').copyWith(method: BrewMethod.pourOver);
+      final mixed = bare.copyWith(
+        shots: [
+          for (final s in bare.shots)
+            if (s.id == 's2') coado else s,
+        ],
+      );
+      expect(setupBase(mixed, shot('s1'))?.id, 's3');
+      expect(setupBase(mixed, coado), isNull);
+    });
+
+    test('referência que sumiu, ou grão que sumiu: a anterior', () {
+      final gone = data.copyWith(
+        shots: [
+          for (final s in data.shots)
+            if (s.id != 's2') s,
+        ],
+      );
+      expect(setupBase(gone, shot('s1'))?.id, 's3');
+      final orphan = data.copyWith(beans: []);
+      expect(setupBase(orphan, shot('s1'))?.id, 's2');
+    });
+  });
 }
