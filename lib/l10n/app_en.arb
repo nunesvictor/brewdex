@@ -1799,5 +1799,89 @@
   "shotDetailTemperature": "Temperature",
   "@shotDetailTemperature": {
     "description": "Row label for the water temperature in the shot detail (#87)."
+  },
+  "milkCount": "{count, plural, =0{No milks} =1{1 milk} other{{count} milks}}",
+  "@milkCount": {
+    "description": "Milks register (#97).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milksEmptyTitle": "No milks yet",
+  "@milksEmptyTitle": {
+    "description": "Milks register (#97)."
+  },
+  "milksEmptyBody": "Add the milks you use in your drinks to find out which one works best in each.",
+  "@milksEmptyBody": {
+    "description": "Milks register (#97)."
+  },
+  "milkNew": "New milk",
+  "@milkNew": {
+    "description": "Milks register (#97)."
+  },
+  "milkEditTitle": "Edit milk",
+  "@milkEditTitle": {
+    "description": "Milks register (#97)."
+  },
+  "milkNameDuplicate": "There is already a milk with this name",
+  "@milkNameDuplicate": {
+    "description": "Milks register (#97)."
+  },
+  "milkKindLabel": "Type",
+  "@milkKindLabel": {
+    "description": "Milks register (#97)."
+  },
+  "milkKindWhole": "Whole",
+  "@milkKindWhole": {
+    "description": "Milks register (#97)."
+  },
+  "milkKindSemiSkimmed": "Semi-skimmed",
+  "@milkKindSemiSkimmed": {
+    "description": "Milks register (#97)."
+  },
+  "milkKindSkimmed": "Skimmed",
+  "@milkKindSkimmed": {
+    "description": "Milks register (#97)."
+  },
+  "milkKindLactoseFree": "Lactose-free",
+  "@milkKindLactoseFree": {
+    "description": "Milks register (#97)."
+  },
+  "milkKindPlant": "Plant-based",
+  "@milkKindPlant": {
+    "description": "Milks register (#97)."
+  },
+  "milkKindOther": "Other",
+  "@milkKindOther": {
+    "description": "Milks register (#97)."
+  },
+  "milkActions": "Actions for {name}",
+  "@milkActions": {
+    "description": "Milks register (#97).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "milkDeleteTitle": "Delete {name}?",
+  "@milkDeleteTitle": {
+    "description": "Milks register (#97).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "milkDeleteInUse": "{count, plural, =1{1 shot will have no registered milk.} other{{count} shots will have no registered milk.}}",
+  "@milkDeleteInUse": {
+    "description": "Milks register (#97).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

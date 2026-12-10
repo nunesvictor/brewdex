@@ -1,6 +1,7 @@
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_theme_mode.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
+import 'package:brewdex/features/milks/presentation/milks_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,9 +22,14 @@ void main() {
     expect(find.byType(SettingsPage), findsOneWidget);
     expect(find.byType(GrindersPane), findsNothing);
     expect(find.text(ptText.grinderCount(2)), findsOneWidget);
+    expect(find.text(ptText.milkCount(0)), findsOneWidget);
     expect(find.text(ptText.themeSystemHint), findsOneWidget);
+    // A versão fica no fim da lista, depois dos dados.
+    await tester.scrollUntilVisible(find.text(ptText.appVersion('dev')), 200);
     expect(find.text(ptText.appVersion('dev')), findsOneWidget);
 
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.grindersTitle));
     await tester.pumpAndSettle();
     expect(find.byType(GrindersPane), findsOneWidget);
@@ -33,6 +39,22 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPage), findsOneWidget);
+  });
+
+  testWidgets('no celular: Leites abre a lista de leites (#97)', (
+    tester,
+  ) async {
+    await pumpFullApp(
+      tester,
+      store: storeWith(milkData()),
+      location: Routes.settings,
+    );
+
+    expect(find.text(ptText.milkCount(2)), findsOneWidget);
+    await tester.tap(find.text(ptText.milksTitle));
+    await tester.pumpAndSettle();
+    expect(find.byType(MilksPane), findsOneWidget);
+    expect(find.text('Italac integral'), findsOneWidget);
   });
 
   testWidgets('troca o tema na hora e guarda a escolha', (tester) async {
@@ -75,6 +97,16 @@ void main() {
     );
     expect(tile.selected, isTrue);
     expect(tile.trailing, isNull);
+    final milks = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, ptText.milksTitle),
+    );
+    expect(milks.selected, isFalse);
+
+    // Tocar em Leites troca o cadastro ao lado.
+    await tester.tap(find.text(ptText.milksTitle));
+    await tester.pumpAndSettle();
+    expect(find.byType(MilksPane), findsOneWidget);
+    expect(find.byType(GrindersPane), findsNothing);
   });
 
   testWidgets('em inglês', (tester) async {

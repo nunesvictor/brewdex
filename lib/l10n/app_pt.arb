@@ -361,5 +361,21 @@
   "shotEditBrew": "Editar preparo",
   "shotDetailBrew": "Preparo",
   "shotDetailTasting": "Avaliação",
-  "shotDetailTemperature": "Temperatura"
+  "shotDetailTemperature": "Temperatura",
+  "milkCount": "{count, plural, =0{Nenhum leite} =1{1 leite} other{{count} leites}}",
+  "milksEmptyTitle": "Nenhum leite ainda",
+  "milksEmptyBody": "Cadastre os leites que você usa nas bebidas para descobrir qual fica melhor em cada uma.",
+  "milkNew": "Novo leite",
+  "milkEditTitle": "Editar leite",
+  "milkNameDuplicate": "Já existe um leite com esse nome",
+  "milkKindLabel": "Tipo",
+  "milkKindWhole": "Integral",
+  "milkKindSemiSkimmed": "Semidesnatado",
+  "milkKindSkimmed": "Desnatado",
+  "milkKindLactoseFree": "Sem lactose",
+  "milkKindPlant": "Vegetal",
+  "milkKindOther": "Outro",
+  "milkActions": "Ações do {name}",
+  "milkDeleteTitle": "Apagar o {name}?",
+  "milkDeleteInUse": "{count, plural, =1{1 extração vai ficar sem leite cadastrado.} other{{count} extrações vão ficar sem leite cadastrado.}}"
 }
