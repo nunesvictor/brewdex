@@ -409,5 +409,13 @@
   "comparePrevious": "A anterior",
   "compareSwap": "Trocar a outra",
   "compareRating": "Nota",
-  "compareNotesHint": "Os comentários ficam fora da comparação: estão no detalhe de cada extração."
+  "compareNotesHint": "Os comentários ficam fora da comparação: estão no detalhe de cada extração.",
+  "beanRoastLabel": "Torra",
+  "beanRoastUnknown": "Não informada",
+  "roastLight": "Clara",
+  "roastMediumLight": "Média-clara",
+  "roastMedium": "Média",
+  "roastMediumDark": "Média-escura",
+  "roastDark": "Escura",
+  "beanRoastFact": "Torra {level}"
 }

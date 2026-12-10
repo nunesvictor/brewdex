@@ -9,6 +9,10 @@ part 'bean.g.dart';
 /// `CoffeeProcessLabel`); no JSON vai o nome do valor (`natural`).
 enum CoffeeProcess { natural, washed, honey, anaerobic, other }
 
+/// A torra do café (#103), da mais clara para a mais escura: a ordem conta
+/// na dica de moagem (#104).
+enum RoastLevel { light, mediumLight, medium, mediumDark, dark }
+
 /// Um grão (um pacote de café).
 @freezed
 abstract class Bean with _$Bean {
@@ -41,6 +45,13 @@ abstract class Bean with _$Bean {
     // Pacote acabou: sai da lista, mas as extrações continuam guardadas.
     @Default(false) bool archived,
     String? notes,
+    // A torra (#103, formato v7). Um valor que este app não conhece vira
+    // `null`.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    RoastLevel? roastLevel,
+    // O pacote anterior do mesmo café (#106): o primeiro espresso do novo
+    // começa pela referência dele.
+    String? previousBeanId,
   }) = _Bean;
 
   factory Bean.fromJson(Map<String, dynamic> json) => _$BeanFromJson(json);
