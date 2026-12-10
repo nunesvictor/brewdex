@@ -46,9 +46,11 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) =>
       SyncProblemKind.failed => l10n.syncErrorFailed(problem.detail ?? ''),
     };
 
-/// "3 grãos · 1 moedor · 42 extrações", na escolha da primeira conexão.
+/// "3 grãos · 1 moedor · 42 extrações · 2 leites", na escolha da primeira conexão.
 String syncCounts(AppLocalizations l10n, BrewDataCounts counts) => [
   l10n.syncCountBeans(counts.beans),
   l10n.syncCountGrinders(counts.grinders),
   l10n.syncCountShots(counts.shots),
+  // Os leites (v0.7) só quando há: quem não faz bebida com leite não vê.
+  if (counts.milks > 0) l10n.syncCountMilks(counts.milks),
 ].join(' · ');

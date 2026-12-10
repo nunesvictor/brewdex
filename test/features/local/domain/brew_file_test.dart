@@ -1,6 +1,7 @@
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/brew_file.dart';
+import 'package:brewdex/features/milks/domain/milk.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fixtures.dart';
@@ -128,6 +129,28 @@ void main() {
       );
 
       expect(merged.data.grinders.map((g) => g.id), ['g1', 'g2']);
+    });
+
+    test('os leites (#93) também se juntam e se apagam', () {
+      final milk = Milk(
+        id: 'm1',
+        name: 'Italac integral',
+        createdAt: DateTime.utc(2026, 12, 10),
+      );
+      final withMilk = BrewFile.of(BrewData(milks: [milk]));
+      final deleted = withMilk.changed(
+        const BrewData(),
+        DateTime.utc(2026, 12, 11),
+      );
+
+      expect(
+        mergeBrewFiles(const BrewFile(data: BrewData()), withMilk).data.milks,
+        [milk],
+      );
+      expect(deleted.deleted, {
+        'milks': {'m1': DateTime.utc(2026, 12, 11).toIso8601String()},
+      });
+      expect(mergeBrewFiles(withMilk, deleted).data.milks, isEmpty);
     });
 
     test('nos dois lados, vale a mudança mais recente', () {

@@ -1,6 +1,7 @@
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
+import 'package:brewdex/features/milks/domain/milk.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,7 +22,7 @@ void main() {
     final json = encodeBrewData(data);
 
     expect(json['schemaVersion'], currentSchemaVersion);
-    expect(json.keys, containsAll(['grinders', 'beans', 'shots']));
+    expect(json.keys, containsAll(['grinders', 'beans', 'shots', 'milks']));
     expect(decodeBrewData(json), data);
   });
 
@@ -62,7 +63,7 @@ void main() {
   });
 
   test('migra passo a passo um documento antigo', () {
-    // Uma v6 de mentira: a v1→2 renomeia `mills` para `grinders`; as
+    // Uma v7 de mentira: a v1→2 renomeia `mills` para `grinders`; as
     // seguintes não mudam nada.
     final steps = <int, Migration>{
       1: (json) => {...json, 'grinders': json['mills']}..remove('mills'),
@@ -70,6 +71,7 @@ void main() {
       3: (json) => json,
       4: (json) => json,
       5: (json) => json,
+      6: (json) => json,
     };
 
     final migrated = decodeBrewData(
@@ -77,7 +79,7 @@ void main() {
         'schemaVersion': 1,
         'mills': [data.grinders.single.toJson()],
       },
-      current: 6,
+      current: 7,
       steps: steps,
     );
 
@@ -110,13 +112,13 @@ void main() {
 
     final file = decodeBrewFile(v1);
 
-    expect(currentSchemaVersion, 5);
+    expect(currentSchemaVersion, 6);
     expect(file.data.beans.single.name, 'Catucaí');
     expect(file.data.beans.single.openedDate, isNull);
     // Sem histórico, o grão "mudou" quando foi criado (#43).
     expect(file.updatedAt['beans'], {'b1': '2026-11-28T09:00:00.000Z'});
     expect(file.deleted, isEmpty);
-    expect(encodeBrewFile(file)['schemaVersion'], 5);
+    expect(encodeBrewFile(file)['schemaVersion'], 6);
   });
 
   test('um documento da v0.2 (formato 2) ganha os campos do sync', () {
@@ -226,5 +228,78 @@ void main() {
     expect(data.beans.single.packNotes, isEmpty);
     expect(data.shots.single.flavors, isEmpty);
     expect(data.shots.single.acidity, isNull);
+  });
+
+  group('formato 6 (#93)', () {
+    final shot = {
+      'id': 's1',
+      'beanId': 'b1',
+      'doseGrams': 15.0,
+      'yieldGrams': 30.0,
+      'timeSeconds': 27,
+      'createdAt': '2026-12-10T09:00:00.000Z',
+    };
+
+    test('um documento da v0.6 (formato 5) começa sem leites nem bebida', () {
+      final data = decodeBrewData({
+        'schemaVersion': 5,
+        'grinders': <Object>[],
+        'beans': <Object>[],
+        'shots': [shot],
+      });
+
+      expect(data.milks, isEmpty);
+      expect(data.shots.single.drink, isNull);
+      expect(data.shots.single.milkAmount, isNull);
+    });
+
+    test('grava e lê os leites e a bebida', () {
+      final data = BrewData(
+        milks: [
+          Milk(
+            id: 'm1',
+            name: 'Italac integral',
+            kind: MilkKind.whole,
+            createdAt: DateTime.utc(2026, 12, 10),
+          ),
+        ],
+        shots: [
+          Shot.fromJson(shot).copyWith(
+            drink: Drink.cappuccino,
+            milkId: 'm1',
+            milkAmount: 125,
+            milkUnit: MilkUnit.g,
+            foam: Foam.thick,
+          ),
+        ],
+      );
+
+      final json = encodeBrewData(data);
+
+      expect(((json['shots'] as List).single as Map)['drink'], 'cappuccino');
+      expect(decodeBrewData(json), data);
+    });
+
+    test('valores de uma versão mais nova viram vazio', () {
+      final data = decodeBrewData({
+        'schemaVersion': 6,
+        'milks': [
+          {
+            'id': 'm1',
+            'name': 'Aveia',
+            'kind': 'oat',
+            'createdAt': '2026-12-10T09:00:00.000Z',
+          },
+        ],
+        'shots': [
+          {...shot, 'drink': 'cortadito', 'milkUnit': 'oz', 'foam': 'dry'},
+        ],
+      });
+
+      expect(data.milks.single.kind, isNull);
+      expect(data.shots.single.drink, isNull);
+      expect(data.shots.single.milkUnit, isNull);
+      expect(data.shots.single.foam, isNull);
+    });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/milks/domain/milk.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 
 /// Datas por tipo de registro e id: `{"shots": {"s1": "2026-12-01T…Z"}}`.
@@ -266,7 +267,7 @@ BrewFile mergeBrewFiles(BrewFile a, BrewFile b) {
   );
 }
 
-/// Um tipo de registro, para as contas acima valerem para os três.
+/// Um tipo de registro, para as contas acima valerem para todos.
 class _Kind<T extends Object> {
   const _Kind({
     required this.key,
@@ -320,6 +321,14 @@ final _kinds = <_Kind>[
     createdAtOf: (r) => r.createdAt,
     toJsonOf: (r) => r.toJson(),
     put: (d, r) => d.copyWith(shots: r),
+  ),
+  _Kind<Milk>(
+    key: 'milks',
+    all: (d) => d.milks,
+    idOf: (r) => r.id,
+    createdAtOf: (r) => r.createdAt,
+    toJsonOf: (r) => r.toJson(),
+    put: (d, r) => d.copyWith(milks: r),
   ),
 ];
 

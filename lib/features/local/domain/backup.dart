@@ -30,10 +30,11 @@ BrewFile decodeBackup(List<int> bytes) {
 }
 
 /// Quanto há num documento, para comparar antes de substituir.
-typedef BrewDataCounts = ({int beans, int grinders, int shots});
+typedef BrewDataCounts = ({int beans, int grinders, int shots, int milks});
 
 BrewDataCounts countData(BrewData data) => (
   beans: data.beans.length,
   grinders: data.grinders.length,
   shots: data.shots.length,
+  milks: data.milks.length,
 );

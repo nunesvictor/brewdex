@@ -18,7 +18,6 @@ Tudo que queremos fazer e ainda não tem versão. Ao planejar uma versão, os it
 ## Degustação
 | Ideia | Notas |
 | --- | --- |
-| Comparar extrações do mesmo grão | Lado a lado, com o que mudou entre elas destacado. Saiu da v0.5.0 (decidido em 2026-12-05); com os sabores e os atributos da v0.5, a comparação fica mais rica. |
 
 ## Plataforma
 | Ideia | Notas |
