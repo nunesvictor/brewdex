@@ -401,5 +401,13 @@
   "foamThin": "Fina",
   "foamCreamy": "Cremosa",
   "foamThick": "Alta",
-  "shotDrinkNoDialIn": "Sem dica de dial-in: o leite esconde a acidez e o amargor. A dica só vale para o espresso puro."
+  "shotDrinkNoDialIn": "Sem dica de dial-in: o leite esconde a acidez e o amargor. A dica só vale para o espresso puro.",
+  "shotCompare": "Comparar",
+  "compareWith": "Comparar com",
+  "compareHint": "As outras extrações do grão, do mesmo método: a referência primeiro, depois da mais recente para a mais antiga.",
+  "compareThis": "Esta · {when}",
+  "comparePrevious": "A anterior",
+  "compareSwap": "Trocar a outra",
+  "compareRating": "Nota",
+  "compareNotesHint": "Os comentários ficam fora da comparação: estão no detalhe de cada extração."
 }

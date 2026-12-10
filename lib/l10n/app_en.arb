@@ -2004,5 +2004,42 @@
   "shotDrinkNoDialIn": "No dial-in tip: milk hides acidity and bitterness. The tip only applies to straight espresso.",
   "@shotDrinkNoDialIn": {
     "description": "Milk drink in the shot (#94)."
+  },
+  "shotCompare": "Compare",
+  "@shotCompare": {
+    "description": "Compare shots (#95)."
+  },
+  "compareWith": "Compare with",
+  "@compareWith": {
+    "description": "Compare shots (#95)."
+  },
+  "compareHint": "Other shots of this coffee with the same method: the reference first, then newest to oldest.",
+  "@compareHint": {
+    "description": "Compare shots (#95)."
+  },
+  "compareThis": "This one · {when}",
+  "@compareThis": {
+    "description": "Compare shots (#95).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "comparePrevious": "The previous one",
+  "@comparePrevious": {
+    "description": "Compare shots (#95)."
+  },
+  "compareSwap": "Change the other",
+  "@compareSwap": {
+    "description": "Compare shots (#95)."
+  },
+  "compareRating": "Rating",
+  "@compareRating": {
+    "description": "Compare shots (#95)."
+  },
+  "compareNotesHint": "Comments stay out of the comparison: they are in each shot's detail.",
+  "@compareNotesHint": {
+    "description": "Compare shots (#95)."
   }
 }

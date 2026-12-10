@@ -299,6 +299,30 @@ Shot? setupBase(BrewData data, Shot shot) {
   if (referenceId != null) {
     if (shotById(data, referenceId) case final reference?) return reference;
   }
+  return previousShot(data, shot);
+}
+
+/// As extrações com que [shot] pode ser comparada (#95): as outras do
+/// mesmo grão e método, a referência primeiro e depois da mais recente
+/// para a mais antiga.
+List<Shot> compareCandidates(BrewData data, Shot shot) {
+  final referenceId = switch (data.beans.where((b) => b.id == shot.beanId)) {
+    final beans when beans.isNotEmpty => beans.first.references[shot.method],
+    _ => null,
+  };
+  final others = shotsOfBeanNewestFirst(
+    data,
+    shot.beanId,
+  ).where((s) => s.method == shot.method && s.id != shot.id).toList();
+  return [
+    ...others.where((s) => s.id == referenceId),
+    ...others.where((s) => s.id != referenceId),
+  ];
+}
+
+/// A extração do mesmo grão e método feita logo antes de [shot], ou
+/// `null`.
+Shot? previousShot(BrewData data, Shot shot) {
   final older = shotsOfBeanNewestFirst(data, shot.beanId)
       .where((s) => s.method == shot.method)
       .skipWhile((s) => s.id != shot.id)

@@ -365,4 +365,29 @@ void main() {
       expect(defaultMilkUnit(BrewData(shots: [shots.first])), MilkUnit.ml);
     });
   });
+
+  group('comparar (#95)', () {
+    test('as outras do grão e método: a referência primeiro', () {
+      final s3 = shotById(data, 's3')!;
+      // s2 é a referência; depois, da mais recente para a mais antiga.
+      expect(compareCandidates(data, s3).map((s) => s.id), ['s2', 's1']);
+      expect(compareCandidates(data, shotById(data, 's2')!).map((s) => s.id), [
+        's1',
+        's3',
+      ]);
+      final alone = data.copyWith(shots: [shotById(data, 's1')!]);
+      expect(compareCandidates(alone, alone.shots.single), isEmpty);
+      // Sem o grão (apagado), sem referência.
+      final orphan = data.copyWith(beans: const []);
+      expect(
+        compareCandidates(orphan, shotById(data, 's3')!).map((s) => s.id),
+        ['s1', 's2'],
+      );
+    });
+
+    test('a anterior do mesmo método', () {
+      expect(previousShot(data, shotById(data, 's1')!)?.id, 's2');
+      expect(previousShot(data, shotById(data, 's3')!), isNull);
+    });
+  });
 }

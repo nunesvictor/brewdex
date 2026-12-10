@@ -8,6 +8,7 @@ import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/milks/presentation/milks_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/presentation/shot_compare_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_detail_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_tasting_page.dart';
@@ -40,6 +41,10 @@ abstract final class Routes {
 
   static String editShot(String beanId, String shotId) =>
       '/beans/$beanId/shots/$shotId/edit';
+
+  /// Duas extrações do grão lado a lado (#95).
+  static String compareShots(String beanId, String shotId, String otherId) =>
+      '/beans/$beanId/shots/$shotId/compare/$otherId';
 
   /// A avaliação da extração, depois de tomar (#88).
   static String tasteShot(String beanId, String shotId) =>
@@ -128,6 +133,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                           shotId: state.pathParameters['shotId']!,
                           openedInApp: openedInApp(state),
                         ),
+                        routes: [
+                          // Filha do detalhe: voltar leva a ele.
+                          GoRoute(
+                            path: 'compare/:otherId',
+                            builder: (_, state) => ShotComparePage(
+                              beanId: state.pathParameters['id']!,
+                              shotId: state.pathParameters['shotId']!,
+                              otherId: state.pathParameters['otherId']!,
+                              openedInApp: openedInApp(state),
+                            ),
+                          ),
+                        ],
                       ),
                       GoRoute(
                         path: 'shots/:shotId/taste',
