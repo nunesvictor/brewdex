@@ -417,5 +417,17 @@
   "roastMedium": "Média",
   "roastMediumDark": "Média-escura",
   "roastDark": "Escura",
-  "beanRoastFact": "Torra {level}"
+  "beanRoastFact": "Torra {level}",
+  "roastHintTitle": "Primeiro espresso do {name} · torra {level}",
+  "roastHintSame": "Mesma torra do {base}: comece perto da regulagem que funcionou nele, no {grinder}.",
+  "roastHintCompare": "Comece {direction} que no {base} (torra {level}), no {grinder}.",
+  "roastSlightlyFiner": "um pouco mais fino",
+  "roastFiner": "mais fino",
+  "roastSlightlyCoarser": "um pouco mais grosso",
+  "roastCoarser": "mais grosso",
+  "roastGeneralLight": "Torra {level}: moagem mais fina, água de 93 a 96 °C, proporção até 1:2,5.",
+  "roastGeneralLightGround": "Torra {level}: água de 93 a 96 °C, proporção até 1:2,5.",
+  "roastGeneralMedium": "Torra {level}: água de 90 a 94 °C, proporção em torno de 1:2.",
+  "roastGeneralDark": "Torra {level}: moagem mais grossa, água de 88 a 91 °C, proporção de 1:2 ou menos.",
+  "roastGeneralDarkGround": "Torra {level}: água de 88 a 91 °C, proporção de 1:2 ou menos."
 }

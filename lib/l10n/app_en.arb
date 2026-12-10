@@ -2078,5 +2078,108 @@
         "type": "String"
       }
     }
+  },
+  "roastHintTitle": "First espresso of {name} · {level} roast",
+  "@roastHintTitle": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "roastHintSame": "Same roast as {base}: start near the setting that worked there, on the {grinder}.",
+  "@roastHintSame": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "grinder": {
+        "type": "String"
+      }
+    }
+  },
+  "roastHintCompare": "Start {direction} than for {base} ({level} roast), on the {grinder}.",
+  "@roastHintCompare": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      },
+      "base": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      },
+      "grinder": {
+        "type": "String"
+      }
+    }
+  },
+  "roastSlightlyFiner": "slightly finer",
+  "@roastSlightlyFiner": {
+    "description": "Grind hint from the roast on the first espresso (#104)."
+  },
+  "roastFiner": "finer",
+  "@roastFiner": {
+    "description": "Grind hint from the roast on the first espresso (#104)."
+  },
+  "roastSlightlyCoarser": "slightly coarser",
+  "@roastSlightlyCoarser": {
+    "description": "Grind hint from the roast on the first espresso (#104)."
+  },
+  "roastCoarser": "coarser",
+  "@roastCoarser": {
+    "description": "Grind hint from the roast on the first espresso (#104)."
+  },
+  "roastGeneralLight": "For a {level} roast: finer grind, water at 93–96 °C, ratio up to 1:2.5.",
+  "@roastGeneralLight": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "roastGeneralLightGround": "For a {level} roast: water at 93–96 °C, ratio up to 1:2.5.",
+  "@roastGeneralLightGround": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "roastGeneralMedium": "For a {level} roast: water at 90–94 °C, ratio around 1:2.",
+  "@roastGeneralMedium": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "roastGeneralDark": "For a {level} roast: coarser grind, water at 88–91 °C, ratio of 1:2 or less.",
+  "@roastGeneralDark": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "roastGeneralDarkGround": "For a {level} roast: water at 88–91 °C, ratio of 1:2 or less.",
+  "@roastGeneralDarkGround": {
+    "description": "Grind hint from the roast on the first espresso (#104).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
   }
 }
