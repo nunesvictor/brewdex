@@ -11,9 +11,11 @@ import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/milks/domain/milk_rules.dart';
 import 'package:brewdex/features/milks/presentation/milks_page.dart';
+import 'package:brewdex/features/shots/domain/roast_hint.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/drink_fields.dart';
+import 'package:brewdex/features/shots/presentation/roast_hint_box.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
 import 'package:brewdex/features/tasting/domain/dial_in.dart';
@@ -324,6 +326,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
         )
       : null;
 
+  /// A dica pela torra (#104): só numa nova de espresso sem extração de
+  /// onde partir.
+  RoastHint? get _roastHint =>
+      widget.shot == null && _source == null && !_pourOver
+      ? roastHint(widget.data, widget.bean, grinderId: _grinderId)
+      : null;
+
   String? _error(ShotFieldProblem problem, String message) =>
       _problems.contains(problem) ? message : null;
 
@@ -375,6 +384,15 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // O primeiro espresso do grão: a dica pela torra (#104).
+                  if (_roastHint case final hint?) ...[
+                    RoastHintBox(
+                      bean: widget.bean,
+                      hint: hint,
+                      grinder: grinderById(widget.data, _grinderId)?.name ?? '',
+                    ),
+                    gap,
+                  ],
                   if (source != null) ...[
                     DecoratedBox(
                       decoration: BoxDecoration(
