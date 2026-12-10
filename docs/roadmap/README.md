@@ -14,8 +14,8 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
-| v0.5.0 | lançada em 2026-12-05 (degustação: sabores, atributos, notas do pacote e dica de dial-in); patch v0.5.1 (pó de pacote no espresso) | [v0.5.0.md](v0.5.0.md) |
-| v0.6.0 | planejada (cartão enxuto, detalhe da extração e avaliação depois de tomar) | [v0.6.0.md](v0.6.0.md) |
+| v0.6.0 | lançada em 2026-12-09 (cartão enxuto, detalhe da extração e avaliação depois de tomar), testada no iPhone | [v0.6.0.md](v0.6.0.md) |
+| v0.5.0 | lançada em 2026-12-05 (degustação: sabores, atributos, notas do pacote e dica de dial-in), testada no iPhone; patch v0.5.1 (pó de pacote no espresso) | [v0.5.0.md](v0.5.0.md) |
 | v0.4.0 | lançada em 2026-12-02 (coado no suporte Melitta, referência por método, pó já moído), testada no iPhone; patches v0.4.1 (proporção nos dois sentidos) e v0.4.2 (splash) | [v0.4.0.md](v0.4.0.md) |
 | v0.3.0 | lançada em 2026-12-01 (sync pelo Dropbox), testada no iPhone e no computador; patches v0.3.1 (navegação, texto de Dados, correções do sync, Pages) e v0.3.2 (gesto de voltar do iPhone) | [v0.3.0.md](v0.3.0.md) |
 | v0.2.0 | lançada em 2026-12-01 (o grão e o dia a dia: data de abertura, frescor, peso restante, filtro, offline); teste no iPhone quando chegar um pacote novo | [v0.2.0.md](v0.2.0.md) |
