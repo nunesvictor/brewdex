@@ -1,6 +1,7 @@
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/milks/domain/milk.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 
 final fixtureDate = DateTime.utc(2026, 11, 28, 9);
@@ -22,6 +23,40 @@ BrewData grinderData({int shots = 12}) => BrewData(
         timeSeconds: 28,
         createdAt: fixtureDate,
         grinderId: 'g1',
+      ),
+  ],
+);
+
+/// Dois leites (#97): o Italac integral (m1) com [shots] extrações e o
+/// Piracanjuba zero lactose (m2) sem nenhuma.
+BrewData milkData({int shots = 2}) => BrewData(
+  milks: [
+    Milk(
+      id: 'm1',
+      name: 'Italac integral',
+      kind: MilkKind.whole,
+      createdAt: fixtureDate,
+    ),
+    Milk(
+      id: 'm2',
+      name: 'Piracanjuba zero lactose',
+      kind: MilkKind.lactoseFree,
+      createdAt: fixtureDate,
+    ),
+  ],
+  shots: [
+    for (var i = 0; i < shots; i++)
+      Shot(
+        id: 's$i',
+        beanId: 'b1',
+        doseGrams: 15,
+        yieldGrams: 30,
+        timeSeconds: 27,
+        createdAt: fixtureDate,
+        drink: Drink.cappuccino,
+        milkId: 'm1',
+        milkAmount: 125,
+        milkUnit: MilkUnit.g,
       ),
   ],
 );

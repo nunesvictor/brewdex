@@ -5,6 +5,7 @@ import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
+import 'package:brewdex/features/milks/presentation/milks_page.dart';
 import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_detail_page.dart';
@@ -48,6 +49,7 @@ abstract final class Routes {
 
   /// Ajustes → Moedores.
   static const grinders = '$settings/grinders';
+  static const milks = '$settings/milks';
 
   /// Ajustes → Sincronização (#44).
   static const sync = '$settings/sync';
@@ -152,6 +154,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'grinders',
                     builder: (_, _) => const GrindersPage(),
                   ),
+                  GoRoute(path: 'milks', builder: (_, _) => const MilksPage()),
                   GoRoute(path: 'sync', builder: (_, _) => const SyncPage()),
                 ],
               ),
