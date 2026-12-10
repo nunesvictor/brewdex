@@ -429,5 +429,12 @@
   "roastGeneralLightGround": "Torra {level}: água de 93 a 96 °C, proporção até 1:2,5.",
   "roastGeneralMedium": "Torra {level}: água de 90 a 94 °C, proporção em torno de 1:2.",
   "roastGeneralDark": "Torra {level}: moagem mais grossa, água de 88 a 91 °C, proporção de 1:2 ou menos.",
-  "roastGeneralDarkGround": "Torra {level}: água de 88 a 91 °C, proporção de 1:2 ou menos."
+  "roastGeneralDarkGround": "Torra {level}: água de 88 a 91 °C, proporção de 1:2 ou menos.",
+  "beanNewPack": "Novo pacote deste café",
+  "beanNewPackTitle": "Novo pacote do {name}",
+  "beanNewPackCopied": "Veio do pacote anterior (aberto em {date}): torrefação, nome, origem, processo, torra, notas do pacote e peso. As datas ficam vazias.",
+  "beanArchivePrevious": "Arquivar o pacote anterior",
+  "beanArchivePreviousHint": "As extrações dele continuam guardadas.",
+  "shotPrefilledPreviousPack": "Preenchida com a referência do pacote anterior (aberto em {date}).",
+  "shotPrefilledPreviousPackLatest": "Preenchida com a última extração do pacote anterior (aberto em {date})."
 }

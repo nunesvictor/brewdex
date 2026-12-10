@@ -1,4 +1,6 @@
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
@@ -49,14 +51,26 @@ class ArchivedBeansPage extends ConsumerWidget {
                           l10n.beanShotCount(shotsOfBean(data, bean.id)),
                         ].join(' · '),
                       ),
-                      trailing: TextButton(
-                        onPressed: () => runSave(
-                          context,
-                          () => ref
-                              .read(beanActionsProvider)
-                              .setArchived(bean.id, archived: false),
-                        ),
-                        child: Text(l10n.actionUnarchive),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Acabou e comprou de novo (#106).
+                          IconButton(
+                            tooltip: l10n.beanNewPack,
+                            icon: const Icon(Icons.content_copy_outlined),
+                            onPressed: () =>
+                                context.openInApp(Routes.newPackOf(bean.id)),
+                          ),
+                          TextButton(
+                            onPressed: () => runSave(
+                              context,
+                              () => ref
+                                  .read(beanActionsProvider)
+                                  .setArchived(bean.id, archived: false),
+                            ),
+                            child: Text(l10n.actionUnarchive),
+                          ),
+                        ],
                       ),
                     ),
                   ),

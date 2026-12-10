@@ -15,11 +15,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Novo grão ou, com [beanId], editar um grão. Tela cheia, por cima da
-/// navegação.
+/// navegação. Com [fromBeanId], o novo grão é um novo pacote desse (#106).
 class BeanFormPage extends StatelessWidget {
-  const BeanFormPage({super.key, this.beanId, this.openedInApp = false});
+  const BeanFormPage({
+    super.key,
+    this.beanId,
+    this.fromBeanId,
+    this.openedInApp = false,
+  });
 
   final String? beanId;
+  final String? fromBeanId;
 
   /// Aberto de dentro do app: sair volta no histórico (#51).
   final bool openedInApp;
@@ -34,13 +40,26 @@ class BeanFormPage extends StatelessWidget {
           body: Center(child: Text(context.l10n.beanNotFound)),
         );
       }
-      return _BeanForm(data: data, bean: bean, openedInApp: openedInApp);
+      return _BeanForm(
+        data: data,
+        bean: bean,
+        // Um pacote anterior que não existe mais: um grão novo comum.
+        previous: bean == null && fromBeanId != null
+            ? beanById(data, fromBeanId!)
+            : null,
+        openedInApp: openedInApp,
+      );
     },
   );
 }
 
 class _BeanForm extends ConsumerStatefulWidget {
-  const _BeanForm({required this.data, this.bean, this.openedInApp = false});
+  const _BeanForm({
+    required this.data,
+    this.bean,
+    this.previous,
+    this.openedInApp = false,
+  });
 
   final BrewData data;
   final bool openedInApp;
@@ -48,34 +67,46 @@ class _BeanForm extends ConsumerStatefulWidget {
   /// O grão sendo editado; `null` num grão novo.
   final Bean? bean;
 
+  /// Num novo pacote (#106), o pacote anterior, de onde vem o cadastro.
+  final Bean? previous;
+
   @override
   ConsumerState<_BeanForm> createState() => _BeanFormState();
 }
 
 class _BeanFormState extends ConsumerState<_BeanForm> {
-  late final _roaster = TextEditingController(text: widget.bean?.roaster);
-  late final _name = TextEditingController(text: widget.bean?.name);
-  late final _origin = TextEditingController(text: widget.bean?.origin);
-  late final _variety = TextEditingController(text: widget.bean?.variety);
-  late final _notes = TextEditingController(text: widget.bean?.notes);
-  late final _bag = TextEditingController(
-    text: switch (widget.bean) {
-      final bean? => BeanDraft.of(bean).bagGrams,
-      null => null,
-    },
-  );
-  late CoffeeProcess? _process = widget.bean?.process;
-  late RoastLevel? _roast = widget.bean?.roastLevel;
-  late bool _ground = widget.bean?.ground ?? false;
-  late List<String> _packNotes = widget.bean?.packNotes ?? const [];
-  late DateTime? _roastDate = widget.bean?.roastDate;
+  /// De onde o formulário começa: o grão editado, o pacote anterior (#106)
+  /// ou nada.
+  late final BeanDraft? _start = switch ((widget.bean, widget.previous)) {
+    (final bean?, _) => BeanDraft.of(bean),
+    (null, final previous?) => BeanDraft.newPackOf(previous),
+    (null, null) => null,
+  };
+
+  late final _roaster = TextEditingController(text: _start?.roaster);
+  late final _name = TextEditingController(text: _start?.name);
+  late final _origin = TextEditingController(text: _start?.origin);
+  late final _variety = TextEditingController(text: _start?.variety);
+  late final _notes = TextEditingController(text: _start?.notes);
+  late final _bag = TextEditingController(text: _start?.bagGrams);
+  late CoffeeProcess? _process = _start?.process;
+  late RoastLevel? _roast = _start?.roastLevel;
+  late bool _ground = _start?.ground ?? false;
+  late List<String> _packNotes = _start?.packNotes ?? const [];
+  late DateTime? _roastDate = _start?.roastDate;
 
   /// No grão novo, hoje: o pacote costuma ser cadastrado quando é aberto
-  /// (#30). Dá para trocar ou limpar.
-  late DateTime? _openedDate = switch (widget.bean) {
-    final bean? => bean.openedDate,
-    null => DateUtils.dateOnly(_today),
+  /// (#30). Dá para trocar ou limpar. No novo pacote (#106), vazia, como no
+  /// mock: o pacote pode ainda estar fechado.
+  late DateTime? _openedDate = switch ((widget.bean, widget.previous)) {
+    (final bean?, _) => bean.openedDate,
+    (null, _?) => null,
+    (null, null) => DateUtils.dateOnly(_today),
   };
+
+  /// Arquivar o pacote anterior ao salvar o novo (#106): ligado, o normal é
+  /// o outro ter acabado.
+  bool _archivePrevious = true;
 
   /// Os erros aparecem só depois da primeira tentativa de salvar.
   Set<BeanFieldProblem> _problems = const {};
@@ -106,9 +137,10 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
 
   DateTime get _today => ref.read(clockProvider)();
 
-  /// Fechar volta à tela de onde o formulário foi aberto (o grão, ou a
-  /// lista num grão novo), sem deixá-lo no histórico (#51).
-  void _close() => context.leave(ref, switch (widget.bean) {
+  /// Fechar volta à tela de onde o formulário foi aberto (o grão, o pacote
+  /// anterior num novo pacote, ou a lista num grão novo), sem deixá-lo no
+  /// histórico (#51).
+  void _close() => context.leave(ref, switch (widget.bean ?? widget.previous) {
     final bean? => Routes.bean(bean.id),
     null => Routes.home,
   }, openedInApp: widget.openedInApp);
@@ -123,7 +155,12 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     var id = widget.bean?.id;
     final saved = await runSave(context, () async {
       if (id == null) {
-        id = await actions.create(draft);
+        id = await actions.create(
+          draft,
+          previous: widget.previous?.id,
+          archivePrevious:
+              _archivePrevious && !(widget.previous?.archived ?? true),
+        );
       } else {
         await actions.update(id!, draft);
       }
@@ -179,7 +216,11 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
           icon: const Icon(Icons.close),
           onPressed: _close,
         ),
-        title: Text(widget.bean == null ? l10n.beanNew : l10n.beanEditTitle),
+        title: Text(switch ((widget.bean, widget.previous)) {
+          (_?, _) => l10n.beanEditTitle,
+          (null, final previous?) => l10n.beanNewPackTitle(previous.name),
+          (null, null) => l10n.beanNew,
+        }),
         actions: [
           TextButton(onPressed: _save, child: Text(l10n.actionSave)),
           const SizedBox(width: 8),
@@ -194,6 +235,42 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.previous case final previous?) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.content_copy_outlined,
+                              size: 18,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.beanNewPackCopied(
+                                  formatDayMonth(l10n, packOpenedOn(previous)),
+                                ),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    gap,
+                  ],
                   _RoasterField(
                     controller: _roaster,
                     data: widget.data,
@@ -341,6 +418,19 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                       alignLabelWithHint: true,
                     ),
                   ),
+                  // Só quando o anterior ainda está aberto (#106).
+                  if (widget.previous case final previous?
+                      when !previous.archived) ...[
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      title: Text(l10n.beanArchivePrevious),
+                      subtitle: Text(l10n.beanArchivePreviousHint),
+                      value: _archivePrevious,
+                      onChanged: (archive) =>
+                          setState(() => _archivePrevious = archive),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -2181,5 +2181,53 @@
         "type": "String"
       }
     }
+  },
+  "beanNewPack": "New pack of this coffee",
+  "@beanNewPack": {
+    "description": "Novo pacote de um café já cadastrado (#106)."
+  },
+  "beanNewPackTitle": "New pack of {name}",
+  "@beanNewPackTitle": {
+    "description": "Novo pacote de um café já cadastrado (#106).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "beanNewPackCopied": "Copied from the previous pack (opened {date}): roaster, name, origin, process, roast, pack notes and weight. The dates are left empty.",
+  "@beanNewPackCopied": {
+    "description": "Novo pacote de um café já cadastrado (#106).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "beanArchivePrevious": "Archive the previous pack",
+  "@beanArchivePrevious": {
+    "description": "Novo pacote de um café já cadastrado (#106)."
+  },
+  "beanArchivePreviousHint": "Its brews stay saved.",
+  "@beanArchivePreviousHint": {
+    "description": "Novo pacote de um café já cadastrado (#106)."
+  },
+  "shotPrefilledPreviousPack": "Filled in from the previous pack's reference (opened {date}).",
+  "@shotPrefilledPreviousPack": {
+    "description": "Novo pacote de um café já cadastrado (#106).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shotPrefilledPreviousPackLatest": "Filled in from the previous pack's latest brew (opened {date}).",
+  "@shotPrefilledPreviousPackLatest": {
+    "description": "Novo pacote de um café já cadastrado (#106).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }
