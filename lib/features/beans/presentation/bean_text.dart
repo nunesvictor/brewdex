@@ -21,3 +21,7 @@ String beanSummary(AppLocalizations l10n, Bean bean, DateTime today) => [
 /// A data no formato do idioma (20/11/2026 em pt, 11/20/2026 em en).
 String formatDate(AppLocalizations l10n, DateTime date) =>
     DateFormat.yMd(l10n.localeName).format(date);
+
+/// O dia e o mês, no formato do idioma (20/11 em pt, 11/20 em en).
+String formatDayMonth(AppLocalizations l10n, DateTime date) =>
+    DateFormat.Md(l10n.localeName).format(date);

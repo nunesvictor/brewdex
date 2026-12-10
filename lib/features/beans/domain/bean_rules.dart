@@ -40,6 +40,26 @@ class BeanDraft {
       packNotes = bean.packNotes,
       roastLevel = bean.roastLevel;
 
+  /// O rascunho de um novo pacote do mesmo café (#106): copia o que é do
+  /// café (torrefação, nome, origem, processo, torra, variedade, pó, notas do
+  /// pacote e peso). As datas e as anotações são do pacote, e vêm vazias.
+  BeanDraft.newPackOf(Bean bean)
+    : roaster = bean.roaster,
+      name = bean.name,
+      origin = bean.origin,
+      process = bean.process,
+      variety = bean.variety,
+      roastDate = null,
+      openedDate = null,
+      bagGrams = switch (bean.bagGrams) {
+        final grams? => _plain(grams),
+        null => null,
+      },
+      notes = null,
+      ground = bean.ground,
+      packNotes = bean.packNotes,
+      roastLevel = bean.roastLevel;
+
   final String roaster;
   final String name;
   final String? origin;
@@ -177,8 +197,39 @@ List<String> roasterSuggestions(BrewData data, String typed) {
       .toList();
 }
 
-BrewData addBean(BrewData data, Bean bean) =>
-    data.copyWith(beans: [...data.beans, bean]);
+/// O pacote anterior do grão (#106), ou `null` (sem ele, ou apagado).
+Bean? previousPack(BrewData data, Bean bean) => switch (bean.previousBeanId) {
+  final id? => beanById(data, id),
+  null => null,
+};
+
+/// Quando o pacote foi aberto: a data de abertura ou, sem ela, a de cadastro.
+DateTime packOpenedOn(Bean bean) => bean.openedDate ?? bean.createdAt.toLocal();
+
+/// De onde parte o primeiro preparo do grão no [method] quando ele ainda não
+/// tem extração nesse método (#106): a referência do pacote anterior nesse
+/// método ou, sem ela, a última extração dele no método. `null` sem pacote
+/// anterior ou sem extração dele no método.
+Shot? previousPackSource(BrewData data, Bean bean, BrewMethod method) {
+  final previous = previousPack(data, bean);
+  if (previous == null) return null;
+  return referenceShot(data, previous, method) ??
+      latestShot(data, previous.id, method);
+}
+
+/// Cria [bean] e, com [archivePrevious], arquiva o pacote anterior a ele (#106) na
+/// mesma mudança.
+BrewData addBean(BrewData data, Bean bean, {bool archivePrevious = false}) {
+  final added = data.copyWith(beans: [...data.beans, bean]);
+  return switch (bean.previousBeanId) {
+    final id? when archivePrevious => updateBean(
+      added,
+      id,
+      (previous) => previous.copyWith(archived: true),
+    ),
+    _ => added,
+  };
+}
 
 BrewData updateBean(BrewData data, String id, Bean Function(Bean) change) =>
     data.copyWith(

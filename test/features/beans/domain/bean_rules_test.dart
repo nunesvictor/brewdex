@@ -1,6 +1,7 @@
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fixtures.dart';
@@ -173,5 +174,102 @@ void main() {
       addBean(const BrewData(), beanById(data, 'b1')!).beans,
       hasLength(1),
     );
+  });
+
+  group('novo pacote (#106)', () {
+    final mantiqueira = beanById(data, 'b1')!;
+
+    test('copia o que é do café; datas e anotações vêm vazias', () {
+      final draft = BeanDraft.newPackOf(
+        mantiqueira.copyWith(
+          roastLevel: RoastLevel.medium,
+          ground: true,
+          packNotes: const ['chocolate'],
+        ),
+      );
+
+      expect(draft.roaster, 'Torrefação Exemplo');
+      expect(draft.name, 'Mantiqueira');
+      expect(draft.origin, 'Sul de Minas');
+      expect(draft.process, CoffeeProcess.natural);
+      expect(draft.variety, 'Catuaí Amarelo');
+      expect(draft.roastLevel, RoastLevel.medium);
+      expect(draft.ground, isTrue);
+      expect(draft.packNotes, ['chocolate']);
+      expect(draft.bagGrams, '250');
+      expect(draft.roastDate, isNull);
+      expect(draft.openedDate, isNull);
+      expect(draft.notes, isNull);
+      expect(BeanDraft.newPackOf(beanById(data, 'b3')!).bagGrams, isNull);
+    });
+
+    test('aberto em: a abertura ou, sem ela, o cadastro', () {
+      expect(packOpenedOn(mantiqueira), DateTime(2026, 11, 25));
+      final b2 = beanById(data, 'b2')!;
+      expect(packOpenedOn(b2), b2.createdAt.toLocal());
+    });
+
+    test('o pacote anterior: o grão de onde veio, se ainda existe', () {
+      final novo = Bean(
+        id: 'b9',
+        roaster: 'Torrefação Exemplo',
+        name: 'Mantiqueira',
+        createdAt: fixtureDate,
+        previousBeanId: 'b1',
+      );
+      expect(previousPack(data, novo)?.id, 'b1');
+      expect(previousPack(data, novo.copyWith(previousBeanId: 'x')), isNull);
+      expect(previousPack(data, mantiqueira), isNull);
+    });
+
+    test('a receita de partida: a referência, senão a última do método', () {
+      final shots = shotsData();
+      final novo = Bean(
+        id: 'b9',
+        roaster: 'Torrefação Exemplo',
+        name: 'Mantiqueira',
+        createdAt: fixtureDate,
+        previousBeanId: 'b1',
+      );
+      // A referência do Mantiqueira (s2), não a última (s1).
+      expect(previousPackSource(shots, novo, BrewMethod.espresso)?.id, 's2');
+      final noRef = updateBean(
+        shots,
+        'b1',
+        (b) => b.copyWith(references: const {}),
+      );
+      expect(previousPackSource(noRef, novo, BrewMethod.espresso)?.id, 's1');
+      expect(previousPackSource(shots, novo, BrewMethod.pourOver), isNull);
+      expect(
+        previousPackSource(
+          shots,
+          novo.copyWith(previousBeanId: null),
+          BrewMethod.espresso,
+        ),
+        isNull,
+      );
+    });
+
+    test('criar o novo pacote arquiva o anterior, se pedido', () {
+      final novo = Bean(
+        id: 'b9',
+        roaster: 'Torrefação Exemplo',
+        name: 'Mantiqueira',
+        createdAt: fixtureDate,
+        previousBeanId: 'b1',
+      );
+      final archived = addBean(data, novo, archivePrevious: true);
+      expect(beanById(archived, 'b1')!.archived, isTrue);
+      expect(beanById(archived, 'b9'), isNotNull);
+      final kept = addBean(data, novo);
+      expect(beanById(kept, 'b1')!.archived, isFalse);
+      // Sem pacote anterior, não há o que arquivar.
+      final plain = addBean(
+        data,
+        novo.copyWith(previousBeanId: null),
+        archivePrevious: true,
+      );
+      expect(plain.beans.where((b) => b.archived).map((b) => b.id), ['b4']);
+    });
   });
 }

@@ -156,12 +156,17 @@ void main() {
     expect(find.text('Sul de Minas · Natural'), findsOneWidget);
   });
 
-  testWidgets('grão arquivado: sem menu', (tester) async {
+  testWidgets('grão arquivado: o menu só tem o novo pacote (#106)', (
+    tester,
+  ) async {
     await openBean(tester, 'b4');
 
     expect(find.text('Bourbon Amarelo'), findsOneWidget);
-    expect(find.byTooltip(ptText.beanActions('Bourbon Amarelo')), findsNothing);
     expect(find.byType(FreshnessChip), findsNothing);
+    await openMenu(tester, 'Bourbon Amarelo');
+    expect(find.text(ptText.beanNewPack), findsOneWidget);
+    expect(find.text(ptText.actionEdit), findsNothing);
+    expect(find.text(ptText.actionArchive), findsNothing);
   });
 
   testWidgets('grão que não existe', (tester) async {

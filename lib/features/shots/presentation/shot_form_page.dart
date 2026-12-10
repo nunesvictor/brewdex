@@ -6,6 +6,7 @@ import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
@@ -99,11 +100,32 @@ class _ShotForm extends ConsumerStatefulWidget {
 
 class _ShotFormState extends ConsumerState<_ShotForm> {
   /// A extração de onde a nova copiou a receita: a pedida (o Repetir), se
-  /// for deste grão; senão, a última do grão. `null` editando, ou na
-  /// primeira do grão.
+  /// for deste grão; senão, a última do grão; na primeira do grão no método,
+  /// a do pacote anterior (#106). `null` editando, ou sem nenhuma delas.
   late final Shot? _source = widget.shot == null
-      ? _requestedSource ?? latestShot(widget.data, widget.bean.id, _method)
+      ? _requestedSource ??
+            latestShot(widget.data, widget.bean.id, _method) ??
+            previousPackSource(widget.data, widget.bean, _method)
       : null;
+
+  /// A receita veio de uma referência: a do Repetir, ou a do pacote anterior
+  /// (#106). O aviso ganha a estrela.
+  bool get _startsFromReference =>
+      _fromReference ||
+      switch ((_sourcePack, _source)) {
+        (final pack?, final source?) =>
+          pack.references[source.method] == source.id,
+        _ => false,
+      };
+
+  /// O pacote anterior, quando a receita veio dele (#106).
+  Bean? get _sourcePack => switch (_source) {
+    final source? when source.beanId != widget.bean.id => beanById(
+      widget.data,
+      source.beanId,
+    ),
+    _ => null,
+  };
 
   /// Espresso ou coado (#63): o da extração editada, o do Repetir, ou o
   /// escolhido em "Nova extração".
@@ -396,7 +418,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   if (source != null) ...[
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: _fromReference
+                        color: _startsFromReference
                             ? AppColors.of(context).highlightContainer
                             : scheme.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(12),
@@ -409,26 +431,35 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         child: Row(
                           children: [
                             Icon(
-                              _fromReference ? Icons.star : Icons.history,
+                              _startsFromReference ? Icons.star : Icons.history,
                               size: 18,
-                              color: _fromReference
+                              color: _startsFromReference
                                   ? AppColors.of(context).highlight
                                   : scheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                _fromReference
-                                    ? l10n.shotPrefilledReference
-                                    : (_pourOver
-                                          ? l10n.pourOverPrefilled
-                                          : l10n.shotPrefilled)(
-                                        shotWhen(
-                                          l10n,
-                                          source.createdAt,
-                                          ref.read(clockProvider)(),
-                                        ),
+                                switch (_sourcePack) {
+                                  final pack? =>
+                                    (_startsFromReference
+                                        ? l10n.shotPrefilledPreviousPack
+                                        : l10n.shotPrefilledPreviousPackLatest)(
+                                      formatDayMonth(l10n, packOpenedOn(pack)),
+                                    ),
+                                  null when _fromReference =>
+                                    l10n.shotPrefilledReference,
+                                  null =>
+                                    (_pourOver
+                                        ? l10n.pourOverPrefilled
+                                        : l10n.shotPrefilled)(
+                                      shotWhen(
+                                        l10n,
+                                        source.createdAt,
+                                        ref.read(clockProvider)(),
                                       ),
+                                    ),
+                                },
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: scheme.onSurfaceVariant,

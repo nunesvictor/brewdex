@@ -21,6 +21,10 @@ abstract final class Routes {
   /// Grãos, a tela inicial.
   static const home = '/';
   static const newBean = '/beans/new';
+
+  /// Um novo pacote do grão [beanId] (#106).
+  static String newPackOf(String beanId) =>
+      Uri(path: newBean, queryParameters: {'from': beanId}).toString();
   static const archivedBeans = '/beans/archived';
   static String bean(String id) => '/beans/$id';
   static String editBean(String id) => '/beans/$id/edit';
@@ -83,8 +87,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'beans/new',
                     parentNavigatorKey: _rootKey,
-                    builder: (_, state) =>
-                        BeanFormPage(openedInApp: openedInApp(state)),
+                    builder: (_, state) => BeanFormPage(
+                      fromBeanId: state.uri.queryParameters['from'],
+                      openedInApp: openedInApp(state),
+                    ),
                   ),
                   GoRoute(
                     path: 'beans/archived',

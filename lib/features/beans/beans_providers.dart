@@ -16,8 +16,13 @@ class BeanActions {
 
   BrewDataNotifier get _data => _ref.read(brewDataProvider.notifier);
 
-  /// Cria o grão e devolve o id dele.
-  Future<String> create(BeanDraft draft) async {
+  /// Cria o grão e devolve o id dele. Com [previous], é um novo pacote desse
+  /// grão (#106), que com [archivePrevious] é arquivado.
+  Future<String> create(
+    BeanDraft draft, {
+    String? previous,
+    bool archivePrevious = false,
+  }) async {
     final id = _ref.read(newIdProvider)();
     final bean = draft.applyTo(
       Bean(
@@ -25,9 +30,12 @@ class BeanActions {
         roaster: '',
         name: '',
         createdAt: _ref.read(clockProvider)().toUtc(),
+        previousBeanId: previous,
       ),
     );
-    await _data.change((data) => addBean(data, bean));
+    await _data.change(
+      (data) => addBean(data, bean, archivePrevious: archivePrevious),
+    );
     return id;
   }
 

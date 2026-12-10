@@ -45,7 +45,7 @@ class BeanDetailPage extends StatelessWidget {
       : BeansPage(selectedId: beanId);
 }
 
-enum _Action { edit, archive }
+enum _Action { edit, newPack, archive }
 
 /// "Nova extração": espresso ou coado (#63), numa folha embaixo.
 Future<void> _chooseMethod(BuildContext context, String beanId) async {
@@ -149,28 +149,42 @@ class BeanDetailPane extends ConsumerWidget {
           appBar: AppBar(
             automaticallyImplyLeading: showBack,
             actions: [
-              if (bean != null && !bean.archived)
+              // Arquivado, só o novo pacote (#106): o que acabou e foi
+              // comprado de novo.
+              if (bean != null)
                 PopupMenuButton<_Action>(
                   tooltip: l10n.beanActions(bean.name),
                   onSelected: (action) => switch (action) {
                     _Action.edit => context.openInApp(Routes.editBean(bean.id)),
+                    _Action.newPack => context.openInApp(
+                      Routes.newPackOf(bean.id),
+                    ),
                     _Action.archive => _archive(context, ref, bean),
                   },
                   itemBuilder: (_) => [
+                    if (!bean.archived)
+                      PopupMenuItem(
+                        value: _Action.edit,
+                        child: ListTile(
+                          leading: const Icon(Icons.edit_outlined),
+                          title: Text(l10n.actionEdit),
+                        ),
+                      ),
                     PopupMenuItem(
-                      value: _Action.edit,
+                      value: _Action.newPack,
                       child: ListTile(
-                        leading: const Icon(Icons.edit_outlined),
-                        title: Text(l10n.actionEdit),
+                        leading: const Icon(Icons.content_copy_outlined),
+                        title: Text(l10n.beanNewPack),
                       ),
                     ),
-                    PopupMenuItem(
-                      value: _Action.archive,
-                      child: ListTile(
-                        leading: const Icon(Icons.archive_outlined),
-                        title: Text(l10n.actionArchive),
+                    if (!bean.archived)
+                      PopupMenuItem(
+                        value: _Action.archive,
+                        child: ListTile(
+                          leading: const Icon(Icons.archive_outlined),
+                          title: Text(l10n.actionArchive),
+                        ),
                       ),
-                    ),
                   ],
                 ),
             ],
