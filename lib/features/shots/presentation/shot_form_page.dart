@@ -9,8 +9,11 @@ import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/milks/domain/milk_rules.dart';
+import 'package:brewdex/features/milks/presentation/milks_page.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/drink_fields.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
 import 'package:brewdex/features/tasting/domain/dial_in.dart';
@@ -161,6 +164,23 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   late BasketWall? _basketWall = _initial.basketWall;
 
+  /// A bebida com leite (#94), só no espresso.
+  late Drink? _drink = _initial.drink;
+  late final _milkAmount = TextEditingController(
+    text: switch (_initial.milkAmount) {
+      final amount? => formatGramsShort(context.l10n, amount),
+      null => null,
+    },
+  );
+
+  /// A da extração de onde veio; sem ela, a da última bebida com leite.
+  late MilkUnit _milkUnit = _initial.milkUnit ?? defaultMilkUnit(widget.data);
+
+  /// Um leite apagado vira "sem leite cadastrado".
+  late String? _milkId = milkById(widget.data, _initial.milkId)?.id;
+  late Foam? _foam = _initial.foam;
+  int _milkPicks = 0;
+
   /// Os erros aparecem só depois da primeira tentativa de salvar.
   Set<ShotFieldProblem> _problems = const {};
   bool _saving = false;
@@ -176,7 +196,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   @override
   void dispose() {
-    for (final c in [_dose, _yield, _time, _grind, _temperature]) {
+    for (final c in [_dose, _yield, _time, _grind, _temperature, _milkAmount]) {
       c.dispose();
     }
     super.dispose();
@@ -195,7 +215,24 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     temperatureC: int.tryParse(_temperature.text.trim()),
     basketSize: _basketSize,
     basketWall: _basketWall,
+    drink: _drink,
+    milkId: _milkId,
+    milkAmount: parseDecimal(_milkAmount.text),
+    milkUnit: _milkUnit,
+    foam: _foam,
   );
+
+  /// "Novo leite…" (#94): cadastra sem sair do formulário e já escolhe.
+  Future<void> _newMilk() async {
+    setState(() => _milkPicks++);
+    final id = await createMilk(context, ref);
+    if (id != null && mounted) {
+      setState(() {
+        _milkId = id;
+        _milkPicks++;
+      });
+    }
+  }
 
   /// Fechar ou salvar volta ao grão, sem deixar o formulário no histórico
   /// (#51).
@@ -623,6 +660,28 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       ),
                     ),
                   ),
+                  // A bebida com leite é só do espresso (#94).
+                  if (!_pourOver) ...[
+                    gap,
+                    DrinkFields(
+                      drink: _drink,
+                      amount: _milkAmount,
+                      unit: _milkUnit,
+                      milkId: _milkId,
+                      foam: _foam,
+                      milks: milksByName(widget.data),
+                      milkPicks: _milkPicks,
+                      amountError: _error(
+                        ShotFieldProblem.milk,
+                        l10n.shotMilkError,
+                      ),
+                      onDrink: (drink) => setState(() => _drink = drink),
+                      onUnit: (unit) => setState(() => _milkUnit = unit),
+                      onMilk: (id) => setState(() => _milkId = id),
+                      onNewMilk: _newMilk,
+                      onFoam: (foam) => setState(() => _foam = foam),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -47,7 +47,10 @@ typedef DialInAdvice = ({DialInTip tip, DialInReason reason});
 /// - **Coado:** azedo → mais fino; amargo → mais grosso. Com pó de pacote
 ///   ([ground]), que não dá para moer: azedo → água mais quente ou mais pó;
 ///   amargo → mais água.
+/// - **Com leite** (#94): sem dica. O leite esconde a acidez e o amargor, e
+///   a avaliação é da bebida, não do espresso.
 DialInAdvice? dialInAdvice(Shot shot, {required bool ground}) {
+  if (shot.drink != null) return null;
   final a = shot.acidity?.index;
   final b = shot.bitterness?.index;
   final high = TasteLevel.high.index;

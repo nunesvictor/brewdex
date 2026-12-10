@@ -6,6 +6,7 @@ import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/milks/domain/milk_rules.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
@@ -156,6 +157,39 @@ class _Detail extends ConsumerWidget {
                       null => none,
                     },
                   ),
+                  // A bebida com leite (#94), entre o preparo e a avaliação.
+                  if (shot.drink case final drink?) ...[
+                    _Section(title: l10n.shotDrinkLabel),
+                    _Row(
+                      label: l10n.shotDrinkLabel,
+                      value: drinkLabel(l10n, drink),
+                    ),
+                    _Row(
+                      label: l10n.shotMilkLabel,
+                      value: switch ([
+                        if (shot.milkAmount case final amount?)
+                          formatMilk(l10n, amount, shot.milkUnit),
+                        ?milkById(data, shot.milkId)?.name,
+                      ]) {
+                        [] => none,
+                        final parts => parts.join(' · '),
+                      },
+                    ),
+                    _Row(
+                      label: l10n.shotFoamLabel,
+                      value: switch (shot.foam) {
+                        final foam? => foamLabel(l10n, foam),
+                        null => none,
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        l10n.shotDrinkNoDialIn,
+                        style: muted.copyWith(fontSize: 13),
+                      ),
+                    ),
+                  ],
                   _Section(
                     title: l10n.shotDetailTasting,
                     action: TextButton.icon(

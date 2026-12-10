@@ -228,4 +228,141 @@ void main() {
       expect(setupBase(orphan, shot('s1'))?.id, 's2');
     });
   });
+
+  group('bebida com leite (#94)', () {
+    const espresso = ShotDraft(doseGrams: 15, yieldGrams: 30, timeSeconds: 27);
+    const cappuccino = ShotDraft(
+      doseGrams: 15,
+      yieldGrams: 30,
+      timeSeconds: 27,
+      drink: Drink.cappuccino,
+      milkId: 'm1',
+      milkAmount: 125,
+      milkUnit: MilkUnit.g,
+      foam: Foam.thick,
+    );
+    final base = Shot(
+      id: 's',
+      beanId: 'b1',
+      doseGrams: 0,
+      yieldGrams: 0,
+      createdAt: fixtureDate,
+    );
+
+    test('o leite é opcional; se vier, maior que zero', () {
+      expect(checkShot(cappuccino), isEmpty);
+      expect(
+        checkShot(
+          const ShotDraft(
+            doseGrams: 15,
+            yieldGrams: 30,
+            timeSeconds: 27,
+            drink: Drink.latte,
+          ),
+        ),
+        isEmpty,
+      );
+      expect(
+        checkShot(
+          const ShotDraft(
+            doseGrams: 15,
+            yieldGrams: 30,
+            timeSeconds: 27,
+            drink: Drink.latte,
+            milkAmount: 0,
+          ),
+        ),
+        {ShotFieldProblem.milk},
+      );
+      // Sem bebida, o leite digitado não conta.
+      expect(
+        checkShot(
+          const ShotDraft(
+            doseGrams: 15,
+            yieldGrams: 30,
+            timeSeconds: 27,
+            milkAmount: 0,
+          ),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('salva a bebida; sem bebida ou no coado, sem leite', () {
+      final saved = applyDraft(base, cappuccino);
+      expect(saved.drink, Drink.cappuccino);
+      expect(saved.milkId, 'm1');
+      expect(saved.milkAmount, 125);
+      expect(saved.milkUnit, MilkUnit.g);
+      expect(saved.foam, Foam.thick);
+
+      final plain = applyDraft(saved, espresso);
+      expect(plain.drink, isNull);
+      expect(plain.milkAmount, isNull);
+      expect(plain.foam, isNull);
+
+      final pourOver = applyDraft(
+        base,
+        const ShotDraft(
+          method: BrewMethod.pourOver,
+          doseGrams: 30,
+          yieldGrams: 480,
+          drink: Drink.latte,
+          milkAmount: 200,
+        ),
+      );
+      expect(pourOver.drink, isNull);
+      expect(pourOver.milkAmount, isNull);
+    });
+
+    test('editar e repetir trazem a bebida', () {
+      final saved = applyDraft(base, cappuccino);
+      for (final draft in [
+        ShotDraft.of(saved),
+        ShotDraft.prefilledFrom(saved),
+      ]) {
+        expect(draft.drink, Drink.cappuccino);
+        expect(draft.milkId, 'm1');
+        expect(draft.milkAmount, 125);
+        expect(draft.milkUnit, MilkUnit.g);
+        expect(draft.foam, Foam.thick);
+      }
+    });
+
+    test('a faixa de leite de cada bebida, em ml ou em g', () {
+      expect(milkRange(Drink.cappuccino, MilkUnit.ml), (min: 100, max: 150));
+      expect(milkRange(Drink.cappuccino, MilkUnit.g), (min: 105, max: 155));
+      expect(milkRange(Drink.macchiato, MilkUnit.ml), (min: 15, max: 30));
+      expect(milkRange(Drink.cortado, MilkUnit.ml), (min: 30, max: 60));
+      expect(milkRange(Drink.flatWhite, MilkUnit.g), (min: 105, max: 135));
+      expect(milkRange(Drink.latte, MilkUnit.g), (min: 185, max: 260));
+      expect(milkRange(Drink.other, MilkUnit.g), isNull);
+    });
+
+    test('a unidade padrão é a da última bebida; sem nenhuma, ml', () {
+      expect(defaultMilkUnit(data), MilkUnit.ml);
+      final shots = [
+        base.copyWith(
+          id: 'a',
+          drink: Drink.latte,
+          milkUnit: MilkUnit.ml,
+          createdAt: DateTime.utc(2026, 11, 30),
+        ),
+        base.copyWith(
+          id: 'b',
+          drink: Drink.cappuccino,
+          milkUnit: MilkUnit.g,
+          createdAt: DateTime.utc(2026, 12, 2),
+        ),
+        // Mais nova, mas sem bebida: não conta.
+        base.copyWith(id: 'c', createdAt: DateTime.utc(2026, 12, 3)),
+      ];
+      expect(defaultMilkUnit(BrewData(shots: shots)), MilkUnit.g);
+      expect(
+        defaultMilkUnit(BrewData(shots: shots.reversed.skip(1).toList())),
+        MilkUnit.g,
+      );
+      expect(defaultMilkUnit(BrewData(shots: [shots.first])), MilkUnit.ml);
+    });
+  });
 }

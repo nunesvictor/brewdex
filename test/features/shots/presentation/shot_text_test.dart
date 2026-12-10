@@ -160,4 +160,60 @@ void main() {
       '2 cups · Double wall',
     );
   });
+
+  test('a bebida com leite: nomes, quantidade, dica e marca (#94)', () {
+    expect(Drink.values.map((d) => drinkLabel(enText, d)), [
+      'Macchiato',
+      'Cortado',
+      'Flat white',
+      'Cappuccino',
+      'Latte',
+      'Other',
+    ]);
+    expect(Foam.values.map((f) => foamLabel(enText, f)), [
+      'Thin',
+      'Creamy',
+      'Tall',
+    ]);
+    expect(formatMilk(ptText, 125, MilkUnit.g), '125 g');
+    expect(formatMilk(ptText, 120.5, null), '120,5 ml');
+    expect(
+      drinkHint(ptText, Drink.cappuccino, MilkUnit.g),
+      ptText.drinkHintCappuccino('105–155 g'),
+    );
+    expect(
+      drinkHint(enText, Drink.cappuccino, MilkUnit.ml),
+      'about 100–150 ml of milk, tall airy foam (1–2 cm), 150–180 ml cup.',
+    );
+    for (final drink in [
+      Drink.macchiato,
+      Drink.cortado,
+      Drink.flatWhite,
+      Drink.latte,
+    ]) {
+      expect(drinkHint(ptText, drink, MilkUnit.ml), contains('ml de leite'));
+    }
+    expect(drinkHint(ptText, Drink.other, MilkUnit.ml), isNull);
+
+    final shot = Shot(
+      id: 's',
+      beanId: 'b1',
+      doseGrams: 15,
+      yieldGrams: 30,
+      createdAt: fixtureDate,
+    );
+    expect(drinkTag(ptText, shot), isNull);
+    expect(drinkTag(ptText, shot.copyWith(drink: Drink.latte)), 'Latte');
+    expect(
+      drinkTag(
+        ptText,
+        shot.copyWith(
+          drink: Drink.cappuccino,
+          milkAmount: 125,
+          milkUnit: MilkUnit.g,
+        ),
+      ),
+      'Cappuccino · 125 g',
+    );
+  });
 }
