@@ -10,6 +10,7 @@ import 'package:brewdex/features/milks/domain/milk_rules.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
+import 'package:brewdex/features/shots/presentation/shot_compare.dart';
 import 'package:brewdex/features/shots/presentation/shot_list.dart';
 import 'package:brewdex/features/shots/presentation/shot_menu.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
@@ -131,6 +132,26 @@ class _Detail extends ConsumerWidget {
                         style: muted,
                       ),
                       if (isReference) const ReferenceBadge(small: true),
+                      // Comparar com outra do grão e do método (#95).
+                      if (compareCandidates(data, shot).isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () async {
+                            final id = await pickCompareShot(
+                              context,
+                              data: data,
+                              bean: bean,
+                              shot: shot,
+                              now: now,
+                            );
+                            if (id != null && context.mounted) {
+                              context.openInApp(
+                                Routes.compareShots(bean.id, shot.id, id),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.compare_arrows, size: 18),
+                          label: Text(l10n.shotCompare),
+                        ),
                     ],
                   ),
                   _Section(title: l10n.shotDetailBrew),
