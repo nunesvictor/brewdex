@@ -84,6 +84,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(find.text(ptText.shotTimeReference(24)), findsOneWidget);
     expect(find.byType(RoastHintBox), findsNothing);
     // A receita da referência (s2), no moedor dela.
     expect(valueOf(tester, ptText.shotDoseLabel), '18,5');

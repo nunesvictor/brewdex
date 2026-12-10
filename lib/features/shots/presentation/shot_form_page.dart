@@ -596,7 +596,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       onPlus: () => _stepSeconds(1),
                       onChanged: () {},
                       helperText: switch (_timeReference) {
-                        final seconds? when _fromReference =>
+                        final seconds? when _startsFromReference =>
                           l10n.shotTimeReference(seconds),
                         final seconds? => l10n.shotTimeLast(seconds),
                         null => null,
