@@ -140,7 +140,7 @@ class SyncEngine {
     final json = file.toJson()
       ..remove('devices')
       ..remove('arrived');
-    for (final key in ['grinders', 'beans', 'shots']) {
+    for (final key in ['grinders', 'beans', 'shots', 'milks']) {
       json[key] = (json[key] as List).cast<Map<String, dynamic>>().toList()
         ..sort((x, y) => (x['id'] as String).compareTo(y['id'] as String));
     }

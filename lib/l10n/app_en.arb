@@ -48,6 +48,10 @@
   "@grindersTitle": {
     "description": "Settings and grinders (#6)."
   },
+  "milksTitle": "Milks",
+  "@milksTitle": {
+    "description": "Milks register (#97)."
+  },
   "grinderCount": "{count, plural, =0{No grinders} =1{1 grinder} other{{count} grinders}}",
   "@grinderCount": {
     "description": "Settings and grinders (#6).",
@@ -1081,6 +1085,15 @@
   "syncCountShots": "{count, plural, =1{1 shot} other{{count} shots}}",
   "@syncCountShots": {
     "description": "Sync (#44).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncCountMilks": "{count, plural, =1{1 milk} other{{count} milks}}",
+  "@syncCountMilks": {
+    "description": "Sync (#44); milks since v0.7 (#93).",
     "placeholders": {
       "count": {
         "type": "int"

@@ -80,8 +80,10 @@ void main() {
 
     expect(find.text(ptText.backupConfirmTitle), findsOneWidget);
     expect(find.text(ptText.backupConfirmBody('antigo.json')), findsOneWidget);
-    // Agora: 0 grãos, 2 moedores, 2 extrações; arquivo: 2, 2, 3.
-    expect(find.text('0'), findsOneWidget);
+    // Agora: 0 grãos, 2 moedores, 2 extrações, 0 leites; arquivo: 2, 2,
+    // 3, 0.
+    expect(find.text(ptText.milksTitle), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(3));
     expect(find.text('3'), findsOneWidget);
     await tester.tap(find.text(ptText.backupReplace));
     await tester.pumpAndSettle();
@@ -152,7 +154,7 @@ void main() {
     expect(export.enabled, isFalse);
     await tapImport(tester);
     // Agora: nada a comparar.
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text('—'), findsNWidgets(4));
     await tester.tap(find.text(ptText.backupReplace));
     await tester.pumpAndSettle();
 

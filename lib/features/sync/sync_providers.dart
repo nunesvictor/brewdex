@@ -269,7 +269,8 @@ class SyncController extends Notifier<SyncState> {
   static bool _hasRecords(BrewFile file) =>
       file.data.grinders.isNotEmpty ||
       file.data.beans.isNotEmpty ||
-      file.data.shots.isNotEmpty;
+      file.data.shots.isNotEmpty ||
+      file.data.milks.isNotEmpty;
 
   /// Os dados do aparelho carregaram. Ilegíveis (ou de uma versão mais
   /// nova), não há o que sincronizar: a tela de dados já avisa (#53).

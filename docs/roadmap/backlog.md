@@ -18,7 +18,6 @@ Tudo que queremos fazer e ainda não tem versão. Ao planejar uma versão, os it
 ## Degustação
 | Ideia | Notas |
 | --- | --- |
-| Comparar extrações do mesmo grão | Lado a lado, com o que mudou entre elas destacado. Saiu da v0.5.0 (decidido em 2026-12-05); com os sabores e os atributos da v0.5, a comparação fica mais rica. |
 
 ## Plataforma
 | Ideia | Notas |
@@ -26,4 +25,6 @@ Tudo que queremos fazer e ainda não tem versão. Ao planejar uma versão, os it
 | Juntar ao importar um backup | Hoje importar substitui. A junção da v0.3.0 (#43) já faz o trabalho; falta a escolha na tela, como no iShinyDex. |
 | Lembrete de backup | Um aviso no app depois de N dias sem exportar (decidido na #10: na v0.1, só o texto fixo em Ajustes → Dados). Perde o sentido com o sync da v0.3.0; baixa prioridade. |
 | Modo de demonstração | Dados de exemplo em memória, como o `/demo/` do iShinyDex. |
+| Revisão da interface (v1.0?) | Pedida em 2026-12-10: depois que as funcionalidades estiverem prontas. Trocar os botões de alternância (SegmentedButton), que ficam feios e já deixaram o texto estourar o widget, e rever as telas em geral. |
+| Qual leite fica melhor | Com o cadastro de leites (v0.7), cruzar leite × bebida × nota. |
 | App nativo (iOS) | Como o `.ipa` do iShinyDex, depois que o web estiver estável. |

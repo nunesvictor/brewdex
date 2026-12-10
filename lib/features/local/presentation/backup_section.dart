@@ -182,6 +182,7 @@ class _ConfirmImport extends StatelessWidget {
               row(l10n.beansTitle, current?.beans, incoming.beans),
               row(l10n.grindersTitle, current?.grinders, incoming.grinders),
               row(l10n.shotsTitle, current?.shots, incoming.shots),
+              row(l10n.milksTitle, current?.milks, incoming.milks),
             ],
           ),
           const SizedBox(height: 16),

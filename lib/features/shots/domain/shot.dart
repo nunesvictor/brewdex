@@ -22,6 +22,17 @@ enum BasketSize { oneCup, twoCups }
 /// a pressurizada, que segura a pressão mesmo com moagem grossa (#33).
 enum BasketWall { singleWall, doubleWall }
 
+/// A bebida com leite feita com o espresso (#93). Sem bebida, é só o
+/// espresso.
+enum Drink { macchiato, cortado, flatWhite, cappuccino, latte, other }
+
+/// Como o leite foi medido (#93): a jarra com marcas mede ml; a balança, g.
+enum MilkUnit { ml, g }
+
+/// A espuma do leite vaporizado (#93): fina (flat white), cremosa (latte) ou
+/// alta (cappuccino).
+enum Foam { thin, creamy, thick }
+
 /// Uma extração (um espresso ou um coado), ligada ao grão usado.
 @freezed
 abstract class Shot with _$Shot {
@@ -59,6 +70,16 @@ abstract class Shot with _$Shot {
     @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
     TasteLevel? body,
     String? notes,
+    // A bebida com leite (#93), só no espresso. Um valor que este app não
+    // conhece (de uma versão nova) vira `null`.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) Drink? drink,
+    // O leite cadastrado (#97). Pode apontar para um leite apagado: a tela
+    // trata como "sem leite cadastrado".
+    String? milkId,
+    double? milkAmount,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    MilkUnit? milkUnit,
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) Foam? foam,
   }) = _Shot;
 
   const Shot._();

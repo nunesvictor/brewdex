@@ -54,7 +54,7 @@ void main() {
   });
 
   test('conta grãos, moedores e extrações', () {
-    expect(countData(shotsData()), (beans: 2, grinders: 2, shots: 3));
+    expect(countData(shotsData()), (beans: 2, grinders: 2, shots: 3, milks: 0));
   });
 
   test('um backup da v0.1 (formato 1) é importado na v0.3', () {
