@@ -147,6 +147,9 @@ class ShotCard extends ConsumerWidget {
                         // O coado ganha a marca; o espresso é a maioria (#63).
                         if (shot.method == BrewMethod.pourOver)
                           _MethodTag(methodLabel(l10n, shot.method)),
+                        // A bebida com leite (#94): "Cappuccino · 125 g".
+                        if (drinkTag(l10n, shot) case final tag?)
+                          _MethodTag(tag),
                         if (isReference) const ReferenceBadge(small: true),
                       ],
                     ),

@@ -136,3 +136,59 @@ String shotRecipeText(AppLocalizations l10n, Shot shot) =>
         formatGramsShort(l10n, shot.yieldGrams),
       ),
     };
+
+/// O nome da bebida com leite (#94).
+String drinkLabel(AppLocalizations l10n, Drink drink) => switch (drink) {
+  Drink.macchiato => l10n.drinkMacchiato,
+  Drink.cortado => l10n.drinkCortado,
+  Drink.flatWhite => l10n.drinkFlatWhite,
+  Drink.cappuccino => l10n.drinkCappuccino,
+  Drink.latte => l10n.drinkLatte,
+  Drink.other => l10n.drinkOther,
+};
+
+/// A espuma: fina, cremosa ou alta (#94).
+String foamLabel(AppLocalizations l10n, Foam foam) => switch (foam) {
+  Foam.thin => l10n.foamThin,
+  Foam.creamy => l10n.foamCreamy,
+  Foam.thick => l10n.foamThick,
+};
+
+/// A unidade do leite: "ml" ou "g".
+String milkUnitLabel(AppLocalizations l10n, MilkUnit unit) => switch (unit) {
+  MilkUnit.ml => 'ml',
+  MilkUnit.g => l10n.unitGrams,
+};
+
+/// A quantidade de leite: "125 g", "120 ml".
+String formatMilk(AppLocalizations l10n, double amount, MilkUnit? unit) =>
+    '${formatGramsShort(l10n, amount)} '
+    '${milkUnitLabel(l10n, unit ?? MilkUnit.ml)}';
+
+/// A dica curta da bebida, com o leite na [unit] escolhida (#94): "uns
+/// 105–155 g de leite, espuma alta…". `null` em "Outra".
+String? drinkHint(AppLocalizations l10n, Drink drink, MilkUnit unit) {
+  final hint = switch (drink) {
+    Drink.macchiato => l10n.drinkHintMacchiato,
+    Drink.cortado => l10n.drinkHintCortado,
+    Drink.flatWhite => l10n.drinkHintFlatWhite,
+    Drink.cappuccino => l10n.drinkHintCappuccino,
+    Drink.latte => l10n.drinkHintLatte,
+    Drink.other => null,
+  };
+  final range = milkRange(drink, unit);
+  if (hint == null || range == null) return null;
+  return hint('${range.min}–${range.max} ${milkUnitLabel(l10n, unit)}');
+}
+
+/// A marca da bebida no cartão (#94): "Cappuccino · 125 g", ou só o nome
+/// sem a quantidade. `null` no espresso puro.
+String? drinkTag(AppLocalizations l10n, Shot shot) {
+  final drink = shot.drink;
+  if (drink == null) return null;
+  return [
+    drinkLabel(l10n, drink),
+    if (shot.milkAmount case final amount?)
+      formatMilk(l10n, amount, shot.milkUnit),
+  ].join(' · ');
+}

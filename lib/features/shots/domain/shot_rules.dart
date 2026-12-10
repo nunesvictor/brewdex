@@ -85,6 +85,11 @@ class ShotDraft {
     this.temperatureC,
     this.basketSize,
     this.basketWall,
+    this.drink,
+    this.milkId,
+    this.milkAmount,
+    this.milkUnit,
+    this.foam,
   });
 
   /// Os campos de uma extração existente (para editar).
@@ -97,11 +102,16 @@ class ShotDraft {
       grindSetting = shot.grindSetting,
       temperatureC = shot.temperatureC,
       basketSize = shot.basketSize,
-      basketWall = shot.basketWall;
+      basketWall = shot.basketWall,
+      drink = shot.drink,
+      milkId = shot.milkId,
+      milkAmount = shot.milkAmount,
+      milkUnit = shot.milkUnit,
+      foam = shot.foam;
 
   /// O ponto de partida de uma nova extração a partir de [shot]: copia os
-  /// ajustes (dose, moedor, regulagem, temperatura e filtro) e o alvo
-  /// (rendimento).
+  /// ajustes (dose, moedor, regulagem, temperatura e filtro), o alvo
+  /// (rendimento) e a bebida com leite (#94).
   /// Não copia o tempo, que é resultado: só se sabe no fim da extração
   /// (#28); a tela mostra o de [shot] como referência. A avaliação é
   /// daquela xícara e nem entra no rascunho (#88).
@@ -114,7 +124,12 @@ class ShotDraft {
       grindSetting = shot.grindSetting,
       temperatureC = shot.temperatureC,
       basketSize = shot.basketSize,
-      basketWall = shot.basketWall;
+      basketWall = shot.basketWall,
+      drink = shot.drink,
+      milkId = shot.milkId,
+      milkAmount = shot.milkAmount,
+      milkUnit = shot.milkUnit,
+      foam = shot.foam;
 
   /// Espresso ou coado (#62). No coado, [doseGrams] é o pó e [yieldGrams]
   /// é a água.
@@ -127,6 +142,14 @@ class ShotDraft {
   final int? temperatureC;
   final BasketSize? basketSize;
   final BasketWall? basketWall;
+
+  /// A bebida com leite (#94), só no espresso. Sem [drink], os campos do
+  /// leite são descartados ao salvar.
+  final Drink? drink;
+  final String? milkId;
+  final double? milkAmount;
+  final MilkUnit? milkUnit;
+  final Foam? foam;
 
   /// A proporção, quando dose e rendimento são válidos.
   double? get ratio => switch ((doseGrams, yieldGrams)) {
@@ -183,7 +206,7 @@ bool isTasted(Shot shot) =>
     ].any((level) => level != null);
 
 /// Por que um campo foi recusado. A tela traduz.
-enum ShotFieldProblem { dose, yield, time, temperature }
+enum ShotFieldProblem { dose, yield, time, temperature, milk }
 
 /// Os problemas do rascunho. Vazio = pode salvar.
 Set<ShotFieldProblem> checkShot(ShotDraft draft) => {
@@ -198,7 +221,41 @@ Set<ShotFieldProblem> checkShot(ShotDraft draft) => {
   if (draft.temperatureC case final t?
       when t < minTemperatureC || t > maxTemperatureC)
     ShotFieldProblem.temperature,
+  // O leite é opcional; se vier, tem de valer.
+  if (draft.drink != null && (draft.milkAmount ?? 1) <= 0)
+    ShotFieldProblem.milk,
 };
+
+/// Quanto pesa 1 ml de leite, em gramas: a dica da bebida em gramas (#94).
+const milkGramsPerMl = 1.03;
+
+/// O leite de cada bebida, em ml (#94): a faixa da dica. "Outra" não tem.
+({int min, int max})? milkRangeMl(Drink drink) => switch (drink) {
+  Drink.macchiato => (min: 15, max: 30),
+  Drink.cortado => (min: 30, max: 60),
+  Drink.flatWhite => (min: 100, max: 130),
+  Drink.cappuccino => (min: 100, max: 150),
+  Drink.latte => (min: 180, max: 250),
+  Drink.other => null,
+};
+
+/// A faixa de leite de [drink] em [unit]: em gramas, pela densidade do
+/// leite e de 5 em 5 (100–150 ml viram 105–155 g).
+({int min, int max})? milkRange(Drink drink, MilkUnit unit) {
+  final ml = milkRangeMl(drink);
+  if (ml == null || unit == MilkUnit.ml) return ml;
+  int grams(int value) => (value * milkGramsPerMl / 5).round() * 5;
+  return (min: grams(ml.min), max: grams(ml.max));
+}
+
+/// A unidade do leite numa extração nova (#94): a da última bebida com
+/// leite registrada; sem nenhuma, ml.
+MilkUnit defaultMilkUnit(BrewData data) {
+  final withMilk =
+      data.shots.where((s) => s.drink != null && s.milkUnit != null).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  return withMilk.isEmpty ? MilkUnit.ml : withMilk.first.milkUnit!;
+}
 
 /// Lê um número digitado com vírgula ou ponto ("18,5" ou "18.5"); vazio ou
 /// inválido vira `null`.
@@ -276,6 +333,7 @@ Grinder? grinderById(BrewData data, String? id) {
 Shot applyDraft(Shot shot, ShotDraft draft) {
   final grind = draft.grindSetting?.trim();
   final espresso = draft.method == BrewMethod.espresso;
+  final milk = espresso && draft.drink != null;
   return shot.copyWith(
     method: draft.method,
     doseGrams: draft.doseGrams!,
@@ -287,6 +345,12 @@ Shot applyDraft(Shot shot, ShotDraft draft) {
     // O filtro do porta-filtro é só do espresso.
     basketSize: espresso ? draft.basketSize : null,
     basketWall: espresso ? draft.basketWall : null,
+    // A bebida com leite é só do espresso (#94); sem bebida, sem leite.
+    drink: milk ? draft.drink : null,
+    milkId: milk ? draft.milkId : null,
+    milkAmount: milk ? draft.milkAmount : null,
+    milkUnit: milk ? draft.milkUnit : null,
+    foam: milk ? draft.foam : null,
   );
 }
 

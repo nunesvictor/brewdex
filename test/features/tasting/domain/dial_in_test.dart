@@ -126,4 +126,13 @@ void main() {
       );
     });
   });
+
+  test('com leite (#94): sem dica, o leite esconde acidez e amargor', () {
+    final sour = shot(seconds: 21, acidity: high);
+    expect(dialInAdvice(sour, ground: false), isNotNull);
+    expect(
+      dialInAdvice(sour.copyWith(drink: Drink.cappuccino), ground: false),
+      isNull,
+    );
+  });
 }

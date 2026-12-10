@@ -1883,5 +1883,126 @@
         "type": "int"
       }
     }
+  },
+  "shotDrinkLabel": "Drink",
+  "@shotDrinkLabel": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkNone": "Espresso only",
+  "@drinkNone": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkMacchiato": "Macchiato",
+  "@drinkMacchiato": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkCortado": "Cortado",
+  "@drinkCortado": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkFlatWhite": "Flat white",
+  "@drinkFlatWhite": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkCappuccino": "Cappuccino",
+  "@drinkCappuccino": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkLatte": "Latte",
+  "@drinkLatte": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkOther": "Other",
+  "@drinkOther": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "drinkHintMacchiato": "about {milk} of milk, just a dash of foam on top, espresso cup.",
+  "@drinkHintMacchiato": {
+    "description": "Milk drink in the shot (#94).",
+    "placeholders": {
+      "milk": {
+        "type": "String"
+      }
+    }
+  },
+  "drinkHintCortado": "about {milk} of milk, little foam, 90–120 ml glass.",
+  "@drinkHintCortado": {
+    "description": "Milk drink in the shot (#94).",
+    "placeholders": {
+      "milk": {
+        "type": "String"
+      }
+    }
+  },
+  "drinkHintFlatWhite": "about {milk} of milk, thin silky foam, 150–180 ml cup.",
+  "@drinkHintFlatWhite": {
+    "description": "Milk drink in the shot (#94).",
+    "placeholders": {
+      "milk": {
+        "type": "String"
+      }
+    }
+  },
+  "drinkHintCappuccino": "about {milk} of milk, tall airy foam (1–2 cm), 150–180 ml cup.",
+  "@drinkHintCappuccino": {
+    "description": "Milk drink in the shot (#94).",
+    "placeholders": {
+      "milk": {
+        "type": "String"
+      }
+    }
+  },
+  "drinkHintLatte": "about {milk} of milk, thin foam (up to 1 cm), 240–300 ml glass.",
+  "@drinkHintLatte": {
+    "description": "Milk drink in the shot (#94).",
+    "placeholders": {
+      "milk": {
+        "type": "String"
+      }
+    }
+  },
+  "shotMilkLabel": "Milk",
+  "@shotMilkLabel": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "shotMilkUnitLabel": "Unit",
+  "@shotMilkUnitLabel": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "shotMilkWhich": "Which milk",
+  "@shotMilkWhich": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "shotMilkNone": "No registered milk",
+  "@shotMilkNone": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "shotMilkNew": "New milk…",
+  "@shotMilkNew": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "shotMilkError": "Enter the amount of milk, or leave it empty",
+  "@shotMilkError": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "shotFoamLabel": "Foam",
+  "@shotFoamLabel": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "foamThin": "Thin",
+  "@foamThin": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "foamCreamy": "Creamy",
+  "@foamCreamy": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "foamThick": "Tall",
+  "@foamThick": {
+    "description": "Milk drink in the shot (#94)."
+  },
+  "shotDrinkNoDialIn": "No dial-in tip: milk hides acidity and bitterness. The tip only applies to straight espresso.",
+  "@shotDrinkNoDialIn": {
+    "description": "Milk drink in the shot (#94)."
   }
 }
