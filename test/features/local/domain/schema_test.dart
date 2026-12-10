@@ -1,3 +1,4 @@
+import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
@@ -63,7 +64,7 @@ void main() {
   });
 
   test('migra passo a passo um documento antigo', () {
-    // Uma v7 de mentira: a v1→2 renomeia `mills` para `grinders`; as
+    // Uma v8 de mentira: a v1→2 renomeia `mills` para `grinders`; as
     // seguintes não mudam nada.
     final steps = <int, Migration>{
       1: (json) => {...json, 'grinders': json['mills']}..remove('mills'),
@@ -72,6 +73,7 @@ void main() {
       4: (json) => json,
       5: (json) => json,
       6: (json) => json,
+      7: (json) => json,
     };
 
     final migrated = decodeBrewData(
@@ -79,7 +81,7 @@ void main() {
         'schemaVersion': 1,
         'mills': [data.grinders.single.toJson()],
       },
-      current: 7,
+      current: 8,
       steps: steps,
     );
 
@@ -112,13 +114,13 @@ void main() {
 
     final file = decodeBrewFile(v1);
 
-    expect(currentSchemaVersion, 6);
+    expect(currentSchemaVersion, 7);
     expect(file.data.beans.single.name, 'Catucaí');
     expect(file.data.beans.single.openedDate, isNull);
     // Sem histórico, o grão "mudou" quando foi criado (#43).
     expect(file.updatedAt['beans'], {'b1': '2026-11-28T09:00:00.000Z'});
     expect(file.deleted, isEmpty);
-    expect(encodeBrewFile(file)['schemaVersion'], 6);
+    expect(encodeBrewFile(file)['schemaVersion'], 7);
   });
 
   test('um documento da v0.2 (formato 2) ganha os campos do sync', () {
@@ -300,6 +302,43 @@ void main() {
       expect(data.shots.single.drink, isNull);
       expect(data.shots.single.milkUnit, isNull);
       expect(data.shots.single.foam, isNull);
+    });
+  });
+
+  group('formato 7 (#103, #106)', () {
+    final bean = {
+      'id': 'b2',
+      'roaster': 'Orfeu',
+      'name': 'Japy',
+      'createdAt': '2026-12-10T09:00:00.000Z',
+    };
+
+    test(
+      'um grão da v0.7 (formato 6) começa sem torra nem pacote anterior',
+      () {
+        final data = decodeBrewData({
+          'schemaVersion': 6,
+          'beans': [bean],
+        });
+
+        expect(data.beans.single.roastLevel, isNull);
+        expect(data.beans.single.previousBeanId, isNull);
+      },
+    );
+
+    test('grava e lê a torra e o pacote anterior; torra nova vira vazio', () {
+      final data = decodeBrewData({
+        'schemaVersion': 7,
+        'beans': [
+          {...bean, 'roastLevel': 'mediumLight', 'previousBeanId': 'b1'},
+          {...bean, 'id': 'b3', 'roastLevel': 'cinnamon'},
+        ],
+      });
+
+      expect(data.beans.first.roastLevel, RoastLevel.mediumLight);
+      expect(data.beans.first.previousBeanId, 'b1');
+      expect(data.beans.last.roastLevel, isNull);
+      expect(decodeBrewData(encodeBrewData(data)), data);
     });
   });
 }

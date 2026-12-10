@@ -24,7 +24,10 @@ import 'package:brewdex/features/local/domain/brew_file.dart';
 /// - **6** (v0.7.0): a bebida com leite (#93). Os leites cadastrados
 ///   (`milks`) e, na extração, `drink`, `milkId`, `milkAmount`, `milkUnit` e
 ///   `foam`. Um app da v0.6 descartaria os leites e a bebida ao regravar.
-const currentSchemaVersion = 6;
+/// - **7** (v0.8.0): a torra do grão (`roastLevel`, #103) e o pacote
+///   anterior do mesmo café (`previousBeanId`, #106). Um app da v0.7
+///   descartaria os dois ao regravar.
+const currentSchemaVersion = 7;
 
 /// Converte o JSON de uma versão para a seguinte.
 typedef Migration = Map<String, dynamic> Function(Map<String, dynamic> json);
@@ -36,6 +39,7 @@ const migrations = <int, Migration>{
   3: _v3ToV4,
   4: _v4ToV5,
   5: _v5ToV6,
+  6: _v6ToV7,
 };
 
 /// Da 1 para a 2: os campos novos são opcionais, e ausente já é vazio.
@@ -78,6 +82,10 @@ Map<String, dynamic> _v4ToV5(Map<String, dynamic> json) => json;
 /// Da 5 para a 6: sem leites nem bebidas, e ausente já é vazio. Nada a
 /// converter; a migração existe para a versão subir.
 Map<String, dynamic> _v5ToV6(Map<String, dynamic> json) => json;
+
+/// Da 6 para a 7: sem torra nem pacote anterior, e ausente já é vazio.
+/// Nada a converter; a migração existe para a versão subir.
+Map<String, dynamic> _v6ToV7(Map<String, dynamic> json) => json;
 
 /// Por que um documento salvo (ou importado) não pôde ser lido. O domínio
 /// não monta texto; a tela traduz o problema.

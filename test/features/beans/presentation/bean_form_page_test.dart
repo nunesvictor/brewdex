@@ -5,6 +5,7 @@ import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -261,6 +262,43 @@ void main() {
     expect(find.text(ptText.beanGround), findsOneWidget);
     // E o pó aberto há 2 dias tem o frescor do pó.
     expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
+  });
+
+  testWidgets('a torra (#103): escolhe, aparece no grão e volta ao editar', (
+    tester,
+  ) async {
+    final store = storeWith(beansData());
+    await openForm(tester, store: store, location: Routes.editBean('b3'));
+
+    await tester.ensureVisible(find.text(ptText.beanRoastUnknown));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ptText.beanRoastUnknown));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ptText.roastMediumLight).last);
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    expect(
+      beanById(savedData(store), 'b3')!.roastLevel,
+      RoastLevel.mediumLight,
+    );
+    expect(
+      find.textContaining(ptText.beanRoastFact('média-clara')),
+      findsOneWidget,
+    );
+
+    await openForm(tester, store: store, location: Routes.editBean('b3'));
+    expect(find.text(ptText.roastMediumLight), findsOneWidget);
+  });
+
+  testWidgets('as torras em inglês', (tester) async {
+    expect(RoastLevel.values.map((level) => level.label(enText)), [
+      'Light',
+      'Medium-light',
+      'Medium',
+      'Medium-dark',
+      'Dark',
+    ]);
   });
 
   testWidgets('já moído em inglês', (tester) async {

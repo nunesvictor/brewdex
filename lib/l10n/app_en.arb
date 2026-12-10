@@ -2041,5 +2041,42 @@
   "compareNotesHint": "Comments stay out of the comparison: they are in each shot's detail.",
   "@compareNotesHint": {
     "description": "Compare shots (#95)."
+  },
+  "beanRoastLabel": "Roast",
+  "@beanRoastLabel": {
+    "description": "Roast level of the bean (#103)."
+  },
+  "beanRoastUnknown": "Not set",
+  "@beanRoastUnknown": {
+    "description": "Roast level of the bean (#103)."
+  },
+  "roastLight": "Light",
+  "@roastLight": {
+    "description": "Roast level of the bean (#103)."
+  },
+  "roastMediumLight": "Medium-light",
+  "@roastMediumLight": {
+    "description": "Roast level of the bean (#103)."
+  },
+  "roastMedium": "Medium",
+  "@roastMedium": {
+    "description": "Roast level of the bean (#103)."
+  },
+  "roastMediumDark": "Medium-dark",
+  "@roastMediumDark": {
+    "description": "Roast level of the bean (#103)."
+  },
+  "roastDark": "Dark",
+  "@roastDark": {
+    "description": "Roast level of the bean (#103)."
+  },
+  "beanRoastFact": "{level} roast",
+  "@beanRoastFact": {
+    "description": "Roast level of the bean (#103).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
   }
 }

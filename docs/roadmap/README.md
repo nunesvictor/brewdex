@@ -14,6 +14,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
+| v0.8.0 | em andamento (torra do grão, dica de moagem pela torra e novo pacote de um café já cadastrado) | [v0.8.0.md](v0.8.0.md) |
 | v0.7.0 | lançada em 2026-12-10 (bebidas com leite, cadastro de leites e comparar extrações); falta o teste no iPhone | [v0.7.0.md](v0.7.0.md) |
 | v0.6.0 | lançada em 2026-12-09 (cartão enxuto, detalhe da extração e avaliação depois de tomar), testada no iPhone | [v0.6.0.md](v0.6.0.md) |
 | v0.5.0 | lançada em 2026-12-05 (degustação: sabores, atributos, notas do pacote e dica de dial-in), testada no iPhone; patch v0.5.1 (pó de pacote no espresso) | [v0.5.0.md](v0.5.0.md) |

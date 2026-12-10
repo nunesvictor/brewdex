@@ -65,6 +65,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     },
   );
   late CoffeeProcess? _process = widget.bean?.process;
+  late RoastLevel? _roast = widget.bean?.roastLevel;
   late bool _ground = widget.bean?.ground ?? false;
   late List<String> _packNotes = widget.bean?.packNotes ?? const [];
   late DateTime? _roastDate = widget.bean?.roastDate;
@@ -95,6 +96,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     packNotes: _packNotes,
     origin: _origin.text,
     process: _process,
+    roastLevel: _roast,
     variety: _variety.text,
     roastDate: _roastDate,
     openedDate: _openedDate,
@@ -244,6 +246,22 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                         ),
                     ],
                     onChanged: (process) => setState(() => _process = process),
+                  ),
+                  gap,
+                  // A torra (#103): a dica de moagem do primeiro espresso
+                  // (#104) parte dela.
+                  DropdownButtonFormField<RoastLevel?>(
+                    initialValue: _roast,
+                    decoration: InputDecoration(labelText: l10n.beanRoastLabel),
+                    items: [
+                      DropdownMenuItem(child: Text(l10n.beanRoastUnknown)),
+                      for (final level in RoastLevel.values)
+                        DropdownMenuItem(
+                          value: level,
+                          child: Text(level.label(l10n)),
+                        ),
+                    ],
+                    onChanged: (level) => setState(() => _roast = level),
                   ),
                   gap,
                   TextField(

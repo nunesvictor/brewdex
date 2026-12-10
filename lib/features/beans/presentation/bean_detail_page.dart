@@ -221,6 +221,8 @@ class _Details extends ConsumerWidget {
       if (bean.ground) l10n.beanGround,
       ?bean.origin,
       if (bean.process case final process?) process.label(l10n),
+      if (bean.roastLevel case final level?)
+        l10n.beanRoastFact(level.label(l10n).toLowerCase()),
       // O nome do café muitas vezes já é a variedade ("Catucaí"): não
       // repete (#23).
       if (bean.variety case final variety?
