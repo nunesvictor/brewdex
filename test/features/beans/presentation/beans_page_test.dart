@@ -31,7 +31,11 @@ void main() {
     ) async {
       await openBeans(tester);
 
-      final names = ['Cerrado Mineiro', 'Mantiqueira', 'Sítio Exemplo'];
+      final names = [
+        'Cerrado Mineiro',
+        'Mantiqueira Catuaí Amarelo',
+        'Sítio Exemplo',
+      ];
       final tops = [for (final n in names) tester.getTopLeft(find.text(n)).dy];
       expect(tops, orderedEquals([...tops]..sort()));
       expect(find.text('Bourbon Amarelo'), findsNothing);
@@ -50,15 +54,12 @@ void main() {
     testWidgets('tocar num grão abre o detalhe', (tester) async {
       await openBeans(tester);
 
-      await tester.tap(find.text('Mantiqueira'));
+      await tester.tap(find.text('Mantiqueira Catuaí Amarelo'));
       await tester.pumpAndSettle();
 
       expect(find.byType(BeanDetailPane), findsOneWidget);
       expect(find.byType(BeansPage), findsNothing);
-      expect(
-        find.text('Sul de Minas · Natural · Catuaí Amarelo'),
-        findsOneWidget,
-      );
+      expect(find.text('Sul de Minas · Natural'), findsOneWidget);
     });
 
     testWidgets('sem grãos: o convite abre o formulário', (tester) async {
@@ -122,13 +123,13 @@ void main() {
       (tester) async {
         await openBeans(tester, size: expandedSize);
 
-        await tester.tap(find.text('Mantiqueira'));
+        await tester.tap(find.text('Mantiqueira Catuaí Amarelo'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Mantiqueira'), findsNWidgets(2));
+        expect(find.text('Mantiqueira Catuaí Amarelo'), findsNWidgets(2));
         final card = tester.widget<BeanCard>(
           find.ancestor(
-            of: find.text('Mantiqueira').first,
+            of: find.text('Mantiqueira Catuaí Amarelo').first,
             matching: find.byType(BeanCard),
           ),
         );

@@ -218,7 +218,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
         ),
         title: Text(switch ((widget.bean, widget.previous)) {
           (_?, _) => l10n.beanEditTitle,
-          (null, final previous?) => l10n.beanNewPackTitle(previous.name),
+          (null, final previous?) => l10n.beanNewPackTitle(beanTitle(previous)),
           (null, null) => l10n.beanNew,
         }),
         actions: [

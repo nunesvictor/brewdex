@@ -51,12 +51,17 @@ void main() {
     final store = storeWith(packData());
     await open(tester, Routes.bean('b1'), store: store);
 
-    await tester.tap(find.byTooltip(ptText.beanActions('Mantiqueira')));
+    await tester.tap(
+      find.byTooltip(ptText.beanActions('Mantiqueira Catuaí Amarelo')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.beanNewPack));
     await tester.pumpAndSettle();
 
-    expect(find.text(ptText.beanNewPackTitle('Mantiqueira')), findsOneWidget);
+    expect(
+      find.text(ptText.beanNewPackTitle('Mantiqueira Catuaí Amarelo')),
+      findsOneWidget,
+    );
     expect(find.text(ptText.beanNewPackCopied('25/11')), findsOneWidget);
     expect(field('Torrefação Exemplo'), findsOneWidget);
     expect(field('Mantiqueira'), findsOneWidget);
@@ -169,7 +174,7 @@ void main() {
   testWidgets('em inglês', (tester) async {
     await open(tester, Routes.newPackOf('b1'), locales: const [english]);
 
-    expect(find.text('New pack of Mantiqueira'), findsOneWidget);
+    expect(find.text('New pack of Mantiqueira Catuaí Amarelo'), findsOneWidget);
     expect(
       find.text(
         'Copied from the previous pack (opened 11/25): roaster, name, '

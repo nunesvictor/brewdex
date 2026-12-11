@@ -111,7 +111,7 @@ class _Compare extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    '${bean.name} · ${methodLabel(l10n, a.method)}',
+                    '${beanTitle(bean)} · ${methodLabel(l10n, a.method)}',
                     style: muted,
                   ),
                   const SizedBox(height: 8),

@@ -10,6 +10,7 @@ import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
+import 'package:brewdex/features/beans/presentation/bean_title.dart';
 import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
@@ -154,7 +155,7 @@ class BeanCard extends ConsumerWidget {
                   ],
                 ],
               ),
-              Text(bean.name, style: theme.textTheme.titleMedium),
+              BeanTitleText(bean, style: theme.textTheme.titleMedium),
               if (summary.isNotEmpty)
                 Text(summary, style: TextStyle(color: muted)),
               if (bagLeftOf(data, bean) case final left?

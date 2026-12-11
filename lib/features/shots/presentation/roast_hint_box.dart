@@ -1,6 +1,7 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/shots/domain/roast_hint.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,7 +15,7 @@ String? roastCompareText(
 ) {
   final base = hint.base;
   if (base == null) return null;
-  if (hint.steps == 0) return l10n.roastHintSame(base.name, grinder);
+  if (hint.steps == 0) return l10n.roastHintSame(beanTitle(base), grinder);
   // Mais escuro (passos positivos) pede moagem mais grossa. Nunca "muito".
   final direction = switch (hint.steps) {
     1 => l10n.roastSlightlyCoarser,
@@ -24,7 +25,7 @@ String? roastCompareText(
   };
   return l10n.roastHintCompare(
     direction,
-    base.name,
+    beanTitle(base),
     base.roastLevel!.label(l10n).toLowerCase(),
     grinder,
   );
@@ -83,7 +84,7 @@ class RoastHintBox extends StatelessWidget {
           children: [
             Text(
               l10n.roastHintTitle(
-                bean.name,
+                beanTitle(bean),
                 hint.level.label(l10n).toLowerCase(),
               ),
               style: style.copyWith(fontWeight: FontWeight.w600),

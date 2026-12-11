@@ -38,11 +38,8 @@ void main() {
     await openBean(tester, 'b1');
 
     expect(find.text('Torrefação Exemplo'), findsOneWidget);
-    expect(find.text('Mantiqueira'), findsOneWidget);
-    expect(
-      find.text('Sul de Minas · Natural · Catuaí Amarelo'),
-      findsOneWidget,
-    );
+    expect(find.text('Mantiqueira Catuaí Amarelo'), findsOneWidget);
+    expect(find.text('Sul de Minas · Natural'), findsOneWidget);
     expect(find.text('Torrado em 20/11/2026 · há 8 dias'), findsOneWidget);
     expect(find.text('Aberto em 25/11/2026 · há 3 dias'), findsOneWidget);
     // Com as duas datas, o frescor vem da torra.
@@ -69,7 +66,7 @@ void main() {
 
   testWidgets('Editar abre o formulário preenchido', (tester) async {
     await openBean(tester, 'b1');
-    await openMenu(tester, 'Mantiqueira');
+    await openMenu(tester, 'Mantiqueira Catuaí Amarelo');
     await tester.tap(find.text(ptText.actionEdit));
     await tester.pumpAndSettle();
 
@@ -81,13 +78,16 @@ void main() {
   testWidgets('Arquivar volta à lista e oferece Desfazer', (tester) async {
     final store = storeWith(beansData());
     await openBean(tester, 'b1', store: store);
-    await openMenu(tester, 'Mantiqueira');
+    await openMenu(tester, 'Mantiqueira Catuaí Amarelo');
     await tester.tap(find.text(ptText.actionArchive));
     await tester.pumpAndSettle();
 
     expect(find.byType(BeansPage), findsOneWidget);
-    expect(find.text('Mantiqueira'), findsNothing);
-    expect(find.text(ptText.beanArchived('Mantiqueira')), findsOneWidget);
+    expect(find.text('Mantiqueira Catuaí Amarelo'), findsNothing);
+    expect(
+      find.text(ptText.beanArchived('Mantiqueira Catuaí Amarelo')),
+      findsOneWidget,
+    );
     expect(
       savedData(store).beans.firstWhere((b) => b.id == 'b1').archived,
       isTrue,
@@ -95,7 +95,7 @@ void main() {
 
     await tester.tap(find.text(ptText.actionUndo));
     await tester.pumpAndSettle();
-    expect(find.text('Mantiqueira'), findsOneWidget);
+    expect(find.text('Mantiqueira Catuaí Amarelo'), findsOneWidget);
     expect(
       savedData(store).beans.firstWhere((b) => b.id == 'b1').archived,
       isFalse,
@@ -121,14 +121,20 @@ void main() {
 
   testWidgets('o aviso de arquivado some sozinho', (tester) async {
     await openBean(tester, 'b1');
-    await openMenu(tester, 'Mantiqueira');
+    await openMenu(tester, 'Mantiqueira Catuaí Amarelo');
     await tester.tap(find.text(ptText.actionArchive));
     await tester.pumpAndSettle();
-    expect(find.text(ptText.beanArchived('Mantiqueira')), findsOneWidget);
+    expect(
+      find.text(ptText.beanArchived('Mantiqueira Catuaí Amarelo')),
+      findsOneWidget,
+    );
 
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text(ptText.beanArchived('Mantiqueira')), findsNothing);
+    expect(
+      find.text(ptText.beanArchived('Mantiqueira Catuaí Amarelo')),
+      findsNothing,
+    );
   });
 
   testWidgets('Arquivar que falha: avisa e fica no grão', (tester) async {
@@ -137,12 +143,24 @@ void main() {
       'b1',
       store: FailingLocalStore(storeWith(beansData()).raw),
     );
-    await openMenu(tester, 'Mantiqueira');
+    await openMenu(tester, 'Mantiqueira Catuaí Amarelo');
     await tester.tap(find.text(ptText.actionArchive));
     await tester.pumpAndSettle();
 
     expect(find.text(ptText.saveError), findsOneWidget);
     expect(find.byType(BeanDetailPane), findsOneWidget);
+  });
+
+  testWidgets('a variedade vai no título, com outra cor (#111)', (
+    tester,
+  ) async {
+    await openBean(tester, 'b1');
+
+    final title = tester.widget<Text>(find.text('Mantiqueira Catuaí Amarelo'));
+    final variety = (title.textSpan! as TextSpan).children!.single as TextSpan;
+    expect(variety.text, ' Catuaí Amarelo');
+    expect(variety.style?.color, isNotNull);
+    expect(find.text('Sul de Minas · Natural'), findsOneWidget);
   });
 
   testWidgets('a variedade igual ao nome não se repete', (tester) async {
@@ -153,6 +171,7 @@ void main() {
     );
     await openBean(tester, 'b1', store: storeWith(data));
 
+    expect(find.text('Catucaí'), findsOneWidget);
     expect(find.text('Sul de Minas · Natural'), findsOneWidget);
   });
 

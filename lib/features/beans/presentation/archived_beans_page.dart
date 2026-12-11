@@ -4,6 +4,7 @@ import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/presentation/bean_title.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +43,7 @@ class ArchivedBeansPage extends ConsumerWidget {
                     margin: EdgeInsets.zero,
                     child: ListTile(
                       contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                      title: Text(bean.name),
+                      title: BeanTitleText(bean),
                       subtitle: Text(
                         [
                           bean.roaster,

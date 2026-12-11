@@ -29,7 +29,7 @@ Future<void> openBean(WidgetTester tester) async {
     store: storeWith(beansData()),
     overrides: [clockProvider.overrideWithValue(() => today)],
   );
-  await tester.tap(find.text('Mantiqueira'));
+  await tester.tap(find.text('Mantiqueira Catuaí Amarelo'));
   await tester.pumpAndSettle();
   expect(find.byType(BeanDetailPane), findsOneWidget);
 }
@@ -94,7 +94,7 @@ void main() {
     await tester.pump(BrowserNavigation.window);
 
     expect(BrowserNavigation.instance.active, isFalse);
-    await tester.tap(find.text('Mantiqueira'));
+    await tester.tap(find.text('Mantiqueira Catuaí Amarelo'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
     expect(tester.getTopLeft(find.byType(BeanDetailPane)).dx, greaterThan(0));
