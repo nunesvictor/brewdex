@@ -110,7 +110,7 @@ class _Detail extends ConsumerWidget {
                 children: [
                   Text(
                     [
-                      bean.name,
+                      beanTitle(bean),
                       methodLabel(l10n, shot.method),
                       shotWhen(l10n, shot.createdAt, now),
                     ].join(' · '),

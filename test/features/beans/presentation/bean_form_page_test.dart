@@ -85,7 +85,7 @@ void main() {
     expect(bean.roastDate, DateTime(2026, 11, 25));
     expect(bean.notes, 'Floral');
     expect(find.byType(BeanDetailPane), findsOneWidget);
-    expect(find.text('Guji'), findsOneWidget);
+    expect(find.text('Guji Heirloom'), findsOneWidget);
   });
 
   testWidgets('a torrefação sugere as já digitadas', (tester) async {

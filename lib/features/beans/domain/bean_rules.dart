@@ -144,6 +144,24 @@ DateTime _day(DateTime date) => DateTime(date.year, date.month, date.day);
 int daysSince(DateTime date, DateTime today) =>
     _day(today).difference(_day(date)).inDays;
 
+/// A variedade que o app mostra junto do nome (#111), ou `null`: sem
+/// variedade, ou quando ela é o próprio nome ("Catucaí", #23), sem
+/// diferenciar maiúsculas nem os espaços nas pontas.
+String? shownVariety(Bean bean) {
+  final variety = bean.variety?.trim() ?? '';
+  if (variety.isEmpty) return null;
+  return variety.toLowerCase() == bean.name.trim().toLowerCase()
+      ? null
+      : variety;
+}
+
+/// Como o app chama o grão (#111): "Varietais Acauã". Os Varietais da
+/// Orfeu têm todos o mesmo nome; quem os diferencia é a variedade.
+String beanTitle(Bean bean) => switch (shownVariety(bean)) {
+  final variety? => '${bean.name} $variety',
+  null => bean.name,
+};
+
 /// O grão [id], ou `null`.
 Bean? beanById(BrewData data, String id) {
   for (final bean in data.beans) {

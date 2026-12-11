@@ -132,6 +132,38 @@ void main() {
     );
   });
 
+  testWidgets('os Varietais: o grão com a variedade, no título, na dica e '
+      'no subtítulo (#111)', (tester) async {
+    final data = roastData();
+    await open(
+      tester,
+      Routes.newShot('b2'),
+      data: data.copyWith(
+        grinders: [data.grinders.last],
+        beans: [
+          for (final bean in data.beans)
+            bean.copyWith(
+              name: 'Varietais',
+              variety: bean.id == 'b1' ? 'Japy' : 'Acauã',
+            ),
+        ],
+      ),
+    );
+
+    expect(find.text('Varietais Acauã'), findsOneWidget);
+    expect(
+      find.text(ptText.roastHintTitle('Varietais Acauã', 'média-clara')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Comece um pouco mais fino que no Varietais Japy (torra média), '
+        'no Comandante.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('com extração de onde partir, no coado ou sem torra: nada', (
     tester,
   ) async {

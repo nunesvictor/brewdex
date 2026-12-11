@@ -385,7 +385,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
               (true, false) => l10n.pourOverEditTitle,
             }),
             Text(
-              widget.bean.name,
+              beanTitle(widget.bean),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

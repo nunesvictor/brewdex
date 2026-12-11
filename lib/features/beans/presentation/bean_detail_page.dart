@@ -11,6 +11,7 @@ import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
 import 'package:brewdex/features/beans/presentation/bean_text.dart';
+import 'package:brewdex/features/beans/presentation/bean_title.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/beans/presentation/pack_notes_card.dart';
@@ -126,7 +127,7 @@ class BeanDetailPane extends ConsumerWidget {
     context.leave(ref, Routes.home, openedInApp: openedInApp);
     messenger.showSnackBar(
       SnackBar(
-        content: Text(l10n.beanArchived(bean.name)),
+        content: Text(l10n.beanArchived(beanTitle(bean))),
         // Com um botão, o Flutter deixa o aviso na tela até alguém tocar
         // nele (persist); um Desfazer some sozinho depois de alguns
         // segundos (#25).
@@ -153,7 +154,7 @@ class BeanDetailPane extends ConsumerWidget {
               // comprado de novo.
               if (bean != null)
                 PopupMenuButton<_Action>(
-                  tooltip: l10n.beanActions(bean.name),
+                  tooltip: l10n.beanActions(beanTitle(bean)),
                   onSelected: (action) => switch (action) {
                     _Action.edit => context.openInApp(Routes.editBean(bean.id)),
                     _Action.newPack => context.openInApp(
@@ -237,11 +238,7 @@ class _Details extends ConsumerWidget {
       if (bean.process case final process?) process.label(l10n),
       if (bean.roastLevel case final level?)
         l10n.beanRoastFact(level.label(l10n).toLowerCase()),
-      // O nome do café muitas vezes já é a variedade ("Catucaí"): não
-      // repete (#23).
-      if (bean.variety case final variety?
-          when variety.toLowerCase() != bean.name.toLowerCase())
-        variety,
+      // A variedade vai no título, junto do nome (#111).
     ].join(' · ');
     final shots = shotsOfBean(data, bean.id);
     return ListView(
@@ -261,7 +258,7 @@ class _Details extends ConsumerWidget {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(bean.name, style: theme.textTheme.headlineSmall),
+                    BeanTitleText(bean, style: theme.textTheme.headlineSmall),
                     if (freshnessOf(bean, today) case final freshness?)
                       FreshnessChip(freshness),
                   ],

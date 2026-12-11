@@ -272,4 +272,26 @@ void main() {
       expect(plain.beans.where((b) => b.archived).map((b) => b.id), ['b4']);
     });
   });
+
+  group('variedade no nome (#111)', () {
+    Bean bean(String name, String? variety) => Bean(
+      id: 'x',
+      roaster: 'Orfeu',
+      name: name,
+      createdAt: fixtureDate,
+      variety: variety,
+    );
+
+    test('o nome seguido da variedade', () {
+      expect(shownVariety(bean('Varietais', ' Acauã ')), 'Acauã');
+      expect(beanTitle(bean('Varietais', 'Acauã')), 'Varietais Acauã');
+    });
+
+    test('sem variedade, ou igual ao nome: só o nome (#23)', () {
+      for (final variety in [null, '', '  ', 'catucaí', ' Catucaí ']) {
+        expect(shownVariety(bean('Catucaí', variety)), isNull);
+        expect(beanTitle(bean('Catucaí', variety)), 'Catucaí');
+      }
+    });
+  });
 }
