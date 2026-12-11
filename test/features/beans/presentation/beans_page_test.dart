@@ -1,5 +1,6 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
@@ -25,6 +26,25 @@ Future<void> openBeans(
 );
 
 void main() {
+  testWidgets('o pacote fechado depois do auge: o selo pela abertura (#112)', (
+    tester,
+  ) async {
+    // Torrado há 36 dias (23/10) e aberto hoje, como o Acauã.
+    final data = updateBean(
+      beansData(),
+      'b1',
+      (b) => b.copyWith(
+        roastDate: DateTime(2026, 10, 23),
+        openedDate: DateTime(2026, 11, 28),
+      ),
+    );
+    await openBeans(tester, store: storeWith(data));
+
+    expect(find.text('Natural · torrado há 36 dias'), findsOneWidget);
+    expect(find.text(ptText.freshPast), findsNothing);
+    expect(find.text(ptText.freshOpenedRecently), findsNWidgets(2));
+  });
+
   group('no celular', () {
     testWidgets('a tela inicial lista os grãos abertos, o mais usado no topo', (
       tester,
