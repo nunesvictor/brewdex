@@ -46,6 +46,24 @@ void main() {
     );
   });
 
+  test('depois do auge, o pacote fechado conta pela abertura (#112)', () {
+    Freshness? both(int roast, int opened) => freshnessOf(
+      bean(roast: daysAgo(roast), opened: daysAgo(opened)),
+      today,
+    );
+
+    // O Acauã: torrado há 36 dias, aberto hoje.
+    expect(both(36, 0), Freshness.openedRecently);
+    expect(both(90, 21), Freshness.openedRecently);
+    expect(both(60, 22), Freshness.finishSoon);
+    expect(both(60, 35), Freshness.finishSoon);
+    expect(both(60, 36), Freshness.past);
+    // Mais de 3 meses de torra: passado do ponto, mesmo fechado.
+    expect(both(91, 0), Freshness.past);
+    // No auge, a abertura antiga não muda nada.
+    expect(both(35, 60), Freshness.peak);
+  });
+
   test('sem datas ou arquivado: sem selo', () {
     expect(freshnessOf(bean(), today), isNull);
     expect(
