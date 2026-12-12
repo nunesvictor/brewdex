@@ -127,7 +127,15 @@ void main() {
         find.widgetWithText(TextField, ptText.shotMilkLabel),
         '125',
       );
-      await pick(tester, milkDropdown, 'Italac integral');
+      // Na lista, o tipo ao lado do nome (#123); escolhido, só o nome.
+      await pick(tester, milkDropdown, 'Italac integral · integral');
+      expect(
+        find.descendant(
+          of: milkDropdown,
+          matching: find.text('Italac integral'),
+        ),
+        findsOneWidget,
+      );
       await pick(tester, FoamDropdown, ptText.foamThick);
       await save(tester);
 
@@ -281,6 +289,8 @@ void main() {
       expect(find.text(ptText.shotDrinkLabel.toUpperCase()), findsOneWidget);
       expect(find.text(ptText.drinkCappuccino), findsOneWidget);
       expect(find.text('125 g · Italac integral'), findsOneWidget);
+      // Embaixo, o que o nome não diz (#123).
+      expect(find.text('integral'), findsOneWidget);
       expect(find.text(ptText.foamThick), findsOneWidget);
       expect(find.text(ptText.shotDrinkNoDialIn), findsOneWidget);
       expect(find.text(ptText.dialInGrindFinerEspresso), findsNothing);

@@ -7,6 +7,7 @@ import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/milks/domain/milk_rules.dart';
+import 'package:brewdex/features/milks/presentation/milk_text.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
@@ -195,6 +196,10 @@ class _Detail extends ConsumerWidget {
                         [] => none,
                         final parts => parts.join(' · '),
                       },
+                      note: switch (milkById(data, shot.milkId)) {
+                        final milk? => milkDescription(l10n, milk),
+                        null => null,
+                      },
                     ),
                     _Row(
                       label: l10n.shotFoamLabel,
@@ -314,10 +319,13 @@ class _Section extends StatelessWidget {
 
 /// Uma linha "rótulo — valor", com um fio embaixo.
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value});
+  const _Row({required this.label, required this.value, this.note});
 
   final String label;
   final String value;
+
+  /// Uma segunda linha, menor e em cinza, embaixo do valor (#123).
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -338,7 +346,22 @@ class _Row extends StatelessWidget {
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(width: 16),
-            Expanded(child: Text(value, textAlign: TextAlign.end)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(value, textAlign: TextAlign.end),
+                  if (note case final note?)
+                    Text(
+                      note,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

@@ -88,8 +88,20 @@ void main() {
         enText.tasteBody,
         enText.flavorsLabel,
       ]);
-      expect(rows[0], (label: 'Dose', a: '18.0 g', b: '18.5 g'));
-      expect(rows[2], (label: 'Time', a: '28 s', b: '24 s'));
+      expect(rows[0], (
+        label: 'Dose',
+        a: '18.0 g',
+        b: '18.5 g',
+        aNote: null,
+        bNote: null,
+      ));
+      expect(rows[2], (
+        label: 'Time',
+        a: '28 s',
+        b: '24 s',
+        aNote: null,
+        bNote: null,
+      ));
       expect(rows[4].b, 'Comandante');
       expect(rows[6], (
         label: enText.shotBasketTitle,
@@ -97,10 +109,18 @@ void main() {
             '${enText.basketOneCup}, '
             '${enText.basketDoubleWallShort}',
         b: '—',
+        aNote: null,
+        bNote: null,
       ));
       expect(rows[7].b, '92 °C');
       expect(rows[8].a, enText.drinkNone);
-      expect(rows[9], (label: enText.compareRating, a: '★★★★☆', b: '★★★★☆'));
+      expect(rows[9], (
+        label: enText.compareRating,
+        a: '★★★★☆',
+        b: '★★★★☆',
+        aNote: null,
+        bNote: null,
+      ));
       expect(rows.last.a, enText.flavorCitrus);
       expect(rows.last.b, '—');
     });
@@ -130,7 +150,13 @@ void main() {
       expect(rows.map((r) => r.label), isNot(contains(ptText.shotDrinkLabel)));
       expect(rows.first.label, ptText.pourOverDoseLabel);
       expect(rows[1].label, ptText.pourOverWaterLabel);
-      expect(rows[2], (label: ptText.shotTimeLabel, a: '3:30', b: '—'));
+      expect(rows[2], (
+        label: ptText.shotTimeLabel,
+        a: '3:30',
+        b: '—',
+        aNote: null,
+        bNote: null,
+      ));
     });
 
     test('com leite em uma delas, o leite e a espuma entram', () {
@@ -156,6 +182,34 @@ void main() {
       expect(value(ptText.shotMilkLabel, b: true), '—');
       expect(value(ptText.shotFoamLabel), ptText.foamCreamy);
       expect(value(ptText.shotFoamLabel, b: true), '—');
+    });
+
+    test('o leite leva embaixo o tipo e o "sem lactose" (#123)', () {
+      final milks = data.copyWith(
+        milks: [
+          Milk(
+            id: 'm1',
+            name: 'Ninho',
+            kind: MilkKind.whole,
+            lactoseFree: true,
+            createdAt: fixtureDate,
+          ),
+          Milk(id: 'm2', name: 'Italac', createdAt: fixtureDate),
+        ],
+      );
+      final rows = compareRows(
+        enText,
+        milks,
+        bean,
+        s1.copyWith(drink: Drink.latte, milkId: 'm1'),
+        s2.copyWith(drink: Drink.latte, milkId: 'm2'),
+      );
+      final row = rows.firstWhere((r) => r.label == enText.shotMilkLabel);
+
+      expect(row.a, 'Ninho');
+      expect(row.aNote, 'whole, lactose-free');
+      expect(row.b, 'Italac');
+      expect(row.bNote, isNull);
     });
 
     test('estrelas em texto', () {
@@ -259,6 +313,40 @@ void main() {
     await open(tester, Routes.compareShots('b1', 's1', 's1'));
     expect(find.text(ptText.shotNotFound), findsOneWidget);
   });
+
+  testWidgets(
+    'o leite com o tipo embaixo, mesmo nome e tipo diferente (#123)',
+    (tester) async {
+      final data = compareData();
+      Milk ninho(String id, {bool lactoseFree = false}) => Milk(
+        id: id,
+        name: 'Ninho',
+        kind: MilkKind.whole,
+        lactoseFree: lactoseFree,
+        createdAt: fixtureDate,
+      );
+      await open(
+        tester,
+        Routes.compareShots('b1', 's1', 's2'),
+        data: data.copyWith(
+          milks: [ninho('m1', lactoseFree: true), ninho('m2')],
+          shots: [
+            for (final shot in data.shots)
+              switch (shot.id) {
+                's1' => shot.copyWith(drink: Drink.latte, milkId: 'm1'),
+                's2' => shot.copyWith(drink: Drink.latte, milkId: 'm2'),
+                _ => shot,
+              },
+          ],
+        ),
+      );
+
+      expect(find.text('integral, sem lactose'), findsOneWidget);
+      expect(find.text('integral'), findsOneWidget);
+      // O nome é o mesmo, mas o leite mudou: o destaque vem pela nota.
+      expect(highlighted(tester, 'integral, sem lactose'), isTrue);
+    },
+  );
 
   testWidgets('em tela larga e em inglês', (tester) async {
     await open(

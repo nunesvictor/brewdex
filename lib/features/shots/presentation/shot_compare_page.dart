@@ -94,11 +94,25 @@ class _Compare extends ConsumerWidget {
     final rows = compareRows(l10n, data, bean, a, b);
     final bIsReference = bean.references[b.method] == b.id;
     final line = BorderSide(color: theme.colorScheme.outlineVariant);
-    Widget cell(String text, {TextStyle? style, Color? color}) => Container(
-      color: color,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      child: Text(text, style: style),
-    );
+    // A nota vem embaixo, menor e em cinza (#123); no destaque, na cor dele.
+    Widget cell(String text, {String? note, TextStyle? style, Color? color}) =>
+        Container(
+          color: color,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(text, style: style),
+              if (note != null)
+                Text(
+                  note,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: style?.color ?? theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.shotCompare)),
       body: ListView(
@@ -146,19 +160,19 @@ class _Compare extends ConsumerWidget {
                           children: [
                             cell(row.label, style: muted),
                             // O que mudou ganha o destaque na coluna desta.
-                            cell(
-                              row.a,
-                              color: row.a == row.b
-                                  ? null
-                                  : colors.highlightContainer,
-                              style: row.a == row.b
-                                  ? null
-                                  : TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: colors.onHighlightContainer,
-                                    ),
-                            ),
-                            cell(row.b),
+                            if (row.a == row.b && row.aNote == row.bNote)
+                              cell(row.a, note: row.aNote)
+                            else
+                              cell(
+                                row.a,
+                                note: row.aNote,
+                                color: colors.highlightContainer,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onHighlightContainer,
+                                ),
+                              ),
+                            cell(row.b, note: row.bNote),
                           ],
                         ),
                     ],

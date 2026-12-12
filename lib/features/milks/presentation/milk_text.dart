@@ -14,3 +14,13 @@ String milkKindLabel(AppLocalizations l10n, MilkKind kind) => switch (kind) {
 /// tipo, vira "Sem lactose · 1 extração" (#118).
 String capitalized(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+/// O que o nome do leite não diz (#123): o tipo e o "sem lactose", em
+/// minúsculas ("integral, sem lactose"). `null` sem nenhum dos dois.
+String? milkDescription(AppLocalizations l10n, Milk milk) {
+  final parts = [
+    if (milk.kind case final kind?) milkKindLabel(l10n, kind).toLowerCase(),
+    if (milk.lactoseFree) l10n.milkLactoseFreeTag,
+  ];
+  return parts.isEmpty ? null : parts.join(', ');
+}
