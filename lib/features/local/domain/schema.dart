@@ -27,7 +27,10 @@ import 'package:brewdex/features/local/domain/brew_file.dart';
 /// - **7** (v0.8.0): a torra do grão (`roastLevel`, #103) e o pacote
 ///   anterior do mesmo café (`previousBeanId`, #106). Um app da v0.7
 ///   descartaria os dois ao regravar.
-const currentSchemaVersion = 7;
+/// - **8** (v0.8.2): o leite ganha `lactoseFree` (#118), e "sem lactose"
+///   deixa de ser um tipo. Um app da v0.8.1 leria o leite sem lactose sem
+///   tipo e descartaria o campo ao regravar.
+const currentSchemaVersion = 8;
 
 /// Converte o JSON de uma versão para a seguinte.
 typedef Migration = Map<String, dynamic> Function(Map<String, dynamic> json);
@@ -40,6 +43,7 @@ const migrations = <int, Migration>{
   4: _v4ToV5,
   5: _v5ToV6,
   6: _v6ToV7,
+  7: _v7ToV8,
 };
 
 /// Da 1 para a 2: os campos novos são opcionais, e ausente já é vazio.
@@ -86,6 +90,23 @@ Map<String, dynamic> _v5ToV6(Map<String, dynamic> json) => json;
 /// Da 6 para a 7: sem torra nem pacote anterior, e ausente já é vazio.
 /// Nada a converter; a migração existe para a versão subir.
 Map<String, dynamic> _v6ToV7(Map<String, dynamic> json) => json;
+
+/// Da 7 para a 8: o leite "sem lactose" (que era um tipo) fica com
+/// `lactoseFree` e sem tipo: não dá para saber se era integral (#118).
+Map<String, dynamic> _v7ToV8(Map<String, dynamic> json) => {
+  ...json,
+  'milks': [
+    for (final milk in (json['milks'] as List?) ?? const [])
+      if (milk case {'kind': 'lactoseFree'} && final Map<String, dynamic> m)
+        {
+          for (final MapEntry(:key, :value) in m.entries)
+            if (key != 'kind') key: value,
+          'lactoseFree': true,
+        }
+      else
+        milk,
+  ],
+};
 
 /// Por que um documento salvo (ou importado) não pôde ser lido. O domínio
 /// não monta texto; a tela traduz o problema.

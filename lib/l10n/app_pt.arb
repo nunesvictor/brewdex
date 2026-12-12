@@ -372,7 +372,6 @@
   "milkKindWhole": "Integral",
   "milkKindSemiSkimmed": "Semidesnatado",
   "milkKindSkimmed": "Desnatado",
-  "milkKindLactoseFree": "Sem lactose",
   "milkKindPlant": "Vegetal",
   "milkKindOther": "Outro",
   "milkActions": "Ações do {name}",
@@ -441,5 +440,8 @@
   "flavorMolasses": "Melaço",
   "flavorHazelnut": "Avelã",
   "flavorWalnut": "Nozes",
-  "flavorMalt": "Malte"
+  "flavorMalt": "Malte",
+  "milkLactoseFreeLabel": "Sem lactose",
+  "milkLactoseFreeHint": "Zero lactose, de qualquer tipo.",
+  "milkLactoseFreeTag": "sem lactose"
 }

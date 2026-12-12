@@ -5,9 +5,13 @@ import 'package:brewdex/features/milks/domain/milk.dart';
 /// traduz.
 enum MilkNameProblem { empty, duplicate }
 
-/// O que o diálogo do leite devolve: o nome (já sem espaços nas pontas) e o
-/// tipo.
-typedef MilkDraft = ({String name, MilkKind? kind});
+/// O que o diálogo do leite devolve: o nome (já sem espaços nas pontas), o
+/// tipo e se é sem lactose (#118).
+typedef MilkDraft = ({String name, MilkKind? kind, bool lactoseFree});
+
+/// "Sem lactose" só vale fora do vegetal, que não tem lactose (#118).
+bool lactoseFreeOf(MilkDraft draft) =>
+    draft.lactoseFree && draft.kind != MilkKind.plant;
 
 /// Os leites em ordem alfabética, sem diferenciar maiúsculas.
 List<Milk> milksByName(BrewData data) =>
@@ -48,7 +52,11 @@ BrewData editMilk(BrewData data, String id, MilkDraft draft) {
     milks: [
       for (final m in data.milks)
         if (m.id == id)
-          m.copyWith(name: draft.name.trim(), kind: draft.kind)
+          m.copyWith(
+            name: draft.name.trim(),
+            kind: draft.kind,
+            lactoseFree: lactoseFreeOf(draft),
+          )
         else
           m,
     ],

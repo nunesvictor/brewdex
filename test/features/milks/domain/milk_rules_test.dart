@@ -46,11 +46,24 @@ void main() {
     final edited = editMilk(added, 'm1', (
       name: ' Aveia barista ',
       kind: MilkKind.plant,
+      lactoseFree: true,
     ));
     expect(edited.milks.single.name, 'Aveia barista');
     expect(edited.milks.single.kind, MilkKind.plant);
+    // O vegetal não tem lactose: o "sem lactose" não vale nele (#118).
+    expect(edited.milks.single.lactoseFree, isFalse);
+    final whole = editMilk(edited, 'm1', (
+      name: 'Ninho',
+      kind: MilkKind.whole,
+      lactoseFree: true,
+    ));
+    expect(whole.milks.single.lactoseFree, isTrue);
     expect(
-      () => editMilk(data, 'm2', (name: 'Italac integral', kind: null)),
+      () => editMilk(data, 'm2', (
+        name: 'Italac integral',
+        kind: null,
+        lactoseFree: false,
+      )),
       throwsArgumentError,
     );
     expect(

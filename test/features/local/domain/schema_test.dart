@@ -74,6 +74,7 @@ void main() {
       5: (json) => json,
       6: (json) => json,
       7: (json) => json,
+      8: (json) => json,
     };
 
     final migrated = decodeBrewData(
@@ -81,7 +82,7 @@ void main() {
         'schemaVersion': 1,
         'mills': [data.grinders.single.toJson()],
       },
-      current: 8,
+      current: 9,
       steps: steps,
     );
 
@@ -114,13 +115,13 @@ void main() {
 
     final file = decodeBrewFile(v1);
 
-    expect(currentSchemaVersion, 7);
+    expect(currentSchemaVersion, 8);
     expect(file.data.beans.single.name, 'Catucaí');
     expect(file.data.beans.single.openedDate, isNull);
     // Sem histórico, o grão "mudou" quando foi criado (#43).
     expect(file.updatedAt['beans'], {'b1': '2026-11-28T09:00:00.000Z'});
     expect(file.deleted, isEmpty);
-    expect(encodeBrewFile(file)['schemaVersion'], 7);
+    expect(encodeBrewFile(file)['schemaVersion'], 8);
   });
 
   test('um documento da v0.2 (formato 2) ganha os campos do sync', () {
@@ -338,6 +339,43 @@ void main() {
       expect(data.beans.first.roastLevel, RoastLevel.mediumLight);
       expect(data.beans.first.previousBeanId, 'b1');
       expect(data.beans.last.roastLevel, isNull);
+      expect(decodeBrewData(encodeBrewData(data)), data);
+    });
+  });
+
+  group('formato 8 (#118)', () {
+    Map<String, dynamic> milk(String id, String? kind) => {
+      'id': id,
+      'name': 'Leite $id',
+      'createdAt': '2026-12-12T09:00:00.000Z',
+      'kind': ?kind,
+    };
+
+    test('o leite "sem lactose" da v0.8.1 fica sem lactose e sem tipo', () {
+      final data = decodeBrewData({
+        'schemaVersion': 7,
+        'milks': [milk('m1', 'lactoseFree'), milk('m2', 'whole')],
+      });
+
+      expect(data.milks.first.kind, isNull);
+      expect(data.milks.first.lactoseFree, isTrue);
+      expect(data.milks.last.kind, MilkKind.whole);
+      expect(data.milks.last.lactoseFree, isFalse);
+    });
+
+    test('sem leites, nada a converter', () {
+      expect(decodeBrewData({'schemaVersion': 7}).milks, isEmpty);
+    });
+
+    test('grava e lê o sem lactose', () {
+      final data = decodeBrewData({
+        'schemaVersion': 8,
+        'milks': [
+          {...milk('m1', 'whole'), 'lactoseFree': true},
+        ],
+      });
+
+      expect(data.milks.single.lactoseFree, isTrue);
       expect(decodeBrewData(encodeBrewData(data)), data);
     });
   });

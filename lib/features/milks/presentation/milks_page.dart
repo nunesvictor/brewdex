@@ -146,7 +146,11 @@ class _MilkCard extends ConsumerWidget {
     final draft = await showMilkDialog(
       context,
       title: context.l10n.milkEditTitle,
-      initial: (name: milk.name, kind: milk.kind),
+      initial: (
+        name: milk.name,
+        kind: milk.kind,
+        lactoseFree: milk.lactoseFree,
+      ),
       check: (name) => checkMilkName(
         ref.read(brewDataProvider).requireValue,
         name,
@@ -198,10 +202,13 @@ class _MilkCard extends ConsumerWidget {
         contentPadding: const EdgeInsets.only(left: 16, right: 4),
         title: Text(milk.name),
         subtitle: Text(
-          [
-            if (kind != null) milkKindLabel(l10n, kind),
-            l10n.grinderShotCount(shots),
-          ].join(' · '),
+          capitalized(
+            [
+              if (kind != null) milkKindLabel(l10n, kind),
+              if (milk.lactoseFree) l10n.milkLactoseFreeTag,
+              l10n.grinderShotCount(shots),
+            ].join(' · '),
+          ),
         ),
         trailing: PopupMenuButton<_Action>(
           tooltip: l10n.milkActions(milk.name),
