@@ -2,6 +2,7 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/milks/domain/milk_rules.dart';
+import 'package:brewdex/features/milks/presentation/milk_text.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
@@ -9,7 +10,15 @@ import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Uma linha da comparação (#95): o rótulo e o valor de cada extração.
-typedef CompareRow = ({String label, String a, String b});
+/// As notas, menores e em cinza embaixo do valor, dizem o que o valor não
+/// diz: o tipo do leite (#123).
+typedef CompareRow = ({
+  String label,
+  String a,
+  String b,
+  String? aNote,
+  String? bNote,
+});
 
 /// A nota em estrelas de texto ("★★★☆☆"), para caber na tabela.
 String starsText(int? rating) =>
@@ -27,8 +36,17 @@ List<CompareRow> compareRows(
 ) {
   const none = '—';
   final espresso = a.method == BrewMethod.espresso;
-  CompareRow row(String label, String Function(Shot shot) value) =>
-      (label: label, a: value(a), b: value(b));
+  CompareRow row(
+    String label,
+    String Function(Shot shot) value, {
+    String? Function(Shot shot)? note,
+  }) => (
+    label: label,
+    a: value(a),
+    b: value(b),
+    aNote: note?.call(a),
+    bNote: note?.call(b),
+  );
   String grams(double value) => '${formatGrams(l10n, value)} g';
   String basket(Shot s) {
     final text = [
@@ -81,7 +99,14 @@ List<CompareRow> compareRows(
         return drink == null ? l10n.drinkNone : drinkLabel(l10n, drink);
       }),
     if (withMilk) ...[
-      row(l10n.shotMilkLabel, milk),
+      row(
+        l10n.shotMilkLabel,
+        milk,
+        note: (s) => switch (milkById(data, s.milkId)) {
+          final m? => milkDescription(l10n, m),
+          null => null,
+        },
+      ),
       row(l10n.shotFoamLabel, (s) {
         final foam = s.foam;
         return foam == null ? none : foamLabel(l10n, foam);

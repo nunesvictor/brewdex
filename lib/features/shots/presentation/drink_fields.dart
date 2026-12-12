@@ -1,5 +1,6 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/features/milks/domain/milk.dart';
+import 'package:brewdex/features/milks/presentation/milk_text.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:flutter/services.dart';
@@ -151,12 +152,32 @@ class DrinkFields extends StatelessWidget {
             initialValue: milkId,
             isExpanded: true,
             decoration: InputDecoration(labelText: l10n.shotMilkWhich),
+            // Na lista, o tipo ao lado do nome, em cinza; escolhido, o
+            // campo mostra só o nome, para caber (#123).
+            selectedItemBuilder: (context) => [
+              Text(l10n.shotMilkNone),
+              for (final m in milks)
+                Text(m.name, overflow: TextOverflow.ellipsis),
+              Text(l10n.shotMilkNew),
+            ],
             items: [
               DropdownMenuItem(child: Text(l10n.shotMilkNone)),
               for (final m in milks)
                 DropdownMenuItem(
                   value: m.id,
-                  child: Text(m.name, overflow: TextOverflow.ellipsis),
+                  child: Text.rich(
+                    TextSpan(
+                      text: m.name,
+                      children: [
+                        if (milkDescription(l10n, m) case final about?)
+                          TextSpan(
+                            text: ' · $about',
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               DropdownMenuItem(
                 value: _newMilk,
