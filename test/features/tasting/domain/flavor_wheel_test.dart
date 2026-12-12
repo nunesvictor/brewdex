@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/helpers.dart';
 
 void main() {
-  test('10 grupos, 31 sabores, todo grupo com sabores', () {
+  test('10 grupos, 36 sabores, todo grupo com sabores', () {
     expect(FlavorGroup.values, hasLength(10));
-    expect(Flavor.values, hasLength(31));
+    expect(Flavor.values, hasLength(36));
     for (final group in FlavorGroup.values) {
       expect(Flavor.of(group), isNotEmpty, reason: group.name);
     }
@@ -42,5 +42,34 @@ void main() {
     expect(flavorLabel(ptText, Flavor.brownSugar), 'Rapadura');
     expect(flavorLabel(enText, Flavor.berry), 'Berries');
     expect(flavorGroupLabel(ptText, FlavorGroup.nutty), 'Castanhas');
+  });
+
+  test('as notas novas (#117), junto das parecidas', () {
+    expect(Flavor.of(FlavorGroup.nutty), [
+      Flavor.nuts,
+      Flavor.hazelnut,
+      Flavor.walnut,
+      Flavor.almond,
+      Flavor.peanut,
+    ]);
+    expect(
+      [
+        for (final f in [
+          Flavor.hazelnut,
+          Flavor.walnut,
+          Flavor.molasses,
+          Flavor.yellowFruit,
+          Flavor.malt,
+        ])
+          flavorLabel(ptText, f),
+      ],
+      ['Avelã', 'Nozes', 'Melaço', 'Frutas amarelas', 'Malte'],
+    );
+    expect(flavorLabel(enText, Flavor.hazelnut), 'Hazelnut');
+    // Os ids que vão para os dados.
+    expect(Flavor.fromIds(['hazelnut', 'malt']), [
+      Flavor.hazelnut,
+      Flavor.malt,
+    ]);
   });
 }
