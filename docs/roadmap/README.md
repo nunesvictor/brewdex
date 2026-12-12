@@ -14,8 +14,8 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
-| v0.8.2 | lançada em 2026-12-12 (notas novas na roda e leite sem lactose à parte, formato 8); falta o teste no aparelho | [v0.8.2.md](v0.8.2.md) |
 | v0.8.3 | em andamento (o tipo do leite e o "sem lactose" na extração) | [v0.8.3.md](v0.8.3.md) |
+| v0.8.2 | lançada em 2026-12-12 (notas novas na roda e leite sem lactose à parte, formato 8); falta o teste no aparelho | [v0.8.2.md](v0.8.2.md) |
 | v0.8.1 | lançada em 2026-12-11 (variedade junto do nome e frescor do pacote fechado); falta o teste no aparelho | [v0.8.1.md](v0.8.1.md) |
 | v0.8.0 | lançada em 2026-12-10 (torra do grão, dica de moagem pela torra e novo pacote de um café já cadastrado); falta o teste no aparelho | [v0.8.0.md](v0.8.0.md) |
 | v0.7.0 | lançada em 2026-12-10 (bebidas com leite, cadastro de leites e comparar extrações); falta o teste no iPhone | [v0.7.0.md](v0.7.0.md) |
