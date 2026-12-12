@@ -78,6 +78,14 @@ void main() {
         find.text('${ptText.milkKindWhole} · ${ptText.grinderShotCount(2)}'),
         findsOneWidget,
       );
+      // Integral e sem lactose (#118).
+      expect(
+        find.text(
+          '${ptText.milkKindWhole} · ${ptText.milkLactoseFreeTag} · '
+          '${ptText.grinderShotCount(0)}',
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.getTopLeft(find.text('Italac integral')).dy,
         lessThan(tester.getTopLeft(find.text('Piracanjuba zero lactose')).dy),
@@ -97,6 +105,51 @@ void main() {
       );
 
       expect(find.text(ptText.grinderShotCount(0)), findsOneWidget);
+    });
+
+    testWidgets('sem lactose sem tipo (vindo da v0.8.1): "Sem lactose" no '
+        'começo', (tester) async {
+      await openMilks(
+        tester,
+        store: storeWith(
+          BrewData(
+            milks: [
+              Milk(
+                id: 'm1',
+                name: 'Ninho',
+                createdAt: fixtureDate,
+                lactoseFree: true,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Sem lactose · ${ptText.grinderShotCount(0)}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('o interruptor "Sem lactose": liga em qualquer tipo, some no '
+        'vegetal (#118)', (tester) async {
+      final store = storeWith(milkData());
+      await openMilks(tester, store: store);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ptText.milkLactoseFreeHint), findsOneWidget);
+      await tester.tap(find.text(ptText.milkLactoseFreeLabel));
+      await tester.pumpAndSettle();
+      await pickKind(tester, ptText.milkKindPlant);
+      expect(find.text(ptText.milkLactoseFreeLabel), findsNothing);
+      await pickKind(tester, ptText.milkKindWhole);
+      await tester.enterText(find.byType(TextField), 'Ninho');
+      await save(tester);
+
+      final milk = savedData(store).milks.firstWhere((m) => m.id == 'novo');
+      expect(milk.kind, MilkKind.whole);
+      expect(milk.lactoseFree, isTrue);
     });
 
     testWidgets('nome vazio ou repetido: erro no campo, sem fechar', (
@@ -165,6 +218,7 @@ void main() {
       final milk = savedData(store).milks.firstWhere((m) => m.id == 'm2');
       expect(milk.name, 'Piracanjuba desnatado');
       expect(milk.kind, MilkKind.skimmed);
+      expect(milk.lactoseFree, isTrue);
     });
 
     testWidgets('editar e cancelar não muda nada', (tester) async {

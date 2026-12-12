@@ -12,7 +12,7 @@ Future<MilkDraft?> showMilkDialog(
   BuildContext context, {
   required String title,
   required MilkNameProblem? Function(String name) check,
-  MilkDraft initial = (name: '', kind: MilkKind.whole),
+  MilkDraft initial = (name: '', kind: MilkKind.whole, lactoseFree: false),
 }) => showDialog<MilkDraft>(
   context: context,
   builder: (_) => MilkDialog(title: title, check: check, initial: initial),
@@ -37,6 +37,7 @@ class MilkDialog extends StatefulWidget {
 class _MilkDialogState extends State<MilkDialog> {
   late final _name = TextEditingController(text: widget.initial.name);
   late MilkKind? _kind = widget.initial.kind;
+  late bool _lactoseFree = widget.initial.lactoseFree;
   MilkNameProblem? _problem;
 
   @override
@@ -51,7 +52,8 @@ class _MilkDialogState extends State<MilkDialog> {
       setState(() => _problem = problem);
       return;
     }
-    Navigator.of(context).pop((name: _name.text.trim(), kind: _kind));
+    Navigator.of(context)
+        .pop((name: _name.text.trim(), kind: _kind, lactoseFree: _lactoseFree));
   }
 
   @override
@@ -95,6 +97,17 @@ class _MilkDialogState extends State<MilkDialog> {
             ],
             onChanged: (kind) => setState(() => _kind = kind),
           ),
+          // De qualquer tipo, menos o vegetal, que não tem lactose (#118).
+          if (_kind != MilkKind.plant) ...[
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.milkLactoseFreeLabel),
+              subtitle: Text(l10n.milkLactoseFreeHint),
+              value: _lactoseFree,
+              onChanged: (value) => setState(() => _lactoseFree = value),
+            ),
+          ],
         ],
       ),
       actions: [

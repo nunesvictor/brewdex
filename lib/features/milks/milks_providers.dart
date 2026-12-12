@@ -22,6 +22,7 @@ class MilkActions {
       id: _ref.read(newIdProvider)(),
       name: draft.name.trim(),
       kind: draft.kind,
+      lactoseFree: lactoseFreeOf(draft),
       createdAt: _ref.read(clockProvider)().toUtc(),
     );
     await _data.change((data) => addMilk(data, milk));

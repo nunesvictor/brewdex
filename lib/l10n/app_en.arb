@@ -1845,10 +1845,6 @@
   "@milkKindSkimmed": {
     "description": "Milks register (#97)."
   },
-  "milkKindLactoseFree": "Lactose-free",
-  "@milkKindLactoseFree": {
-    "description": "Milks register (#97)."
-  },
   "milkKindPlant": "Plant-based",
   "@milkKindPlant": {
     "description": "Milks register (#97)."
@@ -2249,5 +2245,17 @@
   "flavorMalt": "Malt",
   "@flavorMalt": {
     "description": "Uma nota da roda de sabores (#117)."
+  },
+  "milkLactoseFreeLabel": "Lactose-free",
+  "@milkLactoseFreeLabel": {
+    "description": "Leite sem lactose, à parte do tipo (#118)."
+  },
+  "milkLactoseFreeHint": "Of any type.",
+  "@milkLactoseFreeHint": {
+    "description": "Leite sem lactose, à parte do tipo (#118)."
+  },
+  "milkLactoseFreeTag": "lactose-free",
+  "@milkLactoseFreeTag": {
+    "description": "Leite sem lactose, à parte do tipo (#118)."
   }
 }

@@ -28,7 +28,7 @@ BrewData grinderData({int shots = 12}) => BrewData(
 );
 
 /// Dois leites (#97): o Italac integral (m1) com [shots] extrações e o
-/// Piracanjuba zero lactose (m2) sem nenhuma.
+/// Piracanjuba zero lactose (m2, integral sem lactose, #118) sem nenhuma.
 BrewData milkData({int shots = 2}) => BrewData(
   milks: [
     Milk(
@@ -40,7 +40,8 @@ BrewData milkData({int shots = 2}) => BrewData(
     Milk(
       id: 'm2',
       name: 'Piracanjuba zero lactose',
-      kind: MilkKind.lactoseFree,
+      kind: MilkKind.whole,
+      lactoseFree: true,
       createdAt: fixtureDate,
     ),
   ],
