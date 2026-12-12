@@ -2229,5 +2229,25 @@
         "type": "String"
       }
     }
+  },
+  "flavorYellowFruit": "Yellow fruit",
+  "@flavorYellowFruit": {
+    "description": "Uma nota da roda de sabores (#117)."
+  },
+  "flavorMolasses": "Molasses",
+  "@flavorMolasses": {
+    "description": "Uma nota da roda de sabores (#117)."
+  },
+  "flavorHazelnut": "Hazelnut",
+  "@flavorHazelnut": {
+    "description": "Uma nota da roda de sabores (#117)."
+  },
+  "flavorWalnut": "Walnut",
+  "@flavorWalnut": {
+    "description": "Uma nota da roda de sabores (#117)."
+  },
+  "flavorMalt": "Malt",
+  "@flavorMalt": {
+    "description": "Uma nota da roda de sabores (#117)."
   }
 }

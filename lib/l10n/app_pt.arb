@@ -436,5 +436,10 @@
   "beanArchivePrevious": "Arquivar o pacote anterior",
   "beanArchivePreviousHint": "As extrações dele continuam guardadas.",
   "shotPrefilledPreviousPack": "Preenchida com a referência do pacote anterior (aberto em {date}).",
-  "shotPrefilledPreviousPackLatest": "Preenchida com a última extração do pacote anterior (aberto em {date})."
+  "shotPrefilledPreviousPackLatest": "Preenchida com a última extração do pacote anterior (aberto em {date}).",
+  "flavorYellowFruit": "Frutas amarelas",
+  "flavorMolasses": "Melaço",
+  "flavorHazelnut": "Avelã",
+  "flavorWalnut": "Nozes",
+  "flavorMalt": "Malte"
 }
