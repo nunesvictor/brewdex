@@ -234,7 +234,8 @@ class _Details extends ConsumerWidget {
     final today = ref.watch(clockProvider)();
     final facts = [
       if (bean.ground) l10n.beanGround,
-      ?bean.origin,
+      // A origem que já está no nome não se repete (#127).
+      ?shownOrigin(bean),
       if (bean.process case final process?) process.label(l10n),
       if (bean.roastLevel case final level?)
         l10n.beanRoastFact(level.label(l10n).toLowerCase()),

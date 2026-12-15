@@ -155,6 +155,15 @@ String? shownVariety(Bean bean) {
       : variety;
 }
 
+/// A origem para a linha de fatos (#127), ou `null` se ela já está no
+/// nome: o "Gourmet Sul de Minas" da 3 Corações não repete "Sul de Minas".
+/// Ignora maiúsculas e os espaços nas pontas, como [shownVariety].
+String? shownOrigin(Bean bean) {
+  final origin = bean.origin?.trim() ?? '';
+  if (origin.isEmpty) return null;
+  return bean.name.toLowerCase().contains(origin.toLowerCase()) ? null : origin;
+}
+
 /// Como o app chama o grão (#111): "Varietais Acauã". Os Varietais da
 /// Orfeu têm todos o mesmo nome; quem os diferencia é a variedade.
 String beanTitle(Bean bean) => switch (shownVariety(bean)) {
