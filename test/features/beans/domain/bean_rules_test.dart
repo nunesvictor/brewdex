@@ -294,4 +294,27 @@ void main() {
       }
     });
   });
+
+  group('a origem nos fatos (#127)', () {
+    Bean bean(String name, String? origin) => Bean(
+      id: 'x',
+      roaster: '3 Corações',
+      name: name,
+      createdAt: fixtureDate,
+      origin: origin,
+    );
+
+    test('fora do nome, a origem aparece', () {
+      expect(
+        shownOrigin(bean('Gourmet Dark Roast', ' Sul de Minas ')),
+        'Sul de Minas',
+      );
+    });
+
+    test('já no nome, ou em branco: nada', () {
+      for (final origin in [null, '', '  ', 'Sul de Minas', ' sul de minas ']) {
+        expect(shownOrigin(bean('Gourmet Sul de Minas', origin)), isNull);
+      }
+    });
+  });
 }

@@ -34,6 +34,29 @@ Future<void> openMenu(WidgetTester tester, String name) async {
 }
 
 void main() {
+  testWidgets('a origem que já está no nome não se repete (#127)', (
+    tester,
+  ) async {
+    final data = beansData();
+    final b1 = data.beans.first;
+    await openBean(
+      tester,
+      'b1',
+      store: storeWith(
+        data.copyWith(
+          beans: [
+            b1.copyWith(name: 'Gourmet Sul de Minas', variety: null),
+            ...data.beans.skip(1),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Gourmet Sul de Minas'), findsOneWidget);
+    expect(find.text('Natural'), findsOneWidget);
+    expect(find.text('Sul de Minas · Natural'), findsNothing);
+  });
+
   testWidgets('mostra os dados do grão', (tester) async {
     await openBean(tester, 'b1');
 
