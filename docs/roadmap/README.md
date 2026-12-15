@@ -14,7 +14,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
-| v0.8.4 | em andamento (a origem que já está no nome não se repete no detalhe) | [v0.8.4.md](v0.8.4.md) |
+| v0.8.4 | lançada em 2026-12-15 (a origem que já está no nome não se repete no detalhe); falta o teste no aparelho | [v0.8.4.md](v0.8.4.md) |
 | v0.8.3 | lançada em 2026-12-12 (o tipo do leite e o "sem lactose" na extração); falta o teste no aparelho | [v0.8.3.md](v0.8.3.md) |
 | v0.8.2 | lançada em 2026-12-12 (notas novas na roda e leite sem lactose à parte, formato 8); falta o teste no aparelho | [v0.8.2.md](v0.8.2.md) |
 | v0.8.1 | lançada em 2026-12-11 (variedade junto do nome e frescor do pacote fechado); falta o teste no aparelho | [v0.8.1.md](v0.8.1.md) |
