@@ -37,14 +37,23 @@ void main() {
       overrides: [clockProvider.overrideWithValue(() => today)],
     );
 
-    expect(find.text(ptText.dialInGrindFinerEspresso), findsOneWidget);
+    expect(
+      find.text(ptText.dialInGrindFinerEspresso('25–32 s')),
+      findsOneWidget,
+    );
     // A s3 também teria dica, mas não é a mais recente.
-    expect(find.text(ptText.dialInGrindCoarserEspresso), findsNothing);
+    expect(
+      find.text(ptText.dialInGrindCoarserEspresso('25–32 s')),
+      findsNothing,
+    );
     expect(find.byType(DialInTipBox), findsOneWidget);
 
     appRouter(tester).go(Routes.newShot('b1'));
     await tester.pumpAndSettle();
-    expect(find.text(ptText.dialInGrindFinerEspresso), findsOneWidget);
+    expect(
+      find.text(ptText.dialInGrindFinerEspresso('25–32 s')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('coado de pó de pacote: a dica fala da água', (tester) async {
@@ -78,11 +87,13 @@ void main() {
   test('o texto de cada dica, nos dois idiomas', () {
     for (final l10n in [ptText, enText]) {
       for (final tip in DialInTip.values) {
-        for (final method in BrewMethod.values) {
-          expect(
-            dialInText(l10n, (tip: tip, reason: DialInReason.sour), method),
-            isNotEmpty,
-          );
+        for (final reason in DialInReason.values) {
+          for (final method in BrewMethod.values) {
+            expect(
+              dialInText(l10n, (tip: tip, reason: reason), shotOf(method)),
+              isNotEmpty,
+            );
+          }
         }
       }
     }
@@ -90,14 +101,14 @@ void main() {
       dialInText(ptText, (
         tip: DialInTip.grindCoarser,
         reason: DialInReason.bitter,
-      ), BrewMethod.pourOver),
+      ), shotOf(BrewMethod.pourOver)),
       ptText.dialInGrindCoarser,
     );
     expect(
       dialInText(enText, (
         tip: DialInTip.moreDose,
         reason: DialInReason.sourFast,
-      ), BrewMethod.espresso),
+      ), shotOf(BrewMethod.espresso)),
       'Sour and fast: with pre-ground coffee, use a bit more coffee next '
       'time (target 25–32 s).',
     );
@@ -105,9 +116,46 @@ void main() {
       dialInText(enText, (
         tip: DialInTip.lessDose,
         reason: DialInReason.bitterSlow,
-      ), BrewMethod.espresso),
+      ), shotOf(BrewMethod.espresso)),
       'Bitter and slow: with pre-ground coffee, use a bit less coffee next '
       'time (target 25–32 s).',
     );
   });
+
+  test('o alvo segue o estilo (#131)', () {
+    expect(
+      dialInText(ptText, (
+        tip: DialInTip.grindFiner,
+        reason: DialInReason.sourFast,
+      ), shotOf(BrewMethod.espresso, EspressoStyle.lungo)),
+      'Ácido e rápido: moa mais fino na próxima (alvo 30–45 s).',
+    );
+    expect(
+      dialInText(ptText, (
+        tip: DialInTip.grindFiner,
+        reason: DialInReason.sourAtRatio,
+      ), shotOf(BrewMethod.espresso, EspressoStyle.ristretto)),
+      'Ácido, e a proporção já está no alvo (1:1–1:1,5): moa mais fino na '
+      'próxima.',
+    );
+    expect(
+      dialInText(enText, (
+        tip: DialInTip.lessDose,
+        reason: DialInReason.bitterAtRatio,
+      ), shotOf(BrewMethod.espresso)),
+      'Bitter, and the ratio is already on target (1:1.8–1:2.5): with '
+      'pre-ground coffee, use a bit less coffee next time.',
+    );
+  });
 }
+
+/// Uma extração só com o método e o estilo, para o texto da dica.
+Shot shotOf(BrewMethod method, [EspressoStyle? style]) => Shot(
+  id: 'x',
+  beanId: 'b1',
+  method: method,
+  doseGrams: 18,
+  yieldGrams: 36,
+  style: style,
+  createdAt: fixtureDate,
+);

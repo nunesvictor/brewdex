@@ -315,6 +315,31 @@ void main() {
       expect(pourOver.milkAmount, isNull);
     });
 
+    test('o estilo é só do espresso; o normal fica vazio (#131)', () {
+      const lungo = ShotDraft(
+        doseGrams: 18,
+        yieldGrams: 50,
+        timeSeconds: 38,
+        style: EspressoStyle.lungo,
+      );
+      final saved = applyDraft(base, lungo);
+      expect(saved.style, EspressoStyle.lungo);
+      expect(ShotDraft.prefilledFrom(saved).style, EspressoStyle.lungo);
+      expect(ShotDraft.of(saved).style, EspressoStyle.lungo);
+
+      expect(applyDraft(saved, espresso).style, isNull);
+      final pourOver = applyDraft(
+        saved,
+        const ShotDraft(
+          method: BrewMethod.pourOver,
+          doseGrams: 30,
+          yieldGrams: 480,
+          style: EspressoStyle.lungo,
+        ),
+      );
+      expect(pourOver.style, isNull);
+    });
+
     test('editar e repetir trazem a bebida', () {
       final saved = applyDraft(base, cappuccino);
       for (final draft in [

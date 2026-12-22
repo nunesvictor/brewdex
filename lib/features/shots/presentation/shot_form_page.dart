@@ -188,6 +188,9 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   late BasketWall? _basketWall = _initial.basketWall;
 
+  /// O estilo do espresso (#131): o da extração de onde veio, ou o normal.
+  late EspressoStyle _style = _initial.style;
+
   /// A bebida com leite (#94), só no espresso.
   late Drink? _drink = _initial.drink;
   late final _milkAmount = TextEditingController(
@@ -244,6 +247,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     milkAmount: parseDecimal(_milkAmount.text),
     milkUnit: _milkUnit,
     foam: _foam,
+    style: _style,
   );
 
   /// "Novo leite…" (#94): cadastra sem sair do formulário e já escolhe.
@@ -474,8 +478,34 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                     if (dialInAdvice(source, ground: widget.bean.ground)
                         case final advice?) ...[
                       const SizedBox(height: 8),
-                      DialInTipBox(advice: advice, method: source.method),
+                      DialInTipBox(advice: advice, shot: source),
                     ],
+                    gap,
+                  ],
+                  // O estilo no topo da receita do espresso (#131).
+                  if (!_pourOver) ...[
+                    Text(
+                      l10n.shotStyleLabel,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      label: l10n.shotStyleLabel,
+                      container: true,
+                      child: SegmentedButton<EspressoStyle>(
+                        segments: [
+                          for (final style in EspressoStyle.values)
+                            ButtonSegment(
+                              value: style,
+                              label: Text(styleLabel(l10n, style)),
+                            ),
+                        ],
+                        selected: {_style},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (chosen) =>
+                            setState(() => _style = chosen.single),
+                      ),
+                    ),
                     gap,
                   ],
                   _StepperField(
@@ -562,6 +592,15 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                                   color: scheme.onSecondaryContainer,
                                 ),
                               ),
+                              // O alvo do estilo, ao lado (#131).
+                              if (!_pourOver)
+                                TextSpan(
+                                  text:
+                                      '  ·  ${l10n.shotRatioTarget(formatRatioRange(l10n, espressoTargetRatio(_style)))}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSecondaryContainer,
+                                  ),
+                                ),
                             ],
                           ),
                           style: TextStyle(color: scheme.onSecondaryContainer),

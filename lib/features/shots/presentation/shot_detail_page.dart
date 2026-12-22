@@ -132,6 +132,10 @@ class _Detail extends ConsumerWidget {
                         '${formatRatio(l10n, shot.ratio)}',
                         style: muted,
                       ),
+                      // O estilo, quando não é o normal (#131).
+                      if (shot.style case final style?
+                          when espresso && style != EspressoStyle.normal)
+                        Text(styleLabel(l10n, style), style: muted),
                       if (isReference) const ReferenceBadge(small: true),
                       // Comparar com outra do grão e do método (#95).
                       if (compareCandidates(data, shot).isNotEmpty)
@@ -156,6 +160,11 @@ class _Detail extends ConsumerWidget {
                     ],
                   ),
                   _Section(title: l10n.shotDetailBrew),
+                  if (espresso && shot.espressoStyle != EspressoStyle.normal)
+                    _Row(
+                      label: l10n.shotStyleLabel,
+                      value: styleLabel(l10n, shot.espressoStyle),
+                    ),
                   // Pó de pacote não tem moedor nem regulagem (#64, #85).
                   if (!bean.ground) ...[
                     _Row(
@@ -275,7 +284,7 @@ class _Detail extends ConsumerWidget {
                   if (dialInAdvice(shot, ground: bean.ground)
                       case final advice?) ...[
                     const SizedBox(height: 16),
-                    DialInTipBox(advice: advice, method: shot.method),
+                    DialInTipBox(advice: advice, shot: shot),
                   ],
                 ],
               ),

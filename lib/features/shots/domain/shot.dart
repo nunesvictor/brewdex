@@ -22,6 +22,10 @@ enum BasketSize { oneCup, twoCups }
 /// a pressurizada, que segura a pressão mesmo com moagem grossa (#33).
 enum BasketWall { singleWall, doubleWall }
 
+/// O estilo do espresso (#131): o ristretto, mais curto (1:1 a 1:1,5), o
+/// normal (perto de 1:2) e o lungo, mais longo (1:2,5 a 1:3).
+enum EspressoStyle { ristretto, normal, lungo }
+
 /// A bebida com leite feita com o espresso (#93). Sem bebida, é só o
 /// espresso.
 enum Drink { macchiato, cortado, flatWhite, cappuccino, latte, other }
@@ -80,6 +84,10 @@ abstract class Shot with _$Shot {
     @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
     MilkUnit? milkUnit,
     @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) Foam? foam,
+    // O estilo do espresso (#131). `null` é o normal, como nas extrações de
+    // antes do formato 9.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+    EspressoStyle? style,
   }) = _Shot;
 
   const Shot._();
@@ -89,4 +97,7 @@ abstract class Shot with _$Shot {
   /// A proporção rendimento ÷ dose (36 g de 18 g = 2,0, o "1:2"). Calculada,
   /// nunca salva: um valor salvo ficaria errado quando a dose fosse editada.
   double get ratio => yieldGrams / doseGrams;
+
+  /// O estilo do espresso, com o normal no lugar de `null` (#131).
+  EspressoStyle get espressoStyle => style ?? EspressoStyle.normal;
 }

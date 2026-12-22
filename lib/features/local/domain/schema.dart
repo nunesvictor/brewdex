@@ -30,7 +30,10 @@ import 'package:brewdex/features/local/domain/brew_file.dart';
 /// - **8** (v0.8.2): o leite ganha `lactoseFree` (#118), e "sem lactose"
 ///   deixa de ser um tipo. Um app da v0.8.1 leria o leite sem lactose sem
 ///   tipo e descartaria o campo ao regravar.
-const currentSchemaVersion = 8;
+/// - **9** (v0.9.0): o estilo do espresso (`style`, #131) e as bebidas com
+///   água (`waterMl` e as bebidas novas, #132). Um app da v0.8 leria a
+///   bebida nova como "sem bebida" e descartaria tudo isso ao regravar.
+const currentSchemaVersion = 9;
 
 /// Converte o JSON de uma versão para a seguinte.
 typedef Migration = Map<String, dynamic> Function(Map<String, dynamic> json);
@@ -44,6 +47,7 @@ const migrations = <int, Migration>{
   5: _v5ToV6,
   6: _v6ToV7,
   7: _v7ToV8,
+  8: _v8ToV9,
 };
 
 /// Da 1 para a 2: os campos novos são opcionais, e ausente já é vazio.
@@ -107,6 +111,10 @@ Map<String, dynamic> _v7ToV8(Map<String, dynamic> json) => {
         milk,
   ],
 };
+
+/// Da 8 para a 9: sem estilo é o normal, e sem bebida com água, nada.
+/// Nada a converter; a migração existe para a versão subir.
+Map<String, dynamic> _v8ToV9(Map<String, dynamic> json) => json;
 
 /// Por que um documento salvo (ou importado) não pôde ser lido. O domínio
 /// não monta texto; a tela traduz o problema.

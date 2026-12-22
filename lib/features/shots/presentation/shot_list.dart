@@ -147,6 +147,11 @@ class ShotCard extends ConsumerWidget {
                         // O coado ganha a marca; o espresso é a maioria (#63).
                         if (shot.method == BrewMethod.pourOver)
                           _MethodTag(methodLabel(l10n, shot.method)),
+                        // O estilo, quando não é o normal (#131).
+                        if (shot.style case final style?
+                            when shot.method == BrewMethod.espresso &&
+                                style != EspressoStyle.normal)
+                          _MethodTag(styleLabel(l10n, style)),
                         // A bebida com leite (#94): "Cappuccino · 125 g".
                         if (drinkTag(l10n, shot) case final tag?)
                           _MethodTag(tag),
@@ -191,7 +196,7 @@ class ShotCard extends ConsumerWidget {
                     if (showTip ? dialInAdvice(shot, ground: _ground) : null
                         case final advice?) ...[
                       const SizedBox(height: 6),
-                      DialInTipBox(advice: advice, method: shot.method),
+                      DialInTipBox(advice: advice, shot: shot),
                     ],
                   ],
                 ),

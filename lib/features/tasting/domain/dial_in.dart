@@ -1,8 +1,22 @@
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 
-/// O alvo de tempo do espresso, em segundos (#78).
-const ({int min, int max}) espressoTargetSeconds = (min: 25, max: 32);
+/// O alvo de tempo do espresso, em segundos (#78), pelo estilo (#131).
+({int min, int max}) espressoTargetSeconds(EspressoStyle style) =>
+    switch (style) {
+      EspressoStyle.ristretto => (min: 20, max: 30),
+      EspressoStyle.normal => (min: 25, max: 32),
+      EspressoStyle.lungo => (min: 30, max: 45),
+    };
+
+/// O alvo de proporção do espresso pelo estilo (#131): 1:1 a 1:1,5 no
+/// ristretto, 1:1,8 a 1:2,5 no normal e 1:2,5 a 1:3 no lungo.
+({double min, double max}) espressoTargetRatio(EspressoStyle style) =>
+    switch (style) {
+      EspressoStyle.ristretto => (min: 1.0, max: 1.5),
+      EspressoStyle.normal => (min: 1.8, max: 2.5),
+      EspressoStyle.lungo => (min: 2.5, max: 3.0),
+    };
 
 /// O que mudar na próxima extração (#78).
 enum DialInTip {
@@ -32,8 +46,17 @@ enum DialInTip {
   lessDose,
 }
 
-/// Por que veio a dica: ácido ou amargo, e o tempo do espresso (#78).
-enum DialInReason { sourFast, sour, bitterSlow, bitter }
+/// Por que veio a dica: ácido ou amargo, e o tempo do espresso (#78). No
+/// espresso, "AtRatio" quer dizer que a proporção já chegou no alvo do
+/// estilo (#131), e mexer no rendimento o tiraria do estilo.
+enum DialInReason {
+  sourFast,
+  sour,
+  sourAtRatio,
+  bitterSlow,
+  bitter,
+  bitterAtRatio,
+}
 
 typedef DialInAdvice = ({DialInTip tip, DialInReason reason});
 
@@ -42,8 +65,10 @@ typedef DialInAdvice = ({DialInTip tip, DialInReason reason});
 ///
 /// - **Azedo** (sub-extraído): acidez alta, ou maior que o amargor.
 /// - **Amargo** (sobre-extraído): amargor alto, ou maior que a acidez.
-/// - **Espresso** (alvo de 25 a 32 s): azedo e rápido → moer mais fino;
-///   amargo e lento → mais grosso; no resto, o rendimento.
+/// - **Espresso** (alvo de tempo e de proporção pelo estilo, #131): azedo
+///   e rápido → moer mais fino; amargo e lento → mais grosso. No resto, o
+///   rendimento, até a proporção chegar no alvo do estilo; dali em diante,
+///   a moagem (ou a dose, no pó de pacote).
 /// - **Coado:** azedo → mais fino; amargo → mais grosso. Com pó de pacote
 ///   ([ground]), que não dá para moer: azedo → água mais quente ou mais pó;
 ///   amargo → mais água.
@@ -67,22 +92,27 @@ DialInAdvice? dialInAdvice(Shot shot, {required bool ground}) {
     };
     return (tip: tip, reason: reason);
   }
+  final style = shot.espressoStyle;
   final seconds = shot.timeSeconds ?? 0;
-  final fast = seconds < espressoTargetSeconds.min;
-  final slow = seconds > espressoTargetSeconds.max;
+  final time = espressoTargetSeconds(style);
+  final ratio = espressoTargetRatio(style);
+  final fast = seconds < time.min;
+  final slow = seconds > time.max;
+  // Pó de pacote não muda de moagem: a dose segura o fluxo (#85).
   if (sour) {
-    return fast
-        // Pó de pacote não muda de moagem: a dose segura o fluxo (#85).
-        ? (
-            tip: ground ? DialInTip.moreDose : DialInTip.grindFiner,
-            reason: DialInReason.sourFast,
-          )
-        : (tip: DialInTip.moreYield, reason: DialInReason.sour);
+    if (fast || shot.ratio >= ratio.min) {
+      return (
+        tip: ground ? DialInTip.moreDose : DialInTip.grindFiner,
+        reason: fast ? DialInReason.sourFast : DialInReason.sourAtRatio,
+      );
+    }
+    return (tip: DialInTip.moreYield, reason: DialInReason.sour);
   }
-  return slow
-      ? (
-          tip: ground ? DialInTip.lessDose : DialInTip.grindCoarser,
-          reason: DialInReason.bitterSlow,
-        )
-      : (tip: DialInTip.lessYield, reason: DialInReason.bitter);
+  if (slow || shot.ratio <= ratio.max) {
+    return (
+      tip: ground ? DialInTip.lessDose : DialInTip.grindCoarser,
+      reason: slow ? DialInReason.bitterSlow : DialInReason.bitterAtRatio,
+    );
+  }
+  return (tip: DialInTip.lessYield, reason: DialInReason.bitter);
 }

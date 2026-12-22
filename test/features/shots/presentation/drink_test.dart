@@ -270,7 +270,7 @@ void main() {
       expect(
         find.descendant(
           of: card,
-          matching: find.text(ptText.dialInGrindFinerEspresso),
+          matching: find.text(ptText.dialInGrindFinerEspresso('25–32 s')),
         ),
         findsNothing,
       );
@@ -293,7 +293,10 @@ void main() {
       expect(find.text('integral'), findsOneWidget);
       expect(find.text(ptText.foamThick), findsOneWidget);
       expect(find.text(ptText.shotDrinkNoDialIn), findsOneWidget);
-      expect(find.text(ptText.dialInGrindFinerEspresso), findsNothing);
+      expect(
+        find.text(ptText.dialInGrindFinerEspresso('25–32 s')),
+        findsNothing,
+      );
     });
 
     testWidgets('sem leite nem espuma anotados, os traços', (tester) async {

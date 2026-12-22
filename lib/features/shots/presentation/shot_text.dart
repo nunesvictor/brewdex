@@ -12,6 +12,23 @@ String formatGrams(AppLocalizations l10n, double grams) =>
 String formatRatio(AppLocalizations l10n, double ratio) =>
     '1:${NumberFormat('0.0', l10n.localeName).format(ratio)}';
 
+/// Uma faixa de proporção (#131): "1:1–1:1,5", "1:1,8–1:2,5".
+String formatRatioRange(
+  AppLocalizations l10n,
+  ({double min, double max}) range,
+) {
+  final format = NumberFormat('0.#', l10n.localeName);
+  return '1:${format.format(range.min)}–1:${format.format(range.max)}';
+}
+
+/// O nome do estilo do espresso (#131).
+String styleLabel(AppLocalizations l10n, EspressoStyle style) =>
+    switch (style) {
+      EspressoStyle.ristretto => l10n.styleRistretto,
+      EspressoStyle.normal => l10n.styleNormal,
+      EspressoStyle.lungo => l10n.styleLungo,
+    };
+
 /// Quando foi a extração: "hoje, 9:05", "ontem, 9:10" ou "25/11, 8:40" (na
 /// hora do aparelho).
 String shotWhen(AppLocalizations l10n, DateTime at, DateTime now) {
