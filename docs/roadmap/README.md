@@ -15,7 +15,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 | Versão | Status | Plano |
 | --- | --- | --- |
 | v1.0.0 | ideia (repensar a interface: UI e UX) | [v1.0.0.md](v1.0.0.md) |
-| v0.9.0 | em andamento (estilo do espresso e bebidas com água, formato 9) | [v0.9.0.md](v0.9.0.md) |
+| v0.9.0 | lançada em 2026-12-22 (estilo do espresso e bebidas com água, formato 9); falta o teste no aparelho | [v0.9.0.md](v0.9.0.md) |
 | v0.8.4 | lançada em 2026-12-15 (a origem que já está no nome não se repete no detalhe); falta o teste no aparelho | [v0.8.4.md](v0.8.4.md) |
 | v0.8.3 | lançada em 2026-12-12 (o tipo do leite e o "sem lactose" na extração); falta o teste no aparelho | [v0.8.3.md](v0.8.3.md) |
 | v0.8.2 | lançada em 2026-12-12 (notas novas na roda e leite sem lactose à parte, formato 8); falta o teste no aparelho | [v0.8.2.md](v0.8.2.md) |
