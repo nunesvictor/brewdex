@@ -200,6 +200,9 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     },
   );
 
+  /// A água da bebida com água (#132).
+  late final _water = TextEditingController(text: _initial.waterMl?.toString());
+
   /// A da extração de onde veio; sem ela, a da última bebida com leite.
   late MilkUnit _milkUnit = _initial.milkUnit ?? defaultMilkUnit(widget.data);
 
@@ -223,7 +226,15 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   @override
   void dispose() {
-    for (final c in [_dose, _yield, _time, _grind, _temperature, _milkAmount]) {
+    for (final c in [
+      _dose,
+      _yield,
+      _time,
+      _grind,
+      _temperature,
+      _milkAmount,
+      _water,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -248,6 +259,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     milkUnit: _milkUnit,
     foam: _foam,
     style: _style,
+    waterMl: int.tryParse(_water.text.trim()),
   );
 
   /// "Novo leite…" (#94): cadastra sem sair do formulário e já escolhe.
@@ -768,6 +780,11 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       onMilk: (id) => setState(() => _milkId = id),
                       onNewMilk: _newMilk,
                       onFoam: (foam) => setState(() => _foam = foam),
+                      water: _water,
+                      waterError: _error(
+                        ShotFieldProblem.water,
+                        l10n.shotWaterError,
+                      ),
                     ),
                   ],
                 ],

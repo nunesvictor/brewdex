@@ -2347,5 +2347,85 @@
         "example": "1:1,8–1:2,5"
       }
     }
+  },
+  "drinkAmericano": "Americano",
+  "@drinkAmericano": {
+    "description": "Drink with water (#132)."
+  },
+  "drinkLongBlack": "Long black",
+  "@drinkLongBlack": {
+    "description": "Drink with water (#132)."
+  },
+  "drinkIcedAmericano": "Iced americano",
+  "@drinkIcedAmericano": {
+    "description": "Drink with water (#132)."
+  },
+  "drinkEspressoTonic": "Espresso tonic",
+  "@drinkEspressoTonic": {
+    "description": "Drink with water (#132)."
+  },
+  "drinkGroupMilk": "WITH MILK",
+  "@drinkGroupMilk": {
+    "description": "Header of the milk drinks in the drink list (#132)."
+  },
+  "drinkGroupWater": "WITH WATER",
+  "@drinkGroupWater": {
+    "description": "Header of the water drinks in the drink list (#132)."
+  },
+  "drinkHintAmericano": "about {water} of hot water and the espresso, 180–240 ml cup.",
+  "@drinkHintAmericano": {
+    "description": "Hint for the drink (#132).",
+    "placeholders": {
+      "water": {
+        "type": "String",
+        "example": "100–150 ml"
+      }
+    }
+  },
+  "drinkHintLongBlack": "about {water} of hot water in the cup, the espresso on top, to keep the crema.",
+  "@drinkHintLongBlack": {
+    "description": "Hint for the drink (#132).",
+    "placeholders": {
+      "water": {
+        "type": "String",
+        "example": "100–150 ml"
+      }
+    }
+  },
+  "drinkHintIcedAmericano": "about {water} of cold water and ice, the espresso on top.",
+  "@drinkHintIcedAmericano": {
+    "description": "Hint for the drink (#132).",
+    "placeholders": {
+      "water": {
+        "type": "String",
+        "example": "100–150 ml"
+      }
+    }
+  },
+  "drinkHintEspressoTonic": "about {water} of cold tonic water and ice; pour the espresso on top, slowly.",
+  "@drinkHintEspressoTonic": {
+    "description": "Hint for the drink (#132).",
+    "placeholders": {
+      "water": {
+        "type": "String",
+        "example": "100–150 ml"
+      }
+    }
+  },
+  "shotWaterLabel": "Water",
+  "@shotWaterLabel": {
+    "description": "The water amount of a water drink (#132)."
+  },
+  "shotTonicLabel": "Tonic",
+  "@shotTonicLabel": {
+    "description": "The tonic amount of an espresso tonic (#132)."
+  },
+  "shotWaterError": "Enter the amount, or leave it empty",
+  "@shotWaterError": {
+    "description": "Water amount error (#132)."
+  },
+  "shotTonicNoDialIn": "No dial-in tip: tonic is bitter and sweet and masks the espresso. The tip applies to straight espresso and drinks with plain water.",
+  "@shotTonicNoDialIn": {
+    "description": "Why an espresso tonic has no dial-in tip (#132)."
   }
 }

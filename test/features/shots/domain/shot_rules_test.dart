@@ -340,6 +340,64 @@ void main() {
       expect(pourOver.style, isNull);
     });
 
+    test('bebida com água: a água, sem leite; com leite, sem água (#132)', () {
+      const americano = ShotDraft(
+        doseGrams: 18,
+        yieldGrams: 36,
+        timeSeconds: 28,
+        drink: Drink.americano,
+        waterMl: 120,
+        milkId: 'm1',
+        milkAmount: 100,
+        milkUnit: MilkUnit.ml,
+        foam: Foam.thin,
+      );
+      final saved = applyDraft(base, americano);
+      expect(saved.waterMl, 120);
+      expect(saved.milkId, isNull);
+      expect(saved.milkAmount, isNull);
+      expect(saved.milkUnit, isNull);
+      expect(saved.foam, isNull);
+      expect(ShotDraft.prefilledFrom(saved).waterMl, 120);
+
+      final latte = applyDraft(saved, cappuccino);
+      expect(latte.waterMl, isNull);
+
+      expect(checkShot(americano), isEmpty);
+      expect(
+        checkShot(
+          const ShotDraft(
+            doseGrams: 18,
+            yieldGrams: 36,
+            timeSeconds: 28,
+            drink: Drink.espressoTonic,
+            waterMl: 0,
+          ),
+        ),
+        {ShotFieldProblem.water},
+      );
+      // Sem água ou sem leite: tudo bem, os dois são opcionais.
+      expect(
+        checkShot(
+          const ShotDraft(
+            doseGrams: 18,
+            yieldGrams: 36,
+            timeSeconds: 28,
+            drink: Drink.longBlack,
+            milkAmount: 0,
+          ),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('as faixas de água (#132)', () {
+      expect(waterRangeMl(Drink.longBlack), (min: 60, max: 100));
+      expect(waterRangeMl(Drink.americano), (min: 100, max: 150));
+      expect(waterRangeMl(Drink.latte), isNull);
+      expect(milkRangeMl(Drink.americano), isNull);
+    });
+
     test('editar e repetir trazem a bebida', () {
       final saved = applyDraft(base, cappuccino);
       for (final draft in [

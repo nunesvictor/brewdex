@@ -26,9 +26,28 @@ enum BasketWall { singleWall, doubleWall }
 /// normal (perto de 1:2) e o lungo, mais longo (1:2,5 a 1:3).
 enum EspressoStyle { ristretto, normal, lungo }
 
-/// A bebida com leite feita com o espresso (#93). Sem bebida, é só o
-/// espresso.
-enum Drink { macchiato, cortado, flatWhite, cappuccino, latte, other }
+/// A bebida feita com o espresso: com leite (#93) ou com água (#132). Sem
+/// bebida, é só o espresso. "Outra" usa os campos do leite.
+enum Drink {
+  macchiato,
+  cortado,
+  flatWhite,
+  cappuccino,
+  latte,
+
+  /// Água quente e o espresso (#132).
+  americano,
+
+  /// O espresso por cima da água quente, para manter a crema (#132).
+  longBlack,
+
+  /// Água gelada, gelo e o espresso (#132).
+  icedAmericano,
+
+  /// Tônica gelada, gelo e o espresso por cima (#132).
+  espressoTonic,
+  other,
+}
 
 /// Como o leite foi medido (#93): a jarra com marcas mede ml; a balança, g.
 enum MilkUnit { ml, g }
@@ -88,6 +107,8 @@ abstract class Shot with _$Shot {
     // antes do formato 9.
     @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
     EspressoStyle? style,
+    // A água (ou a tônica) da bebida com água, em ml (#132).
+    int? waterMl,
   }) = _Shot;
 
   const Shot._();

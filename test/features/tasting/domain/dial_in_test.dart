@@ -230,4 +230,22 @@ void main() {
       isNull,
     );
   });
+
+  test('com água (#132): a dica continua; no espresso tônica, não', () {
+    final sour = shot(seconds: 21, acidity: high);
+    for (final drink in [
+      Drink.americano,
+      Drink.longBlack,
+      Drink.icedAmericano,
+    ]) {
+      expect(
+        dialInAdvice(sour.copyWith(drink: drink), ground: false),
+        isNotNull,
+      );
+    }
+    expect(
+      dialInAdvice(sour.copyWith(drink: Drink.espressoTonic), ground: false),
+      isNull,
+    );
+  });
 }

@@ -168,6 +168,10 @@ void main() {
       'Flat white',
       'Cappuccino',
       'Latte',
+      'Americano',
+      'Long black',
+      'Iced americano',
+      'Espresso tonic',
       'Other',
     ]);
     expect(Foam.values.map((f) => foamLabel(enText, f)), [
@@ -215,5 +219,37 @@ void main() {
       ),
       'Cappuccino · 125 g',
     );
+  });
+
+  test('as bebidas com água: dica, rótulo e marca (#132)', () {
+    expect(
+      drinkHint(enText, Drink.americano, MilkUnit.g),
+      'about 100–150 ml of hot water and the espresso, 180–240 ml cup.',
+    );
+    expect(
+      drinkHint(ptText, Drink.longBlack, MilkUnit.ml),
+      ptText.drinkHintLongBlack('60–100 ml'),
+    );
+    expect(
+      drinkHint(ptText, Drink.icedAmericano, MilkUnit.ml),
+      ptText.drinkHintIcedAmericano('100–150 ml'),
+    );
+    expect(
+      drinkHint(ptText, Drink.espressoTonic, MilkUnit.ml),
+      ptText.drinkHintEspressoTonic('100–150 ml'),
+    );
+    expect(waterLabel(ptText, Drink.espressoTonic), 'Tônica');
+    expect(waterLabel(enText, Drink.americano), 'Water');
+
+    final shot = Shot(
+      id: 's',
+      beanId: 'b1',
+      doseGrams: 18,
+      yieldGrams: 36,
+      createdAt: fixtureDate,
+      drink: Drink.americano,
+      waterMl: 120,
+    );
+    expect(drinkTag(ptText, shot), 'Americano · 120 ml');
   });
 }

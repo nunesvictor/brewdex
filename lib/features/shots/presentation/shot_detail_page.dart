@@ -195,35 +195,51 @@ class _Detail extends ConsumerWidget {
                       label: l10n.shotDrinkLabel,
                       value: drinkLabel(l10n, drink),
                     ),
-                    _Row(
-                      label: l10n.shotMilkLabel,
-                      value: switch ([
-                        if (shot.milkAmount case final amount?)
-                          formatMilk(l10n, amount, shot.milkUnit),
-                        ?milkById(data, shot.milkId)?.name,
-                      ]) {
-                        [] => none,
-                        final parts => parts.join(' · '),
-                      },
-                      note: switch (milkById(data, shot.milkId)) {
-                        final milk? => milkDescription(l10n, milk),
-                        null => null,
-                      },
-                    ),
-                    _Row(
-                      label: l10n.shotFoamLabel,
-                      value: switch (shot.foam) {
-                        final foam? => foamLabel(l10n, foam),
-                        null => none,
-                      },
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        l10n.shotDrinkNoDialIn,
-                        style: muted.copyWith(fontSize: 13),
+                    // Com água (#132): a água no lugar do leite e da espuma.
+                    if (isWaterDrink(drink))
+                      _Row(
+                        label: waterLabel(l10n, drink),
+                        value: switch (shot.waterMl) {
+                          final water? => '$water ml',
+                          null => none,
+                        },
+                      )
+                    else ...[
+                      _Row(
+                        label: l10n.shotMilkLabel,
+                        value: switch ([
+                          if (shot.milkAmount case final amount?)
+                            formatMilk(l10n, amount, shot.milkUnit),
+                          ?milkById(data, shot.milkId)?.name,
+                        ]) {
+                          [] => none,
+                          final parts => parts.join(' · '),
+                        },
+                        note: switch (milkById(data, shot.milkId)) {
+                          final milk? => milkDescription(l10n, milk),
+                          null => null,
+                        },
                       ),
-                    ),
+                      _Row(
+                        label: l10n.shotFoamLabel,
+                        value: switch (shot.foam) {
+                          final foam? => foamLabel(l10n, foam),
+                          null => none,
+                        },
+                      ),
+                    ],
+                    // A dica de ajuste só some quando a bebida mascara o
+                    // espresso: o leite (#94) e a tônica (#132).
+                    if (!keepsDialIn(drink))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          drink == Drink.espressoTonic
+                              ? l10n.shotTonicNoDialIn
+                              : l10n.shotDrinkNoDialIn,
+                          style: muted.copyWith(fontSize: 13),
+                        ),
+                      ),
                   ],
                   _Section(
                     title: l10n.shotDetailTasting,
