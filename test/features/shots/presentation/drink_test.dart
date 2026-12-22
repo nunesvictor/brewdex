@@ -14,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
 
-typedef DrinkDropdown = DropdownButtonFormField<Drink?>;
+typedef DrinkDropdown = DropdownButtonFormField<Object?>;
 typedef UnitDropdown = DropdownButtonFormField<MilkUnit>;
 typedef MilkDropdown = DropdownButtonFormField<String?>;
 typedef FoamDropdown = DropdownButtonFormField<Foam?>;

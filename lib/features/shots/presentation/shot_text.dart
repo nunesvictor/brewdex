@@ -154,15 +154,24 @@ String shotRecipeText(AppLocalizations l10n, Shot shot) =>
       ),
     };
 
-/// O nome da bebida com leite (#94).
+/// O nome da bebida, com leite (#94) ou com água (#132).
 String drinkLabel(AppLocalizations l10n, Drink drink) => switch (drink) {
   Drink.macchiato => l10n.drinkMacchiato,
   Drink.cortado => l10n.drinkCortado,
   Drink.flatWhite => l10n.drinkFlatWhite,
   Drink.cappuccino => l10n.drinkCappuccino,
   Drink.latte => l10n.drinkLatte,
+  Drink.americano => l10n.drinkAmericano,
+  Drink.longBlack => l10n.drinkLongBlack,
+  Drink.icedAmericano => l10n.drinkIcedAmericano,
+  Drink.espressoTonic => l10n.drinkEspressoTonic,
   Drink.other => l10n.drinkOther,
 };
+
+/// O rótulo da água da bebida com água (#132): "Tônica" no espresso
+/// tônica, "Água" nas outras.
+String waterLabel(AppLocalizations l10n, Drink drink) =>
+    drink == Drink.espressoTonic ? l10n.shotTonicLabel : l10n.shotWaterLabel;
 
 /// A espuma: fina, cremosa ou alta (#94).
 String foamLabel(AppLocalizations l10n, Foam foam) => switch (foam) {
@@ -182,8 +191,9 @@ String formatMilk(AppLocalizations l10n, double amount, MilkUnit? unit) =>
     '${formatGramsShort(l10n, amount)} '
     '${milkUnitLabel(l10n, unit ?? MilkUnit.ml)}';
 
-/// A dica curta da bebida, com o leite na [unit] escolhida (#94): "uns
-/// 105–155 g de leite, espuma alta…". `null` em "Outra".
+/// A dica curta da bebida (#94): "uns 105–155 g de leite, espuma alta…",
+/// com o leite na [unit] escolhida; nas com água, a água em ml (#132).
+/// `null` em "Outra".
 String? drinkHint(AppLocalizations l10n, Drink drink, MilkUnit unit) {
   final hint = switch (drink) {
     Drink.macchiato => l10n.drinkHintMacchiato,
@@ -191,15 +201,22 @@ String? drinkHint(AppLocalizations l10n, Drink drink, MilkUnit unit) {
     Drink.flatWhite => l10n.drinkHintFlatWhite,
     Drink.cappuccino => l10n.drinkHintCappuccino,
     Drink.latte => l10n.drinkHintLatte,
+    Drink.americano => l10n.drinkHintAmericano,
+    Drink.longBlack => l10n.drinkHintLongBlack,
+    Drink.icedAmericano => l10n.drinkHintIcedAmericano,
+    Drink.espressoTonic => l10n.drinkHintEspressoTonic,
     Drink.other => null,
   };
-  final range = milkRange(drink, unit);
+  final range = isWaterDrink(drink)
+      ? waterRangeMl(drink)
+      : milkRange(drink, unit);
   if (hint == null || range == null) return null;
-  return hint('${range.min}–${range.max} ${milkUnitLabel(l10n, unit)}');
+  final shown = isWaterDrink(drink) ? 'ml' : milkUnitLabel(l10n, unit);
+  return hint('${range.min}–${range.max} $shown');
 }
 
-/// A marca da bebida no cartão (#94): "Cappuccino · 125 g", ou só o nome
-/// sem a quantidade. `null` no espresso puro.
+/// A marca da bebida no cartão (#94): "Cappuccino · 125 g", "Americano ·
+/// 120 ml" (#132), ou só o nome sem a quantidade. `null` no espresso puro.
 String? drinkTag(AppLocalizations l10n, Shot shot) {
   final drink = shot.drink;
   if (drink == null) return null;
@@ -207,5 +224,6 @@ String? drinkTag(AppLocalizations l10n, Shot shot) {
     drinkLabel(l10n, drink),
     if (shot.milkAmount case final amount?)
       formatMilk(l10n, amount, shot.milkUnit),
+    if (shot.waterMl case final water?) '$water ml',
   ].join(' · ');
 }

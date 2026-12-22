@@ -91,6 +91,7 @@ class ShotDraft {
     this.milkUnit,
     this.foam,
     this.style = EspressoStyle.normal,
+    this.waterMl,
   });
 
   /// Os campos de uma extração existente (para editar).
@@ -109,7 +110,8 @@ class ShotDraft {
       milkAmount = shot.milkAmount,
       milkUnit = shot.milkUnit,
       foam = shot.foam,
-      style = shot.espressoStyle;
+      style = shot.espressoStyle,
+      waterMl = shot.waterMl;
 
   /// O ponto de partida de uma nova extração a partir de [shot]: copia os
   /// ajustes (dose, moedor, regulagem, temperatura e filtro), o alvo
@@ -132,7 +134,8 @@ class ShotDraft {
       milkAmount = shot.milkAmount,
       milkUnit = shot.milkUnit,
       foam = shot.foam,
-      style = shot.espressoStyle;
+      style = shot.espressoStyle,
+      waterMl = shot.waterMl;
 
   /// Espresso ou coado (#62). No coado, [doseGrams] é o pó e [yieldGrams]
   /// é a água.
@@ -146,8 +149,8 @@ class ShotDraft {
   final BasketSize? basketSize;
   final BasketWall? basketWall;
 
-  /// A bebida com leite (#94), só no espresso. Sem [drink], os campos do
-  /// leite são descartados ao salvar.
+  /// A bebida (#94), só no espresso. Os campos do leite só ficam numa
+  /// bebida com leite; a água, numa bebida com água (#132).
   final Drink? drink;
   final String? milkId;
   final double? milkAmount;
@@ -156,6 +159,9 @@ class ShotDraft {
 
   /// O estilo do espresso (#131); no coado, ignorado ao salvar.
   final EspressoStyle style;
+
+  /// A água da bebida com água (#132), em ml.
+  final int? waterMl;
 
   /// A proporção, quando dose e rendimento são válidos.
   double? get ratio => switch ((doseGrams, yieldGrams)) {
@@ -212,7 +218,7 @@ bool isTasted(Shot shot) =>
     ].any((level) => level != null);
 
 /// Por que um campo foi recusado. A tela traduz.
-enum ShotFieldProblem { dose, yield, time, temperature, milk }
+enum ShotFieldProblem { dose, yield, time, temperature, milk, water }
 
 /// Os problemas do rascunho. Vazio = pode salvar.
 Set<ShotFieldProblem> checkShot(ShotDraft draft) => {
@@ -227,9 +233,31 @@ Set<ShotFieldProblem> checkShot(ShotDraft draft) => {
   if (draft.temperatureC case final t?
       when t < minTemperatureC || t > maxTemperatureC)
     ShotFieldProblem.temperature,
-  // O leite é opcional; se vier, tem de valer.
-  if (draft.drink != null && (draft.milkAmount ?? 1) <= 0)
+  // O leite e a água são opcionais; se vierem, têm de valer.
+  if (draft.drink case final drink?
+      when !isWaterDrink(drink) && (draft.milkAmount ?? 1) <= 0)
     ShotFieldProblem.milk,
+  if (draft.drink case final drink?
+      when isWaterDrink(drink) && (draft.waterMl ?? 1) <= 0)
+    ShotFieldProblem.water,
+};
+
+/// A bebida leva água, e não leite (#132).
+bool isWaterDrink(Drink drink) => switch (drink) {
+  Drink.americano ||
+  Drink.longBlack ||
+  Drink.icedAmericano ||
+  Drink.espressoTonic => true,
+  _ => false,
+};
+
+/// A água de cada bebida com água, em ml (#132): a faixa da dica.
+({int min, int max})? waterRangeMl(Drink drink) => switch (drink) {
+  Drink.americano ||
+  Drink.icedAmericano ||
+  Drink.espressoTonic => (min: 100, max: 150),
+  Drink.longBlack => (min: 60, max: 100),
+  _ => null,
 };
 
 /// Quanto pesa 1 ml de leite, em gramas: a dica da bebida em gramas (#94).
@@ -242,7 +270,7 @@ const milkGramsPerMl = 1.03;
   Drink.flatWhite => (min: 100, max: 130),
   Drink.cappuccino => (min: 100, max: 150),
   Drink.latte => (min: 180, max: 250),
-  Drink.other => null,
+  _ => null,
 };
 
 /// A faixa de leite de [drink] em [unit]: em gramas, pela densidade do
@@ -363,7 +391,9 @@ Grinder? grinderById(BrewData data, String? id) {
 Shot applyDraft(Shot shot, ShotDraft draft) {
   final grind = draft.grindSetting?.trim();
   final espresso = draft.method == BrewMethod.espresso;
-  final milk = espresso && draft.drink != null;
+  final drink = espresso ? draft.drink : null;
+  final milk = drink != null && !isWaterDrink(drink);
+  final water = drink != null && isWaterDrink(drink);
   return shot.copyWith(
     method: draft.method,
     doseGrams: draft.doseGrams!,
@@ -375,14 +405,16 @@ Shot applyDraft(Shot shot, ShotDraft draft) {
     // O filtro do porta-filtro é só do espresso.
     basketSize: espresso ? draft.basketSize : null,
     basketWall: espresso ? draft.basketWall : null,
-    // A bebida com leite é só do espresso (#94); sem bebida, sem leite.
-    drink: milk ? draft.drink : null,
+    // A bebida é só do espresso (#94); o leite só numa bebida com leite, e
+    // a água só numa com água (#132).
+    drink: drink,
     milkId: milk ? draft.milkId : null,
     milkAmount: milk ? draft.milkAmount : null,
     milkUnit: milk ? draft.milkUnit : null,
     foam: milk ? draft.foam : null,
     // O estilo é só do espresso (#131); o normal fica `null`, como antes.
     style: espresso && draft.style != EspressoStyle.normal ? draft.style : null,
+    waterMl: water ? draft.waterMl : null,
   );
 }
 

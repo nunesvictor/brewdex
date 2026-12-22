@@ -452,5 +452,19 @@
   "styleRistretto": "Ristretto",
   "styleNormal": "Normal",
   "styleLungo": "Lungo",
-  "shotRatioTarget": "alvo {target}"
+  "shotRatioTarget": "alvo {target}",
+  "drinkAmericano": "Americano",
+  "drinkLongBlack": "Long black",
+  "drinkIcedAmericano": "Americano gelado",
+  "drinkEspressoTonic": "Espresso tônica",
+  "drinkGroupMilk": "COM LEITE",
+  "drinkGroupWater": "COM ÁGUA",
+  "drinkHintAmericano": "uns {water} de água quente e o espresso, xícara de 180–240 ml.",
+  "drinkHintLongBlack": "uns {water} de água quente na xícara, o espresso por cima, para manter a crema.",
+  "drinkHintIcedAmericano": "uns {water} de água gelada e gelo, o espresso por cima.",
+  "drinkHintEspressoTonic": "uns {water} de tônica gelada e gelo; o espresso por cima, devagar.",
+  "shotWaterLabel": "Água",
+  "shotTonicLabel": "Tônica",
+  "shotWaterError": "Digite a quantidade ou deixe vazio",
+  "shotTonicNoDialIn": "Sem dica de dial-in: a tônica é amarga e doce e mascara o espresso. A dica vale para o espresso puro e as bebidas com água."
 }

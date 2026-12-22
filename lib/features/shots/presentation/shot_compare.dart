@@ -64,7 +64,10 @@ List<CompareRow> compareRows(
     return parts.isEmpty ? none : parts.join(' · ');
   }
 
-  final withMilk = a.drink != null || b.drink != null;
+  bool milkDrink(Shot s) => s.drink != null && !isWaterDrink(s.drink!);
+  bool waterDrink(Shot s) => s.drink != null && isWaterDrink(s.drink!);
+  final withMilk = milkDrink(a) || milkDrink(b);
+  final withWater = waterDrink(a) || waterDrink(b);
   return [
     row(
       espresso ? l10n.shotDoseLabel : l10n.pourOverDoseLabel,
@@ -117,6 +120,12 @@ List<CompareRow> compareRows(
         return foam == null ? none : foamLabel(l10n, foam);
       }),
     ],
+    // A água das bebidas com água (#132).
+    if (withWater)
+      row(l10n.shotWaterLabel, (s) {
+        final water = s.waterMl;
+        return water == null ? none : '$water ml';
+      }),
     row(l10n.compareRating, (s) => starsText(s.rating)),
     for (final (attribute, level) in [
       (TasteAttribute.acidity, (Shot s) => s.acidity),

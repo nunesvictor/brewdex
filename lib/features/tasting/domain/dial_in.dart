@@ -60,6 +60,13 @@ enum DialInReason {
 
 typedef DialInAdvice = ({DialInTip tip, DialInReason reason});
 
+/// A bebida deixa sentir o espresso, e a dica vale (#132): só o espresso,
+/// ou com água pura.
+bool keepsDialIn(Drink? drink) => switch (drink) {
+  null || Drink.americano || Drink.longBlack || Drink.icedAmericano => true,
+  _ => false,
+};
+
 /// A dica para a próxima extração a partir de [shot] (#78), ou `null` sem
 /// acidez e amargor que digam algo. Uma regra simples, sem IA:
 ///
@@ -73,9 +80,11 @@ typedef DialInAdvice = ({DialInTip tip, DialInReason reason});
 ///   ([ground]), que não dá para moer: azedo → água mais quente ou mais pó;
 ///   amargo → mais água.
 /// - **Com leite** (#94): sem dica. O leite esconde a acidez e o amargor, e
-///   a avaliação é da bebida, não do espresso.
+///   a avaliação é da bebida, não do espresso. Com água (#132), a dica
+///   continua, porque a água só dilui; no espresso tônica, não, porque a
+///   tônica é amarga e doce e mascara o espresso.
 DialInAdvice? dialInAdvice(Shot shot, {required bool ground}) {
-  if (shot.drink != null) return null;
+  if (!keepsDialIn(shot.drink)) return null;
   final a = shot.acidity?.index;
   final b = shot.bitterness?.index;
   final high = TasteLevel.high.index;

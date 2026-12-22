@@ -381,7 +381,7 @@ void main() {
     });
   });
 
-  group('formato 9 (#131)', () {
+  group('formato 9 (#131, #132)', () {
     Map<String, dynamic> shot(String id, [Map<String, dynamic>? extra]) => {
       'id': id,
       'beanId': 'b1',
@@ -413,6 +413,19 @@ void main() {
 
       expect(data.shots.first.espressoStyle, EspressoStyle.ristretto);
       expect(data.shots.last.espressoStyle, EspressoStyle.normal);
+      expect(decodeBrewData(encodeBrewData(data)), data);
+    });
+
+    test('grava e lê a bebida com água (#132)', () {
+      final data = decodeBrewData({
+        'schemaVersion': 9,
+        'shots': [
+          shot('s1', {'drink': 'espressoTonic', 'waterMl': 120}),
+        ],
+      });
+
+      expect(data.shots.single.drink, Drink.espressoTonic);
+      expect(data.shots.single.waterMl, 120);
       expect(decodeBrewData(encodeBrewData(data)), data);
     });
   });
