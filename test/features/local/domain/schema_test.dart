@@ -64,7 +64,7 @@ void main() {
   });
 
   test('migra passo a passo um documento antigo', () {
-    // Uma v8 de mentira: a v1→2 renomeia `mills` para `grinders`; as
+    // Uma v10 de mentira: a v1→2 renomeia `mills` para `grinders`; as
     // seguintes não mudam nada.
     final steps = <int, Migration>{
       1: (json) => {...json, 'grinders': json['mills']}..remove('mills'),
@@ -75,6 +75,7 @@ void main() {
       6: (json) => json,
       7: (json) => json,
       8: (json) => json,
+      9: (json) => json,
     };
 
     final migrated = decodeBrewData(
@@ -82,7 +83,7 @@ void main() {
         'schemaVersion': 1,
         'mills': [data.grinders.single.toJson()],
       },
-      current: 9,
+      current: 10,
       steps: steps,
     );
 
@@ -115,13 +116,13 @@ void main() {
 
     final file = decodeBrewFile(v1);
 
-    expect(currentSchemaVersion, 8);
+    expect(currentSchemaVersion, 9);
     expect(file.data.beans.single.name, 'Catucaí');
     expect(file.data.beans.single.openedDate, isNull);
     // Sem histórico, o grão "mudou" quando foi criado (#43).
     expect(file.updatedAt['beans'], {'b1': '2026-11-28T09:00:00.000Z'});
     expect(file.deleted, isEmpty);
-    expect(encodeBrewFile(file)['schemaVersion'], 8);
+    expect(encodeBrewFile(file)['schemaVersion'], 9);
   });
 
   test('um documento da v0.2 (formato 2) ganha os campos do sync', () {
@@ -376,6 +377,42 @@ void main() {
       });
 
       expect(data.milks.single.lactoseFree, isTrue);
+      expect(decodeBrewData(encodeBrewData(data)), data);
+    });
+  });
+
+  group('formato 9 (#131)', () {
+    Map<String, dynamic> shot(String id, [Map<String, dynamic>? extra]) => {
+      'id': id,
+      'beanId': 'b1',
+      'doseGrams': 18.0,
+      'yieldGrams': 27.0,
+      'timeSeconds': 25,
+      'createdAt': '2026-12-22T09:00:00.000Z',
+      ...?extra,
+    };
+
+    test('a extração da v0.8 é do estilo normal', () {
+      final data = decodeBrewData({
+        'schemaVersion': 8,
+        'shots': [shot('s1')],
+      });
+
+      expect(data.shots.single.style, isNull);
+      expect(data.shots.single.espressoStyle, EspressoStyle.normal);
+    });
+
+    test('grava e lê o estilo; estilo novo vira o normal', () {
+      final data = decodeBrewData({
+        'schemaVersion': 9,
+        'shots': [
+          shot('s1', {'style': 'ristretto'}),
+          shot('s2', {'style': 'doppio'}),
+        ],
+      });
+
+      expect(data.shots.first.espressoStyle, EspressoStyle.ristretto);
+      expect(data.shots.last.espressoStyle, EspressoStyle.normal);
       expect(decodeBrewData(encodeBrewData(data)), data);
     });
   });

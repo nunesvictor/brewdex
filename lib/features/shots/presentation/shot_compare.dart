@@ -80,6 +80,11 @@ List<CompareRow> compareRows(
       return espresso ? '$seconds s' : formatMinSec(seconds);
     }),
     row(l10n.shotRatioLabel, (s) => formatRatio(l10n, s.ratio)),
+    // O estilo só entra quando uma delas não é a normal (#131).
+    if (espresso &&
+        (a.espressoStyle != EspressoStyle.normal ||
+            b.espressoStyle != EspressoStyle.normal))
+      row(l10n.shotStyleLabel, (s) => styleLabel(l10n, s.espressoStyle)),
     // Pó de pacote não tem moedor nem regulagem (#85).
     if (!bean.ground) ...[
       row(

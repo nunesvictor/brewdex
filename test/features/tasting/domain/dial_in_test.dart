@@ -3,9 +3,12 @@ import 'package:brewdex/features/tasting/domain/dial_in.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// 15 g → [yieldGrams] (1:2 por padrão, no alvo do normal).
 Shot shot({
   BrewMethod method = BrewMethod.espresso,
   int? seconds = 28,
+  double yieldGrams = 30,
+  EspressoStyle? style,
   TasteLevel? acidity,
   TasteLevel? bitterness,
 }) => Shot(
@@ -13,7 +16,8 @@ Shot shot({
   beanId: 'b',
   method: method,
   doseGrams: 15,
-  yieldGrams: 30,
+  yieldGrams: yieldGrams,
+  style: style,
   timeSeconds: seconds,
   acidity: acidity,
   bitterness: bitterness,
@@ -69,29 +73,120 @@ void main() {
         tip: DialInTip.lessDose,
         reason: DialInReason.bitterSlow,
       ));
-      // No tempo, o rendimento vale para o pó também.
+      // No alvo de proporção, a dose também (#131).
+      expect(dialInAdvice(shot(acidity: high), ground: true), (
+        tip: DialInTip.moreDose,
+        reason: DialInReason.sourAtRatio,
+      ));
+      expect(dialInAdvice(shot(bitterness: high), ground: true), (
+        tip: DialInTip.lessDose,
+        reason: DialInReason.bitterAtRatio,
+      ));
+      // Fora do alvo de proporção, o rendimento vale para o pó também.
       expect(
-        dialInAdvice(shot(acidity: high), ground: true)?.tip,
+        dialInAdvice(shot(yieldGrams: 25, acidity: high), ground: true)?.tip,
         DialInTip.moreYield,
       );
     });
 
-    test('no tempo, ou do lado contrário: o rendimento', () {
-      expect(dialInAdvice(shot(acidity: high), ground: false), (
+    test('no tempo, fora do alvo de proporção: o rendimento', () {
+      // 1:1,7, abaixo do alvo do normal (1:1,8).
+      expect(dialInAdvice(shot(yieldGrams: 25, acidity: high), ground: false), (
         tip: DialInTip.moreYield,
         reason: DialInReason.sour,
       ));
+      // 1:2,7, acima do alvo do normal (1:2,5).
+      expect(
+        dialInAdvice(shot(yieldGrams: 40, bitterness: high), ground: false),
+        (tip: DialInTip.lessYield, reason: DialInReason.bitter),
+      );
+    });
+
+    test('no alvo de proporção: a moagem (#131)', () {
+      expect(dialInAdvice(shot(acidity: high), ground: false), (
+        tip: DialInTip.grindFiner,
+        reason: DialInReason.sourAtRatio,
+      ));
+      expect(dialInAdvice(shot(bitterness: high), ground: false), (
+        tip: DialInTip.grindCoarser,
+        reason: DialInReason.bitterAtRatio,
+      ));
+    });
+
+    test('do lado contrário do tempo: a proporção decide', () {
       expect(
         dialInAdvice(shot(seconds: 36, acidity: high), ground: false)?.tip,
+        DialInTip.grindFiner,
+      );
+      expect(
+        dialInAdvice(
+          shot(seconds: 36, yieldGrams: 25, acidity: high),
+          ground: false,
+        )?.tip,
         DialInTip.moreYield,
       );
-      expect(dialInAdvice(shot(bitterness: high), ground: false), (
-        tip: DialInTip.lessYield,
-        reason: DialInReason.bitter,
-      ));
       expect(
         dialInAdvice(shot(seconds: 20, bitterness: high), ground: false)?.tip,
+        DialInTip.grindCoarser,
+      );
+      expect(
+        dialInAdvice(
+          shot(seconds: 20, yieldGrams: 40, bitterness: high),
+          ground: false,
+        )?.tip,
         DialInTip.lessYield,
+      );
+    });
+  });
+
+  group('pelo estilo (#131)', () {
+    test('os alvos de cada estilo', () {
+      expect(espressoTargetSeconds(EspressoStyle.ristretto), (
+        min: 20,
+        max: 30,
+      ));
+      expect(espressoTargetSeconds(EspressoStyle.lungo), (min: 30, max: 45));
+      expect(espressoTargetRatio(EspressoStyle.ristretto), (
+        min: 1.0,
+        max: 1.5,
+      ));
+      expect(espressoTargetRatio(EspressoStyle.normal), (min: 1.8, max: 2.5));
+      expect(espressoTargetRatio(EspressoStyle.lungo), (min: 2.5, max: 3.0));
+    });
+
+    test('um ristretto ácido no alvo: a moagem, não mais rendimento', () {
+      // 1:1,4 em 25 s.
+      final ristretto = shot(
+        seconds: 25,
+        yieldGrams: 21,
+        acidity: high,
+        style: EspressoStyle.ristretto,
+      );
+      expect(dialInAdvice(ristretto, ground: false), (
+        tip: DialInTip.grindFiner,
+        reason: DialInReason.sourAtRatio,
+      ));
+      // O mesmo espresso, como normal, pediria mais rendimento.
+      expect(
+        dialInAdvice(ristretto.copyWith(style: null), ground: false)?.tip,
+        DialInTip.moreYield,
+      );
+    });
+
+    test('um lungo de 40 s não é lento', () {
+      final lungo = shot(
+        seconds: 40,
+        yieldGrams: 42,
+        bitterness: high,
+        style: EspressoStyle.lungo,
+      );
+      expect(
+        dialInAdvice(lungo, ground: false)?.reason,
+        DialInReason.bitterAtRatio,
+      );
+      expect(
+        dialInAdvice(lungo.copyWith(style: null), ground: false)?.reason,
+        DialInReason.bitterSlow,
       );
     });
   });

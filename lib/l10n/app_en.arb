@@ -1724,13 +1724,25 @@
   "@tastedTitle": {
     "description": "Bag notes (#77)."
   },
-  "dialInGrindFinerEspresso": "Sour and fast: grind finer next time (target 25–32 s).",
+  "dialInGrindFinerEspresso": "Sour and fast: grind finer next time (target {target}).",
   "@dialInGrindFinerEspresso": {
-    "description": "Dial-in tip (#78)."
+    "description": "Dial-in tip (#78).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
   },
-  "dialInGrindCoarserEspresso": "Bitter and slow: grind coarser next time (target 25–32 s).",
+  "dialInGrindCoarserEspresso": "Bitter and slow: grind coarser next time (target {target}).",
   "@dialInGrindCoarserEspresso": {
-    "description": "Dial-in tip (#78)."
+    "description": "Dial-in tip (#78).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
   },
   "dialInMoreYield": "Sour: let a bit more coffee out next time (more yield).",
   "@dialInMoreYield": {
@@ -1756,13 +1768,25 @@
   "@dialInMoreWater": {
     "description": "Dial-in tip (#78)."
   },
-  "dialInMoreDose": "Sour and fast: with pre-ground coffee, use a bit more coffee next time (target 25–32 s).",
+  "dialInMoreDose": "Sour and fast: with pre-ground coffee, use a bit more coffee next time (target {target}).",
   "@dialInMoreDose": {
-    "description": "Dial-in tip for a sour, fast espresso with pre-ground coffee (#85)."
+    "description": "Dial-in tip for a sour, fast espresso with pre-ground coffee (#85).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
   },
-  "dialInLessDose": "Bitter and slow: with pre-ground coffee, use a bit less coffee next time (target 25–32 s).",
+  "dialInLessDose": "Bitter and slow: with pre-ground coffee, use a bit less coffee next time (target {target}).",
   "@dialInLessDose": {
-    "description": "Dial-in tip for a bitter, slow espresso with pre-ground coffee (#85)."
+    "description": "Dial-in tip for a bitter, slow espresso with pre-ground coffee (#85).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
   },
   "dialInLabel": "Tip",
   "@dialInLabel": {
@@ -2257,5 +2281,71 @@
   "milkLactoseFreeTag": "lactose-free",
   "@milkLactoseFreeTag": {
     "description": "Leite sem lactose, à parte do tipo (#118)."
+  },
+  "dialInGrindFinerAtRatio": "Sour, and the ratio is already on target ({target}): grind finer next time.",
+  "@dialInGrindFinerAtRatio": {
+    "description": "Dial-in tip when the ratio already reached the style's target (#131).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "1:1,8–1:2,5"
+      }
+    }
+  },
+  "dialInGrindCoarserAtRatio": "Bitter, and the ratio is already on target ({target}): grind coarser next time.",
+  "@dialInGrindCoarserAtRatio": {
+    "description": "Dial-in tip when the ratio already reached the style's target (#131).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "1:1,8–1:2,5"
+      }
+    }
+  },
+  "dialInMoreDoseAtRatio": "Sour, and the ratio is already on target ({target}): with pre-ground coffee, use a bit more coffee next time.",
+  "@dialInMoreDoseAtRatio": {
+    "description": "Dial-in tip with pre-ground coffee when the ratio already reached the style's target (#131).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "1:1,8–1:2,5"
+      }
+    }
+  },
+  "dialInLessDoseAtRatio": "Bitter, and the ratio is already on target ({target}): with pre-ground coffee, use a bit less coffee next time.",
+  "@dialInLessDoseAtRatio": {
+    "description": "Dial-in tip with pre-ground coffee when the ratio already reached the style's target (#131).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "1:1,8–1:2,5"
+      }
+    }
+  },
+  "shotStyleLabel": "Style",
+  "@shotStyleLabel": {
+    "description": "The espresso style field (#131)."
+  },
+  "styleRistretto": "Ristretto",
+  "@styleRistretto": {
+    "description": "Espresso style (#131)."
+  },
+  "styleNormal": "Normal",
+  "@styleNormal": {
+    "description": "Espresso style (#131)."
+  },
+  "styleLungo": "Lungo",
+  "@styleLungo": {
+    "description": "Espresso style (#131)."
+  },
+  "shotRatioTarget": "target {target}",
+  "@shotRatioTarget": {
+    "description": "The style's target ratio, next to the ratio in the shot form (#131).",
+    "placeholders": {
+      "target": {
+        "type": "String",
+        "example": "1:1,8–1:2,5"
+      }
+    }
   }
 }

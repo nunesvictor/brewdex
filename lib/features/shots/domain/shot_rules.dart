@@ -90,6 +90,7 @@ class ShotDraft {
     this.milkAmount,
     this.milkUnit,
     this.foam,
+    this.style = EspressoStyle.normal,
   });
 
   /// Os campos de uma extração existente (para editar).
@@ -107,11 +108,12 @@ class ShotDraft {
       milkId = shot.milkId,
       milkAmount = shot.milkAmount,
       milkUnit = shot.milkUnit,
-      foam = shot.foam;
+      foam = shot.foam,
+      style = shot.espressoStyle;
 
   /// O ponto de partida de uma nova extração a partir de [shot]: copia os
   /// ajustes (dose, moedor, regulagem, temperatura e filtro), o alvo
-  /// (rendimento) e a bebida com leite (#94).
+  /// (rendimento e estilo, #131) e a bebida com leite (#94).
   /// Não copia o tempo, que é resultado: só se sabe no fim da extração
   /// (#28); a tela mostra o de [shot] como referência. A avaliação é
   /// daquela xícara e nem entra no rascunho (#88).
@@ -129,7 +131,8 @@ class ShotDraft {
       milkId = shot.milkId,
       milkAmount = shot.milkAmount,
       milkUnit = shot.milkUnit,
-      foam = shot.foam;
+      foam = shot.foam,
+      style = shot.espressoStyle;
 
   /// Espresso ou coado (#62). No coado, [doseGrams] é o pó e [yieldGrams]
   /// é a água.
@@ -150,6 +153,9 @@ class ShotDraft {
   final double? milkAmount;
   final MilkUnit? milkUnit;
   final Foam? foam;
+
+  /// O estilo do espresso (#131); no coado, ignorado ao salvar.
+  final EspressoStyle style;
 
   /// A proporção, quando dose e rendimento são válidos.
   double? get ratio => switch ((doseGrams, yieldGrams)) {
@@ -375,6 +381,8 @@ Shot applyDraft(Shot shot, ShotDraft draft) {
     milkAmount: milk ? draft.milkAmount : null,
     milkUnit: milk ? draft.milkUnit : null,
     foam: milk ? draft.foam : null,
+    // O estilo é só do espresso (#131); o normal fica `null`, como antes.
+    style: espresso && draft.style != EspressoStyle.normal ? draft.style : null,
   );
 }
 
