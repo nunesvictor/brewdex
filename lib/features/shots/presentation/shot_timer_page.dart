@@ -1,0 +1,483 @@
+import 'dart:async';
+
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
+import 'package:brewdex/core/web/browser.dart';
+import 'package:brewdex/core/widgets/big_button.dart';
+import 'package:brewdex/core/widgets/dial.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
+import 'package:brewdex/core/widgets/stamp.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/shot_text.dart';
+import 'package:brewdex/features/shots/presentation/timer_art.dart';
+import 'package:brewdex/features/tasting/domain/dial_in.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A receita que o cronômetro lembra (#143).
+typedef ShotTimerSetup = ({
+  /// Em cima: "Japy · Espresso · Normal".
+  String kicker,
+  BrewMethod method,
+  EspressoStyle style,
+  double dose,
+
+  /// O rendimento-alvo (espresso) ou a água (coado).
+  double yieldGrams,
+  String? grinder,
+  String? grindSetting,
+});
+
+/// O que o cronômetro devolve: o tempo, o rendimento da balança (no
+/// espresso) e se a avaliação vem agora.
+typedef ShotTimerResult = ({int seconds, double? yieldGrams, bool tasteNow});
+
+/// O cronômetro de tela cheia (#143), para usar com a mão ocupada. Abre
+/// parado; "Começar" conta, "Parar" grava o tempo e pergunta quanto saiu.
+///
+/// O tempo é a diferença entre o relógio de agora e o do começo, e não uma
+/// soma de tiques: se o app for para o fundo, ele continua certo. Enquanto
+/// conta, a tela fica acesa.
+class ShotTimerPage extends ConsumerStatefulWidget {
+  const ShotTimerPage({required this.setup, super.key});
+
+  final ShotTimerSetup setup;
+
+  @override
+  ConsumerState<ShotTimerPage> createState() => _ShotTimerPageState();
+}
+
+class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
+  DateTime? _startedAt;
+  DateTime? _stoppedAt;
+  Timer? _ticker;
+
+  bool get _pourOver => widget.setup.method == BrewMethod.pourOver;
+
+  ({int min, int max}) get _target => _pourOver
+      ? pourOverTargetSeconds
+      : espressoTargetSeconds(widget.setup.style);
+
+  /// Uma volta do anel: um pouco mais que o fim do alvo.
+  double get _lap => _target.max * 1.06;
+
+  DateTime _now() => ref.read(clockProvider)();
+
+  int get _seconds => switch ((_startedAt, _stoppedAt)) {
+    (final start?, final stop?) => stop.difference(start).inSeconds,
+    (final start?, null) => _now().difference(start).inSeconds,
+    _ => 0,
+  };
+
+  bool get _running => _startedAt != null && _stoppedAt == null;
+
+  void _start() {
+    setState(() {
+      _startedAt = _now();
+      _stoppedAt = null;
+    });
+    _ticker = Timer.periodic(
+      const Duration(milliseconds: 200),
+      (_) => setState(() {}),
+    );
+    keepScreenOn(on: true);
+  }
+
+  void _halt() {
+    _ticker?.cancel();
+    _ticker = null;
+    keepScreenOn(on: false);
+  }
+
+  void _restart() {
+    _halt();
+    setState(() {
+      _startedAt = null;
+      _stoppedAt = null;
+    });
+  }
+
+  Future<void> _stop() async {
+    _halt();
+    setState(() => _stoppedAt = _now());
+    await _finish();
+  }
+
+  /// A folha do fim: quanto saiu (espresso) e salvar.
+  Future<void> _finish() async {
+    final seconds = _seconds;
+    final setup = widget.setup;
+    var grams = setup.yieldGrams;
+    final tasteNow = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, changed) => _pourOver
+            ? _PourOverDone(setup: setup, seconds: seconds)
+            : _YieldSheet(
+                setup: setup,
+                seconds: seconds,
+                grams: grams,
+                onStep: (delta) => changed(() {
+                  final next = roundGrams(grams + delta * gramsStep);
+                  grams = next < 0 ? 0 : next;
+                }),
+              ),
+      ),
+    );
+    if (!mounted || tasteNow == null) return;
+    Navigator.of(context).pop<ShotTimerResult>((
+      seconds: seconds,
+      yieldGrams: _pourOver ? null : grams,
+      tasteNow: tasteNow,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _halt();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final setup = widget.setup;
+    final seconds = _seconds;
+    final target = _target;
+    final grams = formatGramsShort(l10n, setup.dose);
+    final hint = switch ((_pourOver, _startedAt == null)) {
+      (true, _) => l10n.timerPourOverHint(
+        grams,
+        formatGramsShort(l10n, setup.yieldGrams),
+      ),
+      (false, true) => l10n.timerReadyHint(
+        [
+          l10n.timerBasket(grams),
+          if ((setup.grinder, setup.grindSetting) case (
+            final grinder?,
+            final setting?,
+          ))
+            l10n.timerGrind(grinder, setting),
+        ].join(', '),
+      ),
+      (false, false) => l10n.timerRunningHint(
+        formatGramsShort(l10n, setup.yieldGrams),
+      ),
+    };
+    final status = switch ((_startedAt, _stoppedAt)) {
+      (null, _) => l10n.timerReady,
+      (_, null) => _pourOver ? l10n.timerPourOverRunning : l10n.timerRunning,
+      _ => l10n.timerStopped,
+    };
+    final range = _pourOver
+        ? '${formatMinSec(target.min)}–${formatMinSec(target.max)}'
+        : formatSecondsRange(target);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: l10n.actionClose,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      Expanded(child: Center(child: MenuLabel(setup.kicker))),
+                      const SizedBox(width: 48),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  MenuLabel(status),
+                  const SizedBox(height: 12),
+                  TimerArt(
+                    // Até 300, e sem passar de 40% da altura (telas baixas).
+                    size: [
+                      MediaQuery.sizeOf(context).width - 48,
+                      MediaQuery.sizeOf(context).height * .4,
+                      300.0,
+                    ].reduce((a, b) => a < b ? a : b),
+                    pourOver: _pourOver,
+                    progress: seconds / _lap,
+                    target: (start: target.min / _lap, end: target.max / _lap),
+                    fill: _startedAt == null ? 0 : (seconds + 1) / target.min,
+                  ),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    liveRegion: _running,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: _pourOver
+                                ? formatMinSec(seconds)
+                                : '$seconds',
+                            style: AppFonts.numbers(
+                              theme.textTheme.displayLarge,
+                            )?.copyWith(fontSize: 80, height: 1),
+                          ),
+                          TextSpan(
+                            text: _pourOver
+                                ? ' · ${l10n.timerTarget(range)}'
+                                : ' s · ${l10n.timerTarget(range)}',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: AppFonts.numbers(theme.textTheme.bodyLarge)
+                          ?.copyWith(
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w400,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: _startedAt == null
+                        ? BigButton(
+                            label: l10n.timerStart,
+                            icon: Icons.play_arrow,
+                            onPressed: _start,
+                          )
+                        : Row(
+                            spacing: 12,
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(58),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                  onPressed: _restart,
+                                  child: Text(l10n.timerRestart),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: _running
+                                    ? BigButton(
+                                        label: l10n.timerStop,
+                                        onPressed: _stop,
+                                      )
+                                    : BigButton(
+                                        label: l10n.actionSave,
+                                        onPressed: _finish,
+                                      ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Os dois botões do fim: salvar e avaliar agora, ou depois.
+class _SaveButtons extends StatelessWidget {
+  const _SaveButtons();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BigButton(
+          label: l10n.timerSaveAndTaste,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.timerSaveTasteLater),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Quanto saiu?" (#143): o rendimento num dial, com a proporção ao vivo e
+/// o carimbo do estilo.
+class _YieldSheet extends StatelessWidget {
+  const _YieldSheet({
+    required this.setup,
+    required this.seconds,
+    required this.grams,
+    required this.onStep,
+  });
+
+  final ShotTimerSetup setup;
+  final int seconds;
+  final double grams;
+  final ValueChanged<int> onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final ratio = grams / setup.dose;
+    final stamp = switch (espressoStamp(
+      seconds: seconds,
+      ratio: ratio,
+      style: setup.style,
+    )) {
+      ShotStamp.onTarget => l10n.stampOnTarget,
+      ShotStamp.fast => l10n.stampFast,
+      ShotStamp.slow => l10n.stampSlow,
+      ShotStamp.offStyle => l10n.stampOffStyle,
+    };
+    final value = formatGrams(l10n, grams);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      MenuLabel(
+                        l10n.timerYieldKicker(
+                          '$seconds',
+                          formatGramsShort(l10n, setup.dose),
+                        ),
+                      ),
+                      Text(
+                        l10n.timerYieldTitle,
+                        style: AppFonts.numbers(theme.textTheme.titleLarge),
+                      ),
+                    ],
+                  ),
+                ),
+                Stamp(stamp),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Dial(
+                  label: l10n.shotYieldLabel,
+                  showLabel: false,
+                  value: value,
+                  turns: grams / gramsStep / 24,
+                  footer: 'g',
+                  size: 110,
+                  increasedValue: formatGrams(l10n, grams + gramsStep),
+                  decreasedValue: formatGrams(
+                    l10n,
+                    grams < gramsStep ? 0 : grams - gramsStep,
+                  ),
+                  onStep: onStep,
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text(l10n.timerYieldHint, style: muted),
+                      Text(
+                        formatRatio(l10n, ratio),
+                        style: AppFonts.numbers(theme.textTheme.titleMedium),
+                      ),
+                      Text(
+                        l10n.timerTarget(
+                          formatRatioRange(
+                            l10n,
+                            espressoTargetRatio(setup.style),
+                          ),
+                        ),
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const _SaveButtons(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O fim do coado (#143): o tempo fica gravado; a água já está na receita.
+class _PourOverDone extends StatelessWidget {
+  const _PourOverDone({required this.setup, required this.seconds});
+
+  final ShotTimerSetup setup;
+  final int seconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            MenuLabel(
+              l10n.timerPourOverKicker(
+                formatMinSec(seconds),
+                formatGramsShort(l10n, setup.dose),
+                formatGramsShort(l10n, setup.yieldGrams),
+              ),
+            ),
+            Text(
+              l10n.timerPourOverDone,
+              style: AppFonts.numbers(theme.textTheme.titleLarge),
+            ),
+            const SizedBox(height: 16),
+            const _SaveButtons(),
+          ],
+        ),
+      ),
+    );
+  }
+}

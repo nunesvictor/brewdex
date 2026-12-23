@@ -80,3 +80,44 @@ void replaceUrl(String url) => web.window.history.replaceState(null, '', url);
 /// Volta uma entrada no histórico da página, como o voltar do navegador
 /// (#51): sair de um formulário sem deixar o formulário no histórico.
 void historyBack() => web.window.history.back();
+
+web.WakeLockSentinel? _wakeLock;
+JSFunction? _wakeAgain;
+
+/// Mantém a tela acesa enquanto [on] (o cronômetro, #143), pela Screen Wake
+/// Lock API. O navegador solta a trava quando o app vai para o fundo; na
+/// volta, ela é pedida de novo. Onde a API não existe, nada acontece.
+void keepScreenOn({required bool on}) {
+  void request() {
+    try {
+      unawaited(
+        web.window.navigator.wakeLock
+            .request('screen')
+            .toDart
+            .then((sentinel) => _wakeLock = sentinel, onError: (_) => null),
+      );
+    } on Object {
+      // Sem a API: a tela segue o aparelho.
+    }
+  }
+
+  if (on) {
+    if (_wakeAgain != null) return;
+    _wakeAgain = ((web.Event _) {
+      if (web.document.visibilityState == 'visible') request();
+    }).toJS;
+    web.document.addEventListener('visibilitychange', _wakeAgain);
+    request();
+  } else {
+    if (_wakeAgain case final listener?) {
+      web.document.removeEventListener('visibilitychange', listener);
+    }
+    _wakeAgain = null;
+    try {
+      unawaited(_wakeLock?.release().toDart);
+    } on Object {
+      // Já solta.
+    }
+    _wakeLock = null;
+  }
+}

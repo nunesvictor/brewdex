@@ -33,10 +33,7 @@ Future<void> openForm(
   ],
 );
 
-Future<void> save(WidgetTester tester) async {
-  await tester.tap(find.text(ptText.actionSave));
-  await tester.pumpAndSettle();
-}
+Future<void> save(WidgetTester tester) => saveUntimed(tester);
 
 void main() {
   testWidgets('nova: a receita da última extração, como num cardápio', (
@@ -48,7 +45,14 @@ void main() {
     expect(find.text(ptText.shotRecipeTitle.toUpperCase()), findsOneWidget);
     expect(recipeValue(tester, ptText.shotDoseLabel), '18,0');
     expect(recipeValue(tester, ptText.shotYieldLabel), '36,0');
-    // O tempo é resultado: vem vazio, com o da última como dica (#28).
+    // Cronometrada (#143): o tempo-alvo só informa; os dials são a receita.
+    expect(recipeValue(tester, ptText.shotTargetTime), '25–32');
+    expect(dialOf(ptText.shotDoseLabel), findsOneWidget);
+    expect(dialOf(ptText.shotTimeLabel), findsNothing);
+    expect(find.text(ptText.shotStart), findsOneWidget);
+    // Sem cronômetro, o tempo vem vazio, com o da última como dica (#28).
+    await untimed(tester);
+    expect(find.text(ptText.shotTimeInstead), findsOneWidget);
     expect(recipeValue(tester, ptText.shotTimeLabel), '');
     expect(find.text(ptText.shotTimeLast(28)), findsOneWidget);
     expect(recipeValue(tester, ptText.shotGrindLabel), '12');

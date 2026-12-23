@@ -26,6 +26,7 @@ import 'package:brewdex/features/shots/presentation/drink_fields.dart';
 import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/shots/presentation/roast_hint_box.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
+import 'package:brewdex/features/shots/presentation/shot_timer_page.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
 import 'package:brewdex/features/tasting/domain/dial_in.dart';
 import 'package:brewdex/features/tasting/presentation/dial_in_tip.dart';
@@ -223,6 +224,10 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   Set<ShotFieldProblem> _problems = const {};
   bool _saving = false;
 
+  /// A nova é cronometrada (#143): os dials são a receita, e o tempo vem do
+  /// cronômetro. Sem cronômetro (e editando), o tempo é digitado.
+  late bool _timed = widget.shot == null;
+
   /// Os controladores são `late`: criados no primeiro `build`, quando o
   /// idioma da tela já existe.
   String? _grams(double? grams) => grams == null ? null : _format(grams);
@@ -292,7 +297,43 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     openedInApp: widget.openedInApp,
   );
 
-  Future<void> _save() async {
+  /// Abre o cronômetro (#143) com a receita; na volta, o tempo e o
+  /// rendimento da balança entram e a extração é salva.
+  Future<void> _start() async {
+    final problems = checkShot(_draft).difference({ShotFieldProblem.time});
+    setState(() => _problems = problems);
+    if (problems.isNotEmpty) return;
+    final l10n = context.l10n;
+    final grind = _grind.text.trim();
+    final result = await Navigator.of(context).push<ShotTimerResult>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ShotTimerPage(
+          setup: (
+            kicker: '${beanTitle(widget.bean)} · ${_methodTitle(l10n)}',
+            method: _method,
+            style: _style,
+            dose: _number(_Part.dose)!,
+            yieldGrams: _number(_Part.yield)!,
+            grinder: grinderById(widget.data, _grinderId)?.name,
+            grindSetting: grind.isEmpty ? null : grind,
+          ),
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _time.text = _pourOver
+          ? formatMinSec(result.seconds)
+          : '${result.seconds}';
+      if (result.yieldGrams case final grams?) _yield.text = _format(grams);
+    });
+    await _save(tasteNow: result.tasteNow);
+  }
+
+  /// Salva; com [tasteNow] (o "Salvar e avaliar" do cronômetro), abre a
+  /// avaliação em vez do aviso.
+  Future<void> _save({bool tasteNow = false}) async {
     final draft = _draft;
     final problems = checkShot(draft);
     setState(() => _problems = problems);
@@ -314,6 +355,10 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (!saved) return;
+    if (tasteNow && created != null) {
+      router.go(Routes.tasteShot(widget.bean.id, created!), extra: true);
+      return;
+    }
     _close();
     // A avaliação vem depois de tomar (#88): o aviso lembra e leva até ela.
     if (created case final id?) {
@@ -566,12 +611,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
       },
   ].nonNulls.toList();
 
-  /// Os dials embaixo da receita: o que mais muda numa extração digitada.
-  /// A dose fica no cartão (tocar na linha abre o dial).
+  /// Os dials embaixo da receita: o que mais muda. Cronometrada, a dose, o
+  /// rendimento e a moagem; digitada, o tempo entra no lugar da dose, que
+  /// fica no cartão (tocar na linha abre o dial).
   List<_Part> get _dials => [
-    if (_ground) _Part.dose,
+    if (_ground || _timed) _Part.dose,
     _Part.yield,
-    _Part.time,
+    if (!_timed) _Part.time,
     if (!_ground) _Part.grind,
   ];
 
@@ -1096,7 +1142,30 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
             constraints: const BoxConstraints(maxWidth: 520),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: BigButton(label: l10n.actionSave, onPressed: _save),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_timed)
+                    BigButton(
+                      label: _pourOver ? l10n.pourOverStart : l10n.shotStart,
+                      icon: Icons.play_arrow,
+                      onPressed: _start,
+                    )
+                  else
+                    BigButton(label: l10n.actionSave, onPressed: _save),
+                  if (widget.shot == null)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _timed = !_timed;
+                        _problems = const {};
+                      }),
+                      child: Text(
+                        _timed ? l10n.shotSaveUntimed : l10n.shotTimeInstead,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1211,7 +1280,21 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                                 ? null
                                 : formatRatio(l10n, ratio),
                           ),
-                          _row(l10n, _Part.time),
+                          if (_timed)
+                            // O tempo-alvo só informa: quem mede é o
+                            // cronômetro (#143).
+                            RecipeRow(
+                              label: l10n.shotTargetTime,
+                              value: _pourOver
+                                  ? '${formatMinSec(pourOverTargetSeconds.min)}'
+                                        '–${formatMinSec(pourOverTargetSeconds.max)}'
+                                  : formatSecondsRange(
+                                      espressoTargetSeconds(_style),
+                                    ),
+                              detail: _pourOver ? '' : 's',
+                            )
+                          else
+                            _row(l10n, _Part.time),
                           if (!_ground) _row(l10n, _Part.grind),
                         ],
                       ),

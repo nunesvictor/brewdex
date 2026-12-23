@@ -82,6 +82,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byIcon(Icons.star), findsOneWidget);
+    await untimed(tester);
     expect(find.text(ptText.shotTimeReference(24)), findsOneWidget);
     expect(find.byType(RoastHintBox), findsNothing);
     // A receita da referência (s2), no moedor dela.
@@ -89,8 +90,7 @@ void main() {
     expect(find.text('Comandante'), findsWidgets);
 
     await setRecipe(tester, ptText.shotTimeLabel, '26');
-    await tester.tap(find.text(ptText.actionSave));
-    await tester.pumpAndSettle();
+    await saveUntimed(tester);
     final saved = savedData(store).shots.singleWhere((s) => s.id == 'novo');
     expect(saved.beanId, 'b3');
     expect(saved.doseGrams, 18.5);

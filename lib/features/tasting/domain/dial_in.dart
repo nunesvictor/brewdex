@@ -18,6 +18,41 @@ import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
       EspressoStyle.lungo => (min: 2.5, max: 3.0),
     };
 
+/// O alvo de tempo total do coado, em segundos (#143): 2:30 a 4:00.
+const ({int min, int max}) pourOverTargetSeconds = (min: 150, max: 240);
+
+/// O carimbo do espresso (#143): como ficou em relação ao alvo do estilo.
+enum ShotStamp {
+  /// No tempo e na proporção do estilo.
+  onTarget,
+
+  /// Antes do tempo do estilo.
+  fast,
+
+  /// Depois do tempo do estilo.
+  slow,
+
+  /// No tempo, mas com a proporção de outro estilo.
+  offStyle,
+}
+
+/// O carimbo de um espresso de [seconds] e proporção [ratio] (1:[ratio]) no
+/// [style]: o tempo manda; no tempo, a proporção diz se é do estilo.
+ShotStamp espressoStamp({
+  required int seconds,
+  required double ratio,
+  required EspressoStyle style,
+}) {
+  final time = espressoTargetSeconds(style);
+  final target = espressoTargetRatio(style);
+  if (seconds < time.min) return ShotStamp.fast;
+  if (seconds > time.max) return ShotStamp.slow;
+  // Arredonda como na tela (1:2,5 é 1:2,5), para o carimbo concordar.
+  final shown = (ratio * 10).round() / 10;
+  if (shown < target.min || shown > target.max) return ShotStamp.offStyle;
+  return ShotStamp.onTarget;
+}
+
 /// O que mudar na próxima extração (#78).
 enum DialInTip {
   /// Mais fino: a extração ficou curta (ácido e rápido).

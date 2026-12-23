@@ -73,10 +73,10 @@ void main() {
     expect(find.text(ptText.shotPrefilledReference), findsOneWidget);
     expect(recipeValue(tester, ptText.shotDoseLabel), '18,5');
     // O tempo vem vazio, com o da referência como dica (#28).
+    await untimed(tester);
     expect(find.text(ptText.shotTimeReference(24)), findsOneWidget);
     await setRecipe(tester, ptText.shotTimeLabel, '25');
-    await tester.tap(find.text(ptText.actionSave));
-    await tester.pumpAndSettle();
+    await saveUntimed(tester);
     final saved = savedData(store).shots.firstWhere((s) => s.id == 'novo');
     expect(saved.yieldGrams, 38);
     expect(saved.grinderId, 'g2');
@@ -192,6 +192,7 @@ void main() {
 
       expect(find.text(ptText.shotPrefilled('25/11, 08:40')), findsOneWidget);
       expect(recipeValue(tester, ptText.shotDoseLabel), '18,0');
+      await untimed(tester);
       expect(find.text(ptText.shotTimeLast(33)), findsOneWidget);
     },
   );

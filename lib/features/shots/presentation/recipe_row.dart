@@ -10,7 +10,7 @@ class RecipeRow extends StatelessWidget {
   const RecipeRow({
     required this.label,
     required this.value,
-    required this.onTap,
+    this.onTap,
     this.detail = '',
     this.changed = false,
     this.error = false,
@@ -26,7 +26,9 @@ class RecipeRow extends StatelessWidget {
   final String detail;
   final bool changed;
   final bool error;
-  final VoidCallback onTap;
+
+  /// Tocar abre o dial grande; sem ele, a linha só informa.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,7 @@ class RecipeRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final shown = value.isEmpty ? '—' : value;
     return Semantics(
-      button: true,
+      button: onTap != null,
       label: label,
       value: [shown, detail].where((s) => s.isNotEmpty).join(' '),
       excludeSemantics: true,
