@@ -1,3 +1,4 @@
+import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
@@ -11,15 +12,15 @@ void main() {
 
     expect(light.brightness, Brightness.light);
     expect(dark.brightness, Brightness.dark);
-    expect(light.colorScheme.primary, AppPalette.creme.light.primary);
-    expect(dark.colorScheme.primary, AppPalette.creme.dark.primary);
+    expect(light.colorScheme.primary, AppPalette.cafeteria.light.primary);
+    expect(dark.colorScheme.primary, AppPalette.cafeteria.dark.primary);
     expect(
       light.extension<AppColors>()?.highlight,
-      AppPalette.creme.light.highlight,
+      AppPalette.cafeteria.light.highlight,
     );
     expect(
       dark.extension<AppColors>()?.highlight,
-      AppPalette.creme.dark.highlight,
+      AppPalette.cafeteria.dark.highlight,
     );
   });
 
@@ -45,17 +46,18 @@ void main() {
         inverseSurface: Color(0xFF222222),
         onInverseSurface: Color(0xFFF5F5F5),
         inversePrimary: Color(0xFFA5D6A7),
+        label: Color(0xFF6A1B9A),
         highlight: Color(0xFF1565C0),
         highlightContainer: Color(0xFFBBDEFB),
         onHighlightContainer: Color(0xFF0D2A4A),
       ),
-      dark: AppPalette.creme.dark,
+      dark: AppPalette.cafeteria.dark,
     );
 
     expect(AppTheme.light(other).colorScheme.primary, const Color(0xFF2E7D32));
     expect(
       AppTheme.dark(other).colorScheme.primary,
-      AppPalette.creme.dark.primary,
+      AppPalette.cafeteria.dark.primary,
     );
   });
 
@@ -63,7 +65,14 @@ void main() {
     final theme = AppTheme.light();
 
     expect(theme.cardTheme.elevation, 0);
-    expect(theme.cardTheme.color, AppPalette.creme.light.surfaceContainerLow);
+    expect(
+      theme.cardTheme.color,
+      AppPalette.cafeteria.light.surfaceContainerLow,
+    );
+    expect(
+      (theme.cardTheme.shape! as RoundedRectangleBorder).side.color,
+      theme.colorScheme.outlineVariant,
+    );
     expect(theme.inputDecorationTheme.border, isA<OutlineInputBorder>());
     expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
   });
@@ -84,5 +93,39 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
 
     expect(theme.appBarTheme.backgroundColor, theme.colorScheme.surface);
+  });
+
+  test('botão flutuante na cor da ação', () {
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      expect(
+        theme.floatingActionButtonTheme.backgroundColor,
+        theme.colorScheme.primary,
+      );
+      expect(
+        theme.floatingActionButtonTheme.foregroundColor,
+        theme.colorScheme.onPrimary,
+      );
+    }
+  });
+
+  test('serifa só nos títulos; o resto na Inter', () {
+    final text = AppTheme.light().textTheme;
+
+    expect(text.headlineSmall?.fontFamily, AppFonts.serif);
+    expect(text.headlineSmall?.fontSize, 28);
+    expect(text.headlineSmall?.fontWeight, FontWeight.w600);
+    expect(text.titleLarge?.fontFamily, AppFonts.serif);
+    expect(text.titleLarge?.fontSize, 20);
+    expect(text.displayLarge?.fontFamily, AppFonts.serif);
+    for (final style in [
+      text.titleMedium,
+      text.titleSmall,
+      text.bodyLarge,
+      text.bodyMedium,
+      text.bodySmall,
+      text.labelLarge,
+    ]) {
+      expect(style?.fontFamily, AppFonts.sans);
+    }
   });
 }

@@ -261,7 +261,7 @@ void main() {
     // No detalhe, "Pó" abre a linha dos fatos.
     expect(find.text(ptText.beanGround), findsOneWidget);
     // E o pó aberto há 2 dias tem o frescor do pó.
-    expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
+    expect(find.text(ptText.freshOpenedRecently.toUpperCase()), findsOneWidget);
   });
 
   testWidgets('a torra (#103): escolhe, aparece no grão e volta ao editar', (

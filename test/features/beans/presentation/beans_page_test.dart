@@ -41,8 +41,11 @@ void main() {
     await openBeans(tester, store: storeWith(data));
 
     expect(find.text('Natural · torrado há 36 dias'), findsOneWidget);
-    expect(find.text(ptText.freshPast), findsNothing);
-    expect(find.text(ptText.freshOpenedRecently), findsNWidgets(2));
+    expect(find.text(ptText.freshPast.toUpperCase()), findsNothing);
+    expect(
+      find.text(ptText.freshOpenedRecently.toUpperCase()),
+      findsNWidgets(2),
+    );
   });
 
   group('no celular', () {
@@ -65,8 +68,11 @@ void main() {
       expect(find.text('aberto há 2 dias'), findsOneWidget);
       expect(find.text(ptText.beanNoReference), findsNWidgets(3));
       // O selo de frescor (#31): torrados há 8 e 15 dias, aberto há 2.
-      expect(find.text(ptText.freshPeak), findsNWidgets(2));
-      expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
+      expect(find.text(ptText.freshPeak.toUpperCase()), findsNWidgets(2));
+      expect(
+        find.text(ptText.freshOpenedRecently.toUpperCase()),
+        findsOneWidget,
+      );
       // O Cerrado tem 12 g no pacote: menos de uma dose (#32).
       expect(find.text(ptText.bagLow(0)), findsOneWidget);
     });

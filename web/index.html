@@ -23,17 +23,17 @@
        fundo do app (colorScheme.surface da paleta A · Creme), no claro e no
        escuro. Conferido em test/web_index_test.dart. O app atualiza a cor
        quando o tema muda (o Title em app.dart). -->
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF7F2">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1A1512">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3E9DA">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1C1511">
   <!-- O fundo da página aparece atrás da faixa da hora e antes do primeiro
        quadro do Flutter: sem ele, branco. -->
   <style>
-    body { background-color: #FBF7F2; }
-    @media (prefers-color-scheme: dark) { body { background-color: #1A1512; } }
+    body { background-color: #F3E9DA; }
+    @media (prefers-color-scheme: dark) { body { background-color: #1C1511; } }
     /* Tema fixo de Ajustes (o script no fim do head marca o <html>): vence
        o do aparelho. */
-    :root[data-theme="light"] body { background-color: #FBF7F2; }
-    :root[data-theme="dark"] body { background-color: #1A1512; }
+    :root[data-theme="light"] body { background-color: #F3E9DA; }
+    :root[data-theme="dark"] body { background-color: #1C1511; }
 
     /* Splash do carregamento (#72, como o #159 e o #176 do iShinyDex).
        Antes do primeiro quadro, o navegador baixa o app e a tela fica
@@ -47,7 +47,7 @@
       display: flex; flex-direction: column; align-items: center;
       justify-content: center; gap: 16px;
       font-family: Roboto, system-ui, -apple-system, sans-serif;
-      color: #221A15; opacity: 0;
+      color: #2E2018; opacity: 0;
       animation: splash-in 200ms ease 450ms forwards;
     }
     #splash img { width: 96px; height: 96px; border-radius: 22px; }
@@ -55,43 +55,43 @@
     /* Barra indeterminada: o carregador não diz quanto falta. */
     .splash-track {
       width: 120px; height: 4px; border-radius: 2px; overflow: hidden;
-      margin-top: 8px; background: #EAD9C8;
+      margin-top: 8px; background: #EADCC9;
     }
     .splash-bar {
-      width: 40%; height: 100%; border-radius: 2px; background: #6F4E37;
+      width: 40%; height: 100%; border-radius: 2px; background: #3B271B;
       animation: splash-bar 1.2s ease-in-out infinite;
     }
     /* Saída de segurança: sem o primeiro quadro em 15 s, o carregamento
        travou (um download pendurado, por exemplo); o splash explica e
        oferece recarregar. */
     .splash-slow { display: none; flex-direction: column; align-items: center;
-      gap: 12px; margin-top: 8px; color: #5C4F46; }
+      gap: 12px; margin-top: 8px; color: #6B5240; }
     #splash .splash-slow span { font-size: 14px; font-weight: 400; }
     #splash.slow { pointer-events: auto; }
     #splash.slow .splash-slow { display: flex; }
     .splash-slow button {
       font: inherit; font-size: 14px; font-weight: 500; border: 0;
       border-radius: 20px; padding: 10px 24px;
-      background: #6F4E37; color: #FFFFFF;
+      background: #3B271B; color: #F6ECDD;
     }
     @media (prefers-color-scheme: dark) {
-      #splash { color: #EDE3DA; }
-      .splash-track { background: #563A27; }
-      .splash-bar { background: #D9B79A; }
-      .splash-slow { color: #C4B5A8; }
-      .splash-slow button { background: #D9B79A; color: #3A2514; }
+      #splash { color: #F0E3D2; }
+      .splash-track { background: #4A3828; }
+      .splash-bar { background: #D9B07A; }
+      .splash-slow { color: #BFA88E; }
+      .splash-slow button { background: #D9B07A; color: #1C1511; }
     }
     /* O tema de Ajustes vence o do aparelho, como no fundo. */
-    :root[data-theme="light"] #splash { color: #221A15; }
-    :root[data-theme="light"] .splash-track { background: #EAD9C8; }
-    :root[data-theme="light"] .splash-bar { background: #6F4E37; }
-    :root[data-theme="light"] .splash-slow { color: #5C4F46; }
-    :root[data-theme="light"] .splash-slow button { background: #6F4E37; color: #FFFFFF; }
-    :root[data-theme="dark"] #splash { color: #EDE3DA; }
-    :root[data-theme="dark"] .splash-track { background: #563A27; }
-    :root[data-theme="dark"] .splash-bar { background: #D9B79A; }
-    :root[data-theme="dark"] .splash-slow { color: #C4B5A8; }
-    :root[data-theme="dark"] .splash-slow button { background: #D9B79A; color: #3A2514; }
+    :root[data-theme="light"] #splash { color: #2E2018; }
+    :root[data-theme="light"] .splash-track { background: #EADCC9; }
+    :root[data-theme="light"] .splash-bar { background: #3B271B; }
+    :root[data-theme="light"] .splash-slow { color: #6B5240; }
+    :root[data-theme="light"] .splash-slow button { background: #3B271B; color: #F6ECDD; }
+    :root[data-theme="dark"] #splash { color: #F0E3D2; }
+    :root[data-theme="dark"] .splash-track { background: #4A3828; }
+    :root[data-theme="dark"] .splash-bar { background: #D9B07A; }
+    :root[data-theme="dark"] .splash-slow { color: #BFA88E; }
+    :root[data-theme="dark"] .splash-slow button { background: #D9B07A; color: #1C1511; }
     @media (prefers-reduced-motion: reduce) {
       .splash-bar { width: 100%; animation: none; opacity: 0.6; }
     }
@@ -137,7 +137,7 @@
       } catch (_) {}
       if (saved !== 'light' && saved !== 'dark') return;
       document.documentElement.dataset.theme = saved;
-      const color = saved === 'dark' ? '#1A1512' : '#FBF7F2';
+      const color = saved === 'dark' ? '#1C1511' : '#F3E9DA';
       for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
         meta.content = color;
       }

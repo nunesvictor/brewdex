@@ -3,8 +3,9 @@ import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// O selo de frescor do grão (#31), no cartão e no detalhe. Cada faixa tem
-/// um tom: contorno enquanto descansa, marrom claro no auge ou recém-aberto,
+/// O selo de frescor do grão (#31), no cartão e no detalhe. Com o tema da
+/// cafeteria (#140), tem cara de carimbo: caixa alta, letras espaçadas e
+/// contorno na cor dos rótulos enquanto descansa, no auge ou recém-aberto;
 /// dourado quando é bom acabar logo e vermelho quando passou do ponto.
 class FreshnessChip extends StatelessWidget {
   const FreshnessChip(this.freshness, {super.key});
@@ -17,20 +18,12 @@ class FreshnessChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final colors = AppColors.of(context);
     final (label, background, foreground) = switch (freshness) {
-      Freshness.resting => (
-        l10n.freshResting,
-        Colors.transparent,
-        scheme.onSurfaceVariant,
-      ),
-      Freshness.peak => (
-        l10n.freshPeak,
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-      ),
+      Freshness.resting => (l10n.freshResting, null, colors.label),
+      Freshness.peak => (l10n.freshPeak, null, colors.label),
       Freshness.openedRecently => (
         l10n.freshOpenedRecently,
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
+        null,
+        colors.label,
       ),
       Freshness.finishSoon => (
         l10n.freshFinishSoon,
@@ -47,17 +40,19 @@ class FreshnessChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
-        border: freshness == Freshness.resting
-            ? Border.all(color: scheme.outline)
+        // Sem fundo, o carimbo: só o contorno.
+        border: background == null
+            ? Border.all(color: foreground, width: 1.5)
             : null,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
         child: Text(
-          label,
+          label.toUpperCase(),
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.9,
             color: foreground,
           ),
         ),

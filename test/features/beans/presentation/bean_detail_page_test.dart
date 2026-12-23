@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Torrado em 20/11/2026 · há 8 dias'), findsOneWidget);
     expect(find.text('Aberto em 25/11/2026 · há 3 dias'), findsOneWidget);
     // Com as duas datas, o frescor vem da torra.
-    expect(find.text(ptText.freshPeak), findsOneWidget);
+    expect(find.text(ptText.freshPeak.toUpperCase()), findsOneWidget);
     // 250 g menos uma dose de 18 g (#32).
     expect(find.text('Restam ~232 g'), findsOneWidget);
     expect(find.text('de 250 g'), findsOneWidget);
@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Sítio Exemplo'), findsOneWidget);
     expect(find.textContaining('Torrado em'), findsNothing);
     expect(find.text('Aberto em 26/11/2026 · há 2 dias'), findsOneWidget);
-    expect(find.text(ptText.freshOpenedRecently), findsOneWidget);
+    expect(find.text(ptText.freshOpenedRecently.toUpperCase()), findsOneWidget);
     expect(find.byType(BagLeftCard), findsNothing);
     expect(find.text(ptText.beanShotCount(0)), findsOneWidget);
   });
