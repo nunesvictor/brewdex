@@ -1,6 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
@@ -128,7 +129,12 @@ void main() {
     expect(shot.timeSeconds, isNull);
     expect(shot.grinderId, isNull);
     expect(find.text('30 g → 480 g'), findsOneWidget);
-    expect(find.text(ptText.methodPourOver), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CoffeeArtView && w.semanticLabel == ptText.methodPourOver,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('grão em grão: vem do último coado, com moedor e dica', (

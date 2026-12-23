@@ -168,6 +168,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(field(ptText.shotGrindLabel), '13');
     // O filtro (#33): a anterior não tinha, então começa sem escolha.
+    await tester.ensureVisible(find.text(ptText.basketDoubleWall));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.basketTwoCups));
     await tester.tap(find.text(ptText.basketDoubleWall));
     await tester.pump();

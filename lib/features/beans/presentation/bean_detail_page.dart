@@ -3,6 +3,8 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
+import 'package:brewdex/core/widgets/coffee_art.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
@@ -63,26 +65,16 @@ Future<void> _chooseMethod(BuildContext context, String beanId) async {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(
-              l10n.shotNew,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            child: MenuLabel(l10n.shotNew),
           ),
-          for (final (method, icon, hint) in [
-            (
-              BrewMethod.espresso,
-              Icons.coffee_outlined,
-              l10n.methodEspressoHint,
-            ),
-            (
-              BrewMethod.pourOver,
-              Icons.filter_alt_outlined,
-              l10n.methodPourOverHint,
-            ),
+          // Cada método com a sua ilustração (#141).
+          for (final (method, hint) in [
+            (BrewMethod.espresso, l10n.methodEspressoHint),
+            (BrewMethod.pourOver, l10n.methodPourOverHint),
           ])
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              leading: Icon(icon),
+              leading: CoffeeArtView(methodArt(method), width: 56),
               title: Text(methodLabel(l10n, method)),
               subtitle: Text(hint),
               onTap: () => Navigator.of(context).pop(method),
@@ -253,7 +245,13 @@ class _Details extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(bean.roaster, style: muted),
+                // O torrefador como rótulo e os grãos de enfeite (#141).
+                Row(
+                  children: [
+                    Expanded(child: MenuLabel(bean.roaster)),
+                    const CoffeeBeans(size: 32),
+                  ],
+                ),
                 Wrap(
                   spacing: 10,
                   runSpacing: 4,
@@ -317,12 +315,7 @@ class _Details extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Expanded(
-                      child: Text(
-                        l10n.shotsTitle,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
+                    Expanded(child: MenuLabel(l10n.shotsTitle)),
                     if (shots > 0)
                       Text(l10n.beanShotCount(shots), style: muted),
                   ],

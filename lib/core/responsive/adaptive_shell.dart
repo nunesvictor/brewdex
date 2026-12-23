@@ -1,6 +1,7 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
+import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,7 +26,8 @@ class AdaptiveShell extends StatelessWidget {
       (
         label: l10n.navBeans,
         icon: const BeanIcon(),
-        selected: const BeanIcon(),
+        // Escolhida, a aba ganha o grão pintado (#141).
+        selected: const CoffeeBeans(count: 1),
       ),
       (
         label: l10n.navSettings,

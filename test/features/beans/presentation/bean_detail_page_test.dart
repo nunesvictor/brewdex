@@ -60,7 +60,7 @@ void main() {
   testWidgets('mostra os dados do grão', (tester) async {
     await openBean(tester, 'b1');
 
-    expect(find.text('Torrefação Exemplo'), findsOneWidget);
+    expect(find.text('TORREFAÇÃO EXEMPLO'), findsOneWidget);
     expect(find.text('Mantiqueira Catuaí Amarelo'), findsOneWidget);
     expect(find.text('Sul de Minas · Natural'), findsOneWidget);
     expect(find.text('Torrado em 20/11/2026 · há 8 dias'), findsOneWidget);
@@ -221,6 +221,6 @@ void main() {
     await openBean(tester, 'b1', locales: const [english]);
 
     expect(find.text('Roasted on 11/20/2026 · 8 days ago'), findsOneWidget);
-    expect(find.text(enText.shotsTitle), findsOneWidget);
+    expect(find.text(enText.shotsTitle.toUpperCase()), findsOneWidget);
   });
 }
