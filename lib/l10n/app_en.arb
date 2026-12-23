@@ -2502,5 +2502,176 @@
   "shotNotesFormHint": "A comment, if you like",
   "@shotNotesFormHint": {
     "description": "Preparo com a receita pronta (#142)"
+  },
+  "shotStart": "Start the shot",
+  "@shotStart": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "pourOverStart": "Start the brew",
+  "@pourOverStart": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "shotSaveUntimed": "Save without timing",
+  "@shotSaveUntimed": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "shotTimeInstead": "Time it instead",
+  "@shotTimeInstead": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "shotTargetTime": "Target time",
+  "@shotTargetTime": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerReady": "Ready",
+  "@timerReady": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerRunning": "Extracting",
+  "@timerRunning": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerPourOverRunning": "Brewing",
+  "@timerPourOverRunning": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerStopped": "Stopped",
+  "@timerStopped": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerStart": "Start",
+  "@timerStart": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerRestart": "Restart",
+  "@timerRestart": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerStop": "Stop",
+  "@timerStop": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerTarget": "target {range}",
+  "@timerTarget": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "timerBasket": "{dose} g in the basket",
+  "@timerBasket": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "timerGrind": "{grinder} at {setting}",
+  "@timerGrind": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "grinder": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "timerReadyHint": "{recipe}. Tap Start together with the machine's button.",
+  "@timerReadyHint": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "timerRunningHint": "The crema grows with time; the gold band is the target. Stop when the scale reads {grams} g.",
+  "@timerRunningHint": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "timerPourOverHint": "The coffee fills the carafe with time. {coffee} g of coffee, {water} g of water.",
+  "@timerPourOverHint": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "timerYieldTitle": "How much came out?",
+  "@timerYieldTitle": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerYieldKicker": "{seconds} s · {dose} g of coffee",
+  "@timerYieldKicker": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "dose": {
+        "type": "String"
+      }
+    }
+  },
+  "timerYieldHint": "Turn it to what the scale read.",
+  "@timerYieldHint": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerPourOverDone": "Brew done",
+  "@timerPourOverDone": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerPourOverKicker": "{time} · {coffee} g of coffee · {water} g of water",
+  "@timerPourOverKicker": {
+    "description": "O cronômetro da extração (#143).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "coffee": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "timerSaveAndTaste": "Save and rate",
+  "@timerSaveAndTaste": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "timerSaveTasteLater": "Save, rate later",
+  "@timerSaveTasteLater": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "stampOnTarget": "on target",
+  "@stampOnTarget": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "stampFast": "fast",
+  "@stampFast": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "stampSlow": "slow",
+  "@stampSlow": {
+    "description": "O cronômetro da extração (#143)."
+  },
+  "stampOffStyle": "off style",
+  "@stampOffStyle": {
+    "description": "O cronômetro da extração (#143)."
   }
 }

@@ -78,10 +78,7 @@ Future<void> pickCup(WidgetTester tester, String label) async {
   await tapOn(tester, find.text(label));
 }
 
-Future<void> save(WidgetTester tester) async {
-  await tester.tap(find.text(ptText.actionSave));
-  await tester.pumpAndSettle();
-}
+Future<void> save(WidgetTester tester) => saveUntimed(tester);
 
 Shot savedShot(MemoryLocalStore store, String id) =>
     savedData(store).shots.firstWhere((s) => s.id == id);

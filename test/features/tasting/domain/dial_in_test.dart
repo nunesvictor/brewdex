@@ -29,6 +29,24 @@ const TasteLevel medium = TasteLevel.medium;
 const TasteLevel high = TasteLevel.high;
 
 void main() {
+  test(
+    'o carimbo do espresso: o tempo manda; no tempo, a proporção (#143)',
+    () {
+      ShotStamp stamp(int seconds, double ratio) => espressoStamp(
+        seconds: seconds,
+        ratio: ratio,
+        style: EspressoStyle.normal,
+      );
+      expect(stamp(24, 2), ShotStamp.fast);
+      expect(stamp(33, 2), ShotStamp.slow);
+      expect(stamp(28, 3), ShotStamp.offStyle);
+      expect(stamp(28, 1.5), ShotStamp.offStyle);
+      // 1:2,54 aparece como 1:2,5: no alvo, como na tela.
+      expect(stamp(28, 2.54), ShotStamp.onTarget);
+      expect(pourOverTargetSeconds, (min: 150, max: 240));
+    },
+  );
+
   test('sem acidez e amargor que digam algo: sem dica', () {
     for (final s in [
       shot(),

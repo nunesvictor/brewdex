@@ -85,7 +85,7 @@ void main() {
     await openMoreDetails(tester);
     expect(find.text(ptText.shotBasketTitle.toUpperCase()), findsOneWidget);
     await setRecipe(tester, ptText.shotTimeLabel, '28');
-    await tap(tester, find.text(ptText.actionSave));
+    await saveUntimed(tester);
 
     // Mesmo vindo de uma extração com moedor, a nova sai sem ele.
     final shot = shotById(savedData(store), 'novo')!;
@@ -120,7 +120,7 @@ void main() {
     await tap(tester, find.text(ptText.pourOverUseSuggestion('480')));
     expect(find.text(ptText.pourOverSuggestion('480')), findsNothing);
     expect(find.textContaining('1:16,0', findRichText: true), findsOneWidget);
-    await tap(tester, find.text(ptText.actionSave));
+    await saveUntimed(tester);
 
     final shot = shotById(savedData(store), 'novo')!;
     expect(shot.method, BrewMethod.pourOver);
@@ -175,11 +175,11 @@ void main() {
 
     // O campo só aceita números e ":"; 3:75 não é um tempo.
     await setRecipe(tester, ptText.pourOverTimeShort, '3:75');
-    await tap(tester, find.text(ptText.actionSave));
+    await saveUntimed(tester);
     expect(find.text(ptText.pourOverTimeError), findsOneWidget);
 
     await setRecipe(tester, ptText.pourOverTimeShort, '3:50');
-    await tap(tester, find.text(ptText.actionSave));
+    await saveUntimed(tester);
     final shot = shotById(savedData(store), 'novo')!;
     expect(shot.timeSeconds, 230);
     expect(shot.grindSetting, '18');
@@ -245,7 +245,8 @@ void main() {
     expect(find.text(enText.pourOverNew), findsOneWidget);
     expect(rowOf(enText.pourOverDoseLabel), findsOneWidget);
     expect(dialOf(enText.pourOverWaterLabel), findsOneWidget);
-    expect(dialOf(enText.pourOverTimeShort), findsOneWidget);
+    expect(rowOf(enText.shotTargetTime), findsOneWidget);
+    expect(find.text(enText.pourOverStart), findsOneWidget);
     expect(find.text(enText.pourOverMoreDetailsHint), findsOneWidget);
     expect(enText.pourOverSuggestion('480'), contains('1:16'));
     expect(enText.methodPourOverHint, contains('paper filter'));

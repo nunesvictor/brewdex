@@ -33,8 +33,28 @@ Future<void> openMoreDetails(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Abre o ajuste grande de [label]: pela linha da receita ou pelo dial.
+/// Passa a nova para "sem cronômetro" (#143), se ela estiver cronometrada:
+/// o tempo vira um dial, e o botão grande, o Salvar.
+Future<void> untimed(WidgetTester tester) async {
+  final button = find.text(ptText.shotSaveUntimed);
+  if (button.evaluate().isEmpty) return;
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+/// Salva sem cronômetro: o Salvar do formulário.
+Future<void> saveUntimed(WidgetTester tester) async {
+  await untimed(tester);
+  await tester.tap(find.text(ptText.actionSave));
+  await tester.pumpAndSettle();
+}
+
+/// Abre o ajuste grande de [label]: pela linha da receita ou pelo dial. O
+/// tempo só tem dial sem cronômetro: se não houver, passa para ele.
 Future<void> openDial(WidgetTester tester, String label) async {
+  if (rowOf(label).evaluate().isEmpty && dialOf(label).evaluate().isEmpty) {
+    await untimed(tester);
+  }
   // Um campo com foco puxa a rolagem de volta para ele.
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pumpAndSettle();
@@ -64,6 +84,7 @@ Future<void> setRecipe(WidgetTester tester, String label, String text) async {
 
 /// Gira o dial de [label] [steps] cliques (negativo, para trás).
 Future<void> turnDial(WidgetTester tester, String label, int steps) async {
+  if (dialOf(label).evaluate().isEmpty) await untimed(tester);
   final dial = tester.widget<Dial>(dialOf(label).first);
   for (var i = 0; i < steps.abs(); i++) {
     dial.onStep!(steps.sign);

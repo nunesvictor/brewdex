@@ -19,3 +19,6 @@ void replaceUrl(String url) => throw UnsupportedError('Só no navegador.');
 
 /// Fora do navegador não há histórico: ver `browser_web.dart`.
 void historyBack() => throw UnsupportedError('Só no navegador.');
+
+/// Fora do navegador não há tela para manter acesa: não faz nada.
+void keepScreenOn({required bool on}) {}

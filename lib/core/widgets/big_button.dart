@@ -4,10 +4,18 @@ import 'package:material_ui/material_ui.dart';
 /// O botão principal grande (#141, #142): largo, alto e com o texto na
 /// serifa, para tocar com a mão ocupada.
 class BigButton extends StatelessWidget {
-  const BigButton({required this.label, required this.onPressed, super.key});
+  const BigButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    super.key,
+  });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// Antes do texto (o ▶ do "Começar", #143).
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +24,18 @@ class BigButton extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       textStyle: AppFonts.numbers(const TextStyle(fontSize: 19)),
     );
-    return FilledButton(style: style, onPressed: onPressed, child: Text(label));
+    return switch (icon) {
+      final icon? => FilledButton.icon(
+        style: style,
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+      ),
+      null => FilledButton(
+        style: style,
+        onPressed: onPressed,
+        child: Text(label),
+      ),
+    };
   }
 }

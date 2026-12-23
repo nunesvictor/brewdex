@@ -55,10 +55,7 @@ Set<EspressoStyle> selectedStyle(WidgetTester tester) => tester
 
 Finder ratioWith(String text) => find.textContaining(text, findRichText: true);
 
-Future<void> save(WidgetTester tester) async {
-  await tester.tap(find.text(ptText.actionSave));
-  await tester.pumpAndSettle();
-}
+Future<void> save(WidgetTester tester) => saveUntimed(tester);
 
 void main() {
   group('no preparo (#131)', () {

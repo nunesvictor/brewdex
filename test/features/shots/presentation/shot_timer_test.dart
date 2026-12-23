@@ -1,0 +1,265 @@
+import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/ids.dart';
+import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/widgets/coffee_art.dart';
+import 'package:brewdex/core/widgets/dial.dart';
+import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
+import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
+import 'package:brewdex/features/shots/presentation/shot_tasting_page.dart';
+import 'package:brewdex/features/shots/presentation/shot_timer_page.dart';
+import 'package:brewdex/features/shots/presentation/timer_art.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/fixtures.dart';
+import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
+
+/// O relógio do teste: anda quando o teste manda ([wait]).
+DateTime now = today;
+
+Future<MemoryLocalStore> open(
+  WidgetTester tester,
+  String location, {
+  List<Locale> locales = const [portuguese],
+}) async {
+  now = today;
+  final store = storeWith(shotsData());
+  await pumpFullApp(
+    tester,
+    store: store,
+    location: location,
+    locales: locales,
+    overrides: [
+      clockProvider.overrideWithValue(() => now),
+      newIdProvider.overrideWithValue(() => 'novo'),
+    ],
+  );
+  return store;
+}
+
+/// Passa [seconds] no relógio e deixa o cronômetro redesenhar.
+Future<void> wait(WidgetTester tester, int seconds) async {
+  now = now.add(Duration(seconds: seconds));
+  await tester.pump(const Duration(milliseconds: 250));
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.tap(find.text(text).last);
+  await tester.pumpAndSettle();
+}
+
+/// O número grande do cronômetro.
+Finder timeShown(String text) => find.textContaining(text, findRichText: true);
+
+/// O dial do rendimento na folha "Quanto saiu?".
+Dial yieldDial(WidgetTester tester) => tester.widget<Dial>(
+  find.descendant(of: find.byType(BottomSheet), matching: find.byType(Dial)),
+);
+
+void main() {
+  testWidgets('espresso: começa, recomeça, para e salva para avaliar', (
+    tester,
+  ) async {
+    final store = await open(tester, Routes.newShot('b1'));
+
+    await tapText(tester, ptText.shotStart);
+    expect(find.byType(ShotTimerPage), findsOneWidget);
+    expect(find.text('KINGRINDER K6'), findsNothing);
+    expect(find.text(ptText.timerReady.toUpperCase()), findsOneWidget);
+    expect(timeShown('0 s · ${ptText.timerTarget('25–32')}'), findsOneWidget);
+    expect(
+      find.text(
+        ptText.timerReadyHint(
+          '${ptText.timerBasket('18')}, '
+          '${ptText.timerGrind('Kingrinder K6', '12')}',
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    // Contando: o tempo vem do relógio, não de tiques somados.
+    await tester.tap(find.text(ptText.timerStart));
+    await wait(tester, 12);
+    expect(find.text(ptText.timerRunning.toUpperCase()), findsOneWidget);
+    expect(timeShown('12 s'), findsOneWidget);
+    expect(find.text(ptText.timerRunningHint('36')), findsOneWidget);
+
+    // Recomeçar zera, sem sair.
+    await tester.tap(find.text(ptText.timerRestart));
+    await tester.pump();
+    expect(timeShown('0 s'), findsOneWidget);
+    expect(find.text(ptText.timerReady.toUpperCase()), findsOneWidget);
+
+    await tester.tap(find.text(ptText.timerStart));
+    await wait(tester, 20);
+    await tapText(tester, ptText.timerStop);
+    expect(find.text(ptText.timerYieldTitle), findsOneWidget);
+    expect(
+      find.text(ptText.timerYieldKicker('20', '18').toUpperCase()),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(ptText.stampFast), findsOneWidget);
+    expect(find.text('1:2,0'), findsOneWidget);
+    expect(yieldDial(tester).value, '36,0');
+
+    // Girar o rendimento: a proporção acompanha; nunca abaixo de zero.
+    for (var i = 0; i < 5; i++) {
+      yieldDial(tester).onStep!(1);
+      await tester.pump();
+    }
+    expect(yieldDial(tester).value, '36,5');
+    expect(yieldDial(tester).increasedValue, '36,6');
+
+    // Fechar a folha não perde nada: o Salvar a abre de novo.
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    expect(find.text(ptText.timerStopped.toUpperCase()), findsOneWidget);
+    expect(find.text(ptText.timerYieldTitle), findsNothing);
+    await tapText(tester, ptText.actionSave);
+    expect(yieldDial(tester).value, '36,0');
+
+    await tapText(tester, ptText.timerSaveAndTaste);
+    final shot = shotById(savedData(store), 'novo')!;
+    expect(shot.timeSeconds, 20);
+    expect(shot.yieldGrams, 36);
+    expect(find.byType(ShotTastingPage), findsOneWidget);
+  });
+
+  testWidgets('"Salvar, avalio depois" volta ao grão com o aviso', (
+    tester,
+  ) async {
+    final store = await open(tester, Routes.newShot('b1'));
+
+    await tapText(tester, ptText.shotStart);
+    await tester.tap(find.text(ptText.timerStart));
+    await wait(tester, 40);
+    await tapText(tester, ptText.timerStop);
+    expect(find.bySemanticsLabel(ptText.stampSlow), findsOneWidget);
+    for (var i = 0; i < 400; i++) {
+      yieldDial(tester).onStep!(-1);
+    }
+    await tester.pump();
+    expect(yieldDial(tester).value, '0,0');
+    expect(yieldDial(tester).decreasedValue, '0,0');
+    yieldDial(tester).onStep!(1);
+    await tester.pump();
+    await tapText(tester, ptText.timerSaveTasteLater);
+
+    expect(shotById(savedData(store), 'novo')!.timeSeconds, 40);
+    expect(find.byType(BeanDetailPane), findsOneWidget);
+    expect(find.text(ptText.shotSavedTasteLater), findsOneWidget);
+  });
+
+  testWidgets('o ✕ volta à receita sem salvar, mesmo contando', (tester) async {
+    final store = await open(tester, Routes.newShot('b1'));
+
+    await tapText(tester, ptText.shotStart);
+    await tester.tap(find.text(ptText.timerStart));
+    await wait(tester, 5);
+    await tester.tap(find.byTooltip(ptText.actionClose).last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ShotTimerPage), findsNothing);
+    expect(find.byType(ShotFormPage), findsOneWidget);
+    expect(store.writes, 0);
+  });
+
+  testWidgets('sem a receita, não começa: os erros aparecem', (tester) async {
+    await open(tester, Routes.newShot('b2'));
+
+    await tapText(tester, ptText.shotStart);
+
+    expect(find.byType(ShotTimerPage), findsNothing);
+    expect(find.text(ptText.shotDoseError), findsOneWidget);
+    expect(find.text(ptText.shotTimeError), findsNothing);
+    // Ir e voltar do "sem cronômetro" limpa os erros.
+    await untimed(tester);
+    await tapText(tester, ptText.shotTimeInstead);
+    expect(find.text(ptText.shotDoseError), findsNothing);
+    expect(find.text(ptText.shotStart), findsOneWidget);
+  });
+
+  testWidgets('coado: em minutos, a jarra enche; "Parar" só grava o tempo', (
+    tester,
+  ) async {
+    final store = await open(
+      tester,
+      Routes.newShot('b2', method: BrewMethod.pourOver),
+    );
+    await setRecipe(tester, ptText.pourOverDoseLabel, '15');
+    await setRecipe(tester, ptText.pourOverWaterLabel, '250');
+
+    await tapText(tester, ptText.pourOverStart);
+    expect(
+      timeShown('0:00 · ${ptText.timerTarget('2:30–4:00')}'),
+      findsOneWidget,
+    );
+    expect(find.text(ptText.timerPourOverHint('15', '250')), findsOneWidget);
+    await tester.tap(find.text(ptText.timerStart));
+    await wait(tester, 200);
+    expect(
+      find.text(ptText.timerPourOverRunning.toUpperCase()),
+      findsOneWidget,
+    );
+    expect(timeShown('3:20'), findsOneWidget);
+
+    await tapText(tester, ptText.timerStop);
+    expect(find.text(ptText.timerPourOverDone), findsOneWidget);
+    expect(
+      find.text(ptText.timerPourOverKicker('3:20', '15', '250').toUpperCase()),
+      findsOneWidget,
+    );
+    expect(find.byType(Dial), findsNothing);
+    await tapText(tester, ptText.timerSaveTasteLater);
+
+    final shot = shotById(savedData(store), 'novo')!;
+    expect(shot.method, BrewMethod.pourOver);
+    expect((shot.timeSeconds, shot.yieldGrams), (200, 250));
+  });
+
+  testWidgets('em inglês', (tester) async {
+    await open(tester, Routes.newShot('b1'), locales: const [english]);
+
+    await tapText(tester, enText.shotStart);
+    expect(find.text(enText.timerStart), findsOneWidget);
+    await tester.tap(find.text(enText.timerStart));
+    await wait(tester, 28);
+    await tapText(tester, enText.timerStop);
+    expect(find.text(enText.timerYieldTitle), findsOneWidget);
+    expect(find.text(enText.timerYieldHint), findsOneWidget);
+    expect(find.bySemanticsLabel(enText.stampOnTarget), findsOneWidget);
+    // No tempo, mas com a proporção do lungo: fora do estilo.
+    for (var i = 0; i < 100; i++) {
+      yieldDial(tester).onStep!(1);
+    }
+    await tester.pump();
+    expect(find.bySemanticsLabel(enText.stampOffStyle), findsOneWidget);
+    expect(enText.shotSaveUntimed, 'Save without timing');
+  });
+
+  test('o desenho só redesenha quando algo muda', () {
+    const colors = ArtColors(
+      ink: Colors.black,
+      cup: Colors.white,
+      coffee: Colors.brown,
+      crema: Colors.orange,
+      bean: Colors.brown,
+    );
+    TimerArtPainter painter({double progress = .5, bool pourOver = false}) =>
+        TimerArtPainter(
+          progress: progress,
+          target: (start: .6, end: .9),
+          fill: .5,
+          pourOver: pourOver,
+          colors: colors,
+          gold: Colors.amber,
+        );
+    expect(painter().shouldRepaint(painter()), isFalse);
+    expect(painter().shouldRepaint(painter(progress: .6)), isTrue);
+    expect(painter().shouldRepaint(painter(pourOver: true)), isTrue);
+  });
+}

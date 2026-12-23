@@ -16,4 +16,9 @@ void main() {
     expect(() => openUrl('https://x'), throwsUnsupportedError);
     expect(() => replaceUrl('https://x'), throwsUnsupportedError);
   });
+
+  test('sem tela: manter acesa não faz nada (#143)', () {
+    expect(() => keepScreenOn(on: true), returnsNormally);
+    expect(() => keepScreenOn(on: false), returnsNormally);
+  });
 }
