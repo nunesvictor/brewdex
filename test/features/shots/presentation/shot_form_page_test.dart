@@ -1,6 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
@@ -12,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 Future<void> openForm(
   WidgetTester tester, {
@@ -31,77 +33,82 @@ Future<void> openForm(
   ],
 );
 
-Finder field(String label) => find.widgetWithText(TextField, label);
-
-/// O texto do campo [label].
-String valueOf(WidgetTester tester, String label) =>
-    tester.widget<TextField>(field(label)).controller!.text;
-
 Future<void> save(WidgetTester tester) async {
   await tester.tap(find.text(ptText.actionSave));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('nova: preenchida com a última extração, só com o preparo', (
+  testWidgets('nova: a receita da última extração, como num cardápio', (
     tester,
   ) async {
     await openForm(tester);
 
     expect(find.text(ptText.shotPrefilled('hoje, 09:05')), findsOneWidget);
-    expect(valueOf(tester, ptText.shotDoseLabel), '18,0');
-    expect(valueOf(tester, ptText.shotYieldLabel), '36,0');
+    expect(find.text(ptText.shotRecipeTitle.toUpperCase()), findsOneWidget);
+    expect(recipeValue(tester, ptText.shotDoseLabel), '18,0');
+    expect(recipeValue(tester, ptText.shotYieldLabel), '36,0');
     // O tempo é resultado: vem vazio, com o da última como dica (#28).
-    expect(valueOf(tester, ptText.shotTimeLabel), '');
+    expect(recipeValue(tester, ptText.shotTimeLabel), '');
     expect(find.text(ptText.shotTimeLast(28)), findsOneWidget);
-    expect(valueOf(tester, ptText.shotGrindLabel), '12');
-    expect(valueOf(tester, ptText.shotTemperatureLabel), '93');
+    expect(recipeValue(tester, ptText.shotGrindLabel), '12');
+    // O alvo do estilo embaixo dele (#131).
+    expect(
+      find.text(ptText.shotTargets('25–32', '1:1,8–1:2,5')),
+      findsOneWidget,
+    );
+    expect(find.text('g · 1:2,0'), findsOneWidget);
+    expect(find.text('Kingrinder K6'), findsWidgets);
+    // O raro fica em "Mais detalhes", fechado, com o resumo.
+    expect(find.text(ptText.shotNotesLabel), findsNothing);
+    expect(find.text('93 °C'), findsOneWidget);
+    await openMoreDetails(tester);
+    expect(recipeValue(tester, ptText.shotTemperatureShort), '93');
     // A avaliação vem depois, numa tela própria (#88).
-    expect(field(ptText.shotNotesLabel), findsNothing);
     expect(find.byTooltip(ptText.shotRatingLabel(5)), findsNothing);
-    expect(find.text(ptText.tastingTitle, findRichText: true), findsNothing);
-    expect(find.textContaining('1:2,0', findRichText: true), findsOneWidget);
-    expect(find.text('Kingrinder K6'), findsOneWidget);
   });
 
-  testWidgets('os botões −/+ andam 0,1 g e 1 s; a proporção acompanha', (
+  testWidgets('os dials andam 0,1 g e 1 s; a proporção e o "era" acompanham', (
     tester,
   ) async {
     await openForm(tester);
 
-    await tester.tap(find.byTooltip(ptText.shotDoseMore));
-    await tester.tap(find.byTooltip(ptText.shotDoseMore));
-    await tester.tap(find.byTooltip(ptText.shotDoseLess));
-    await tester.tap(find.byTooltip(ptText.shotYieldMore));
-    await tester.tap(find.byTooltip(ptText.shotYieldLess));
-    await tester.tap(find.byTooltip(ptText.shotYieldLess));
-    await tester.tap(find.byTooltip(ptText.shotTimeMore));
-    await tester.tap(find.byTooltip(ptText.shotTimeMore));
-    await tester.tap(find.byTooltip(ptText.shotTimeLess));
-    await tester.pump();
+    await turnDial(tester, ptText.shotYieldLabel, -1);
+    await turnDial(tester, ptText.shotTimeLabel, 2);
+    await turnDial(tester, ptText.shotGrindLabel, 1);
 
-    expect(valueOf(tester, ptText.shotDoseLabel), '18,1');
-    expect(valueOf(tester, ptText.shotYieldLabel), '35,9');
-    expect(valueOf(tester, ptText.shotTimeLabel), '29');
-    expect(find.textContaining('1:2,0', findRichText: true), findsOneWidget);
+    expect(recipeValue(tester, ptText.shotYieldLabel), '35,9');
+    // Vazio, o primeiro clique parte do tempo da última (28 s).
+    expect(recipeValue(tester, ptText.shotTimeLabel), '30');
+    expect(recipeValue(tester, ptText.shotGrindLabel), '13');
+    expect(find.text('g · 1:2,0'), findsOneWidget);
+    expect(find.text(ptText.shotDialWas('36,0')), findsOneWidget);
+    expect(find.text(ptText.shotDialWas('12')), findsOneWidget);
 
-    // Digitar também atualiza a proporção, com vírgula ou ponto.
-    await tester.enterText(field(ptText.shotYieldLabel), '40.0');
+    // No ajuste grande, digitar também vale, com vírgula ou ponto.
+    await setRecipe(tester, ptText.shotDoseLabel, '20.0');
+    expect(recipeValue(tester, ptText.shotDoseLabel), '20.0');
+    expect(find.text('g · 1:1,8'), findsOneWidget);
+    // Girando no ajuste grande, o anel de números acompanha.
+    await openDial(tester, ptText.shotDoseLabel);
+    final big = find.byWidgetPredicate((w) => w is Dial && w.ring != null);
+    tester.widget<Dial>(big).onStep!(1);
     await tester.pump();
-    expect(find.textContaining('1:2,2', findRichText: true), findsOneWidget);
+    expect(tester.widget<Dial>(big).value, '20,1');
+    expect(tester.widget<Dial>(big).ring, contains('20,4'));
+    expect(find.text(ptText.shotDialWas('18,0')), findsWidgets);
   });
 
-  testWidgets('os botões não deixam passar de zero', (tester) async {
+  testWidgets('os dials não deixam passar de zero', (tester) async {
     await openForm(tester, location: Routes.newShot('b2'));
 
-    // Primeira do grão: vazio, a proporção ainda não existe.
-    expect(find.textContaining('—', findRichText: true), findsOneWidget);
-    await tester.tap(find.byTooltip(ptText.shotDoseLess));
-    await tester.tap(find.byTooltip(ptText.shotTimeLess));
-    await tester.pump();
+    // Primeira do grão: vazio, sem proporção.
+    expect(find.text('g'), findsWidgets);
+    await turnDial(tester, ptText.shotYieldLabel, -1);
+    await turnDial(tester, ptText.shotTimeLabel, -1);
 
-    expect(valueOf(tester, ptText.shotDoseLabel), '0,0');
-    expect(valueOf(tester, ptText.shotTimeLabel), '0');
+    expect(recipeValue(tester, ptText.shotYieldLabel), '0,0');
+    expect(recipeValue(tester, ptText.shotTimeLabel), '0');
   });
 
   testWidgets('salvar sem o tempo pede o tempo, mesmo com a dica', (
@@ -115,21 +122,6 @@ void main() {
     expect(find.text(ptText.shotTimeError), findsOneWidget);
     expect(find.text(ptText.shotDoseError), findsNothing);
     expect(store.writes, 0);
-  });
-
-  testWidgets('com o tempo vazio, o −/+ parte do tempo da última', (
-    tester,
-  ) async {
-    await openForm(tester);
-
-    await tester.tap(find.byTooltip(ptText.shotTimeLess));
-    await tester.pump();
-    expect(valueOf(tester, ptText.shotTimeLabel), '27');
-
-    await tester.enterText(field(ptText.shotTimeLabel), '');
-    await tester.tap(find.byTooltip(ptText.shotTimeMore));
-    await tester.pump();
-    expect(valueOf(tester, ptText.shotTimeLabel), '29');
   });
 
   testWidgets('primeira do grão: salvar vazio mostra os erros', (tester) async {
@@ -149,11 +141,23 @@ void main() {
     final store = storeWith(shotsData());
     await openForm(tester, store: store);
 
-    await tester.enterText(field(ptText.shotTemperatureLabel), '120');
+    await openMoreDetails(tester);
+    await setRecipe(tester, ptText.shotTemperatureShort, '120');
     await save(tester);
 
     expect(find.text(ptText.shotTemperatureError(70, 100)), findsOneWidget);
     expect(store.writes, 0);
+  });
+
+  testWidgets('temperatura vazia: o primeiro clique parte de 93 °C', (
+    tester,
+  ) async {
+    await openForm(tester, location: Routes.newShot('b2'));
+
+    expect(find.text(ptText.shotMoreDetailsHint), findsOneWidget);
+    await openMoreDetails(tester);
+    await turnDial(tester, ptText.shotTemperatureShort, 1);
+    expect(recipeValue(tester, ptText.shotTemperatureShort), '94');
   });
 
   testWidgets('salva a nova com moedor e volta ao grão, pedindo a avaliação', (
@@ -162,18 +166,32 @@ void main() {
     final store = storeWith(shotsData());
     await openForm(tester, store: store);
 
-    await tester.tap(find.text('Kingrinder K6'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Comandante').last);
-    await tester.pumpAndSettle();
-    await tester.enterText(field(ptText.shotGrindLabel), '13');
-    // O filtro (#33): a anterior não tinha, então começa sem escolha.
-    await tester.ensureVisible(find.text(ptText.basketDoubleWall));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ptText.basketTwoCups));
-    await tester.tap(find.text(ptText.basketDoubleWall));
+    // O moedor se escolhe no ajuste grande da moagem.
+    await openDial(tester, ptText.shotGrindLabel);
+    expect(
+      find.text('${ptText.shotGrindLabel} · Kingrinder K6'.toUpperCase()),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Comandante'));
     await tester.pump();
-    await tester.enterText(field(ptText.shotTimeLabel), '27');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+      '13',
+    );
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
+    // O filtro (#33): a anterior não tinha, então começa sem escolha.
+    await openMoreDetails(tester);
+    await tapOn(tester, find.text(ptText.basketTwoCups));
+    await tapOn(tester, find.text(ptText.basketDoubleWall));
+    final notes = find.widgetWithText(TextField, ptText.shotNotesLabel);
+    await tester.ensureVisible(notes);
+    await tester.pumpAndSettle();
+    await tester.enterText(notes, ' Troquei o filtro ');
+    await setRecipe(tester, ptText.shotTimeLabel, '27');
     await save(tester);
 
     final shot = shotById(savedData(store), 'novo')!;
@@ -182,7 +200,7 @@ void main() {
     expect(shot.grinderId, 'g2');
     expect(shot.grindSetting, '13');
     expect(shot.rating, isNull);
-    expect(shot.notes, isNull);
+    expect(shot.notes, 'Troquei o filtro');
     expect(shot.basketSize, BasketSize.twoCups);
     expect(shot.basketWall, BasketWall.doubleWall);
     expect(find.byType(BeanDetailPane), findsOneWidget);
@@ -219,15 +237,21 @@ void main() {
     final store = storeWith(data);
     await openForm(tester, store: store);
 
-    SegmentedButton<T> segmented<T>() =>
-        tester.widget<SegmentedButton<T>>(find.byType(SegmentedButton<T>));
-    expect(segmented<BasketSize>().selected, {BasketSize.oneCup});
-    expect(segmented<BasketWall>().selected, {BasketWall.singleWall});
+    expect(
+      find.text(
+        '${ptText.basketOneCup} · ${ptText.basketSingleWallShort} · 93 °C',
+      ),
+      findsOneWidget,
+    );
+    await openMoreDetails(tester);
+    expect(isChosen(tester, ptText.basketOneCup), isTrue);
+    expect(isChosen(tester, ptText.basketTwoCups), isFalse);
 
-    await tester.tap(find.text(ptText.basketOneCup));
-    await tester.pump();
-    expect(segmented<BasketSize>().selected, isEmpty);
-    await tester.enterText(field(ptText.shotTimeLabel), '27');
+    await tapOn(tester, find.text(ptText.basketOneCup));
+    expect(isChosen(tester, ptText.basketOneCup), isFalse);
+    await tapOn(tester, find.text(ptText.basketSingleWall));
+    await tapOn(tester, find.text(ptText.basketSingleWall));
+    await setRecipe(tester, ptText.shotTimeLabel, '27');
     await save(tester);
 
     final shot = shotById(savedData(store), 'novo')!;
@@ -235,18 +259,37 @@ void main() {
     expect(shot.basketWall, BasketWall.singleWall);
   });
 
-  testWidgets('pode escolher "sem moedor"', (tester) async {
+  testWidgets('pode tirar o moedor', (tester) async {
     final store = storeWith(shotsData());
     await openForm(tester, store: store);
 
-    await tester.tap(find.text('Kingrinder K6'));
+    await openDial(tester, ptText.shotGrindLabel);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Kingrinder K6'));
+    await tester.tap(find.text(ptText.actionDone));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(ptText.shotGrinderNone).last);
-    await tester.pumpAndSettle();
-    await tester.enterText(field(ptText.shotTimeLabel), '27');
+    await setRecipe(tester, ptText.shotTimeLabel, '27');
     await save(tester);
 
     expect(shotById(savedData(store), 'novo')!.grinderId, isNull);
+  });
+
+  testWidgets('uma regulagem que não é número: só digitando', (tester) async {
+    await openForm(tester);
+
+    await setRecipe(tester, ptText.shotGrindLabel, '1-2-0');
+    expect(tester.widget<Dial>(dialOf(ptText.shotGrindLabel)).onStep, isNull);
+    await openDial(tester, ptText.shotGrindLabel);
+    expect(
+      tester
+          .widget<Dial>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is Dial && !w.showLabel && w.label == ptText.shotGrindLabel,
+            ),
+          )
+          .ring,
+      isNull,
+    );
   });
 
   testWidgets('edita a extração, sem aviso de preenchimento', (tester) async {
@@ -255,14 +298,16 @@ void main() {
 
     expect(find.text(ptText.shotEditTitle), findsOneWidget);
     expect(find.textContaining('Preenchido'), findsNothing);
-    expect(valueOf(tester, ptText.shotDoseLabel), '18,5');
-    await tester.enterText(field(ptText.shotTimeLabel), '26');
+    expect(recipeValue(tester, ptText.shotDoseLabel), '18,5');
+    // Editando não há "era": nada veio de outra extração.
+    expect(find.textContaining(ptText.shotDialWas('')), findsNothing);
+    await setRecipe(tester, ptText.shotTimeLabel, '26');
     await save(tester);
 
     expect(shotById(savedData(store), 's2')!.timeSeconds, 26);
   });
 
-  testWidgets('com um moedor só: sem lista, e ele é o usado', (tester) async {
+  testWidgets('com um moedor só: sem escolha, e ele é o usado', (tester) async {
     final store = storeWith(
       shotsData(
         grinders: [
@@ -273,11 +318,13 @@ void main() {
     // A última do Mantiqueira não tem moedor: mesmo assim, vale o único.
     await openForm(tester, store: store, location: Routes.newShot('b2'));
 
-    expect(find.byType(DropdownButtonFormField<String?>), findsNothing);
-    expect(field(ptText.shotGrindOn('Kingrinder K6')), findsOneWidget);
-    await tester.enterText(field(ptText.shotDoseLabel), '18');
-    await tester.enterText(field(ptText.shotYieldLabel), '36');
-    await tester.enterText(field(ptText.shotTimeLabel), '28');
+    await setRecipe(tester, ptText.shotDoseLabel, '18');
+    await setRecipe(tester, ptText.shotYieldLabel, '36');
+    await setRecipe(tester, ptText.shotTimeLabel, '28');
+    await openDial(tester, ptText.shotGrindLabel);
+    expect(find.byType(ChoiceChip), findsNothing);
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
     await save(tester);
 
     expect(shotById(savedData(store), 'novo')!.grinderId, 'g1');
@@ -292,7 +339,7 @@ void main() {
       location: Routes.newShot('b2'),
     );
 
-    expect(field(ptText.shotGrindLabel), findsOneWidget);
+    await openDial(tester, ptText.shotGrindLabel);
     await tester.tap(find.text(ptText.shotNoGrinder));
     await tester.pumpAndSettle();
 
@@ -316,7 +363,7 @@ void main() {
       store: FailingLocalStore(storeWith(shotsData()).raw),
     );
 
-    await tester.enterText(field(ptText.shotTimeLabel), '27');
+    await setRecipe(tester, ptText.shotTimeLabel, '27');
     await save(tester);
 
     expect(find.text(ptText.saveError), findsOneWidget);
@@ -334,8 +381,14 @@ void main() {
     expect(find.text(enText.shotNew), findsOneWidget);
     expect(find.text(enText.shotPrefilled('today, 09:05')), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.text(enText.shotBasketTitle), findsOneWidget);
+    expect(find.text(enText.shotMoreDetails), findsOneWidget);
+    await tester.tap(find.text(enText.shotMoreDetails));
+    await tester.pumpAndSettle();
+    expect(find.text(enText.shotBasketTitle.toUpperCase()), findsOneWidget);
     expect(find.text(enText.basketSingleWall), findsOneWidget);
+    expect(find.text(enText.basketOneCupHint), findsOneWidget);
     expect(find.text(enText.shotBasketHint), findsOneWidget);
+    expect(find.text(enText.shotTemperatureHint), findsOneWidget);
+    expect(find.text(enText.drinkGroupTonic), findsOneWidget);
   });
 }

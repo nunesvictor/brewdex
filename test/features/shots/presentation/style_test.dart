@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 /// [shotsData] com a s1 (a mais recente do b1) em [style].
 BrewData styled(EspressoStyle? style) {
@@ -66,18 +67,18 @@ void main() {
     ) async {
       final store = await open(tester, Routes.newShot('b1'));
 
-      expect(find.text(ptText.shotStyleLabel), findsOneWidget);
+      expect(find.bySemanticsLabel(ptText.shotStyleLabel), findsOneWidget);
       expect(selectedStyle(tester), {EspressoStyle.normal});
-      expect(ratioWith(ptText.shotRatioTarget('1:1,8–1:2,5')), findsOneWidget);
+      expect(
+        find.text(ptText.shotTargets('25–32', '1:1,8–1:2,5')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text(ptText.styleRistretto));
       await tester.pumpAndSettle();
-      expect(ratioWith(ptText.shotRatioTarget('1:1–1:1,5')), findsOneWidget);
+      expect(ratioWith('1:1–1:1,5'), findsOneWidget);
 
-      await tester.enterText(
-        find.widgetWithText(TextField, ptText.shotTimeLabel),
-        '25',
-      );
+      await setRecipe(tester, ptText.shotTimeLabel, '25');
       await save(tester);
 
       final saved = savedData(store).shots.firstWhere((s) => s.id == 'novo');
@@ -96,10 +97,7 @@ void main() {
 
       await tester.tap(find.text(ptText.styleNormal));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, ptText.shotTimeLabel),
-        '28',
-      );
+      await setRecipe(tester, ptText.shotTimeLabel, '28');
       await save(tester);
 
       final saved = savedData(store).shots.firstWhere((s) => s.id == 'novo');

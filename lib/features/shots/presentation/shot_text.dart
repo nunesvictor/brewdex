@@ -234,3 +234,7 @@ String? drinkTag(AppLocalizations l10n, Shot shot) {
     if (shot.waterMl case final water?) '$water ml',
   ].join(' · ');
 }
+
+/// Um alvo de tempo em segundos: "25–32" (#142).
+String formatSecondsRange(({int min, int max}) range) =>
+    '${range.min}–${range.max}';

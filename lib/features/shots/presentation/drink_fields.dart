@@ -25,6 +25,7 @@ class DrinkFields extends StatelessWidget {
     required this.onNewMilk,
     required this.onFoam,
     required this.water,
+    required this.choices,
     this.milkPicks = 0,
     this.amountError,
     this.waterError,
@@ -56,6 +57,10 @@ class DrinkFields extends StatelessWidget {
   final TextEditingController water;
   final String? waterError;
 
+  /// As bebidas do grupo escolhido nos copos do preparo (#142): a lista só
+  /// mostra estas, e some quando é uma só.
+  final List<Drink> choices;
+
   /// O item "Novo leite…" da lista: não é um leite, abre o diálogo.
   static const _newMilk = '\u0000new';
 
@@ -66,40 +71,23 @@ class DrinkFields extends StatelessWidget {
     final scheme = theme.colorScheme;
     final drink = this.drink;
     const gap = SizedBox(height: 16);
-    DropdownMenuItem<Object?> item(Drink d) =>
-        DropdownMenuItem(value: d, child: Text(drinkLabel(l10n, d)));
-    DropdownMenuItem<Object?> header(String text) => DropdownMenuItem(
-      value: text,
-      enabled: false,
-      child: Text(
-        text,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: scheme.primary,
-          letterSpacing: 0.6,
-        ),
-      ),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Os grupos "Com leite" e "Com água" (#132) são itens desligados, com
-        // um texto como valor: por isso a lista é de `Object?`.
-        DropdownButtonFormField<Object?>(
-          initialValue: drink,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: l10n.shotDrinkLabel),
-          items: [
-            DropdownMenuItem(child: Text(l10n.drinkNone)),
-            header(l10n.drinkGroupMilk),
-            for (final d in Drink.values)
-              if (!isWaterDrink(d) && d != Drink.other) item(d),
-            header(l10n.drinkGroupWater),
-            for (final d in Drink.values)
-              if (isWaterDrink(d)) item(d),
-            item(Drink.other),
-          ],
-          onChanged: (value) => onDrink(value as Drink?),
-        ),
+        // Os copos do preparo escolhem o grupo (#142); a lista escolhe a
+        // bebida dentro dele, e some quando o grupo tem uma só.
+        if (choices.length > 1)
+          DropdownButtonFormField<Drink>(
+            key: ValueKey(choices.first),
+            initialValue: drink,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.shotDrinkLabel),
+            items: [
+              for (final d in choices)
+                DropdownMenuItem(value: d, child: Text(drinkLabel(l10n, d))),
+            ],
+            onChanged: onDrink,
+          ),
         if (drink != null) ...[
           if (drinkHint(l10n, drink, unit) case final hint?) ...[
             const SizedBox(height: 8),

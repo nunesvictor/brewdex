@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 Future<void> open(
   WidgetTester tester,
@@ -70,16 +71,10 @@ void main() {
 
     expect(find.byType(ShotFormPage), findsOneWidget);
     expect(find.text(ptText.shotPrefilledReference), findsOneWidget);
-    final dose = tester.widget<TextField>(
-      find.widgetWithText(TextField, ptText.shotDoseLabel),
-    );
-    expect(dose.controller!.text, '18,5');
+    expect(recipeValue(tester, ptText.shotDoseLabel), '18,5');
     // O tempo vem vazio, com o da referência como dica (#28).
     expect(find.text(ptText.shotTimeReference(24)), findsOneWidget);
-    await tester.enterText(
-      find.widgetWithText(TextField, ptText.shotTimeLabel),
-      '25',
-    );
+    await setRecipe(tester, ptText.shotTimeLabel, '25');
     await tester.tap(find.text(ptText.actionSave));
     await tester.pumpAndSettle();
     final saved = savedData(store).shots.firstWhere((s) => s.id == 'novo');
@@ -196,10 +191,7 @@ void main() {
       await open(tester, Routes.newShot('b1', from: 's3'));
 
       expect(find.text(ptText.shotPrefilled('25/11, 08:40')), findsOneWidget);
-      final dose = tester.widget<TextField>(
-        find.widgetWithText(TextField, ptText.shotDoseLabel),
-      );
-      expect(dose.controller!.text, '18,0');
+      expect(recipeValue(tester, ptText.shotDoseLabel), '18,0');
       expect(find.text(ptText.shotTimeLast(33)), findsOneWidget);
     },
   );

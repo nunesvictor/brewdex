@@ -86,15 +86,30 @@ void main() {
           yieldGrams: 36,
           timeSeconds: 27,
           grindSetting: '  ',
+          notes: '  ',
         ),
       );
 
       expect(shot.doseGrams, 18.2);
       expect(shot.grindSetting, isNull);
       expect(shot.grinderId, isNull);
-      // A avaliação fica como estava (#88).
-      expect(shot.notes, data.shots.first.notes);
+      // O comentário vem do preparo (#142); a nota fica como estava (#88).
+      expect(shot.notes, isNull);
       expect(shot.rating, data.shots.first.rating);
+      expect(
+        applyDraft(
+          shot,
+          const ShotDraft(
+            doseGrams: 18,
+            yieldGrams: 36,
+            timeSeconds: 27,
+            notes: ' Aguado ',
+          ),
+        ).notes,
+        'Aguado',
+      );
+      // Editando, o comentário que já existia aparece no rascunho.
+      expect(ShotDraft.of(data.shots.first).notes, data.shots.first.notes);
     });
   });
 

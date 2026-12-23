@@ -13,8 +13,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
-typedef DrinkDropdown = DropdownButtonFormField<Object?>;
+typedef DrinkChoice = DropdownButtonFormField<Drink>;
 typedef UnitDropdown = DropdownButtonFormField<MilkUnit>;
 typedef MilkDropdown = DropdownButtonFormField<String?>;
 typedef FoamDropdown = DropdownButtonFormField<Foam?>;
@@ -71,6 +72,12 @@ Future<void> pick(WidgetTester tester, Object dropdown, String label) async {
 
 Finder hint(String text) => find.textContaining(text, findRichText: true);
 
+/// Abre "Mais detalhes" e toca no copo [label] (#142).
+Future<void> pickCup(WidgetTester tester, String label) async {
+  await openMoreDetails(tester);
+  await tapOn(tester, find.text(label));
+}
+
 Future<void> save(WidgetTester tester) async {
   await tester.tap(find.text(ptText.actionSave));
   await tester.pumpAndSettle();
@@ -98,14 +105,12 @@ Shot cappuccino({String? milkId = 'm1', double? amount = 125}) => Shot(
 
 void main() {
   group('no preparo', () {
-    testWidgets('começa em "Só o espresso", sem os campos do leite', (
-      tester,
-    ) async {
+    testWidgets('começa em "Puro", sem os campos do leite', (tester) async {
       await open(tester, Routes.newShot('b1'));
-      await tester.ensureVisible(find.byType(DrinkDropdown));
+      await openMoreDetails(tester);
 
-      expect(find.text(ptText.shotDrinkLabel), findsOneWidget);
-      expect(find.text(ptText.drinkNone), findsOneWidget);
+      expect(isChosen(tester, ptText.drinkGroupPure), isTrue);
+      expect(find.byType(DrinkChoice), findsNothing);
       expect(find.byType(UnitDropdown), findsNothing);
       expect(find.text(ptText.shotMilkWhich), findsNothing);
     });
@@ -114,13 +119,16 @@ void main() {
       tester,
     ) async {
       final store = await open(tester, Routes.newShot('b1'));
-      await tester.enterText(
-        find.widgetWithText(TextField, ptText.shotTimeLabel),
-        '27',
-      );
+      await setRecipe(tester, ptText.shotTimeLabel, '27');
 
-      await pick(tester, DrinkDropdown, ptText.drinkCappuccino);
+      // O copo com leite começa no cappuccino; a lista tem só os com leite.
+      await pickCup(tester, ptText.drinkGroupMilkShort);
       expect(hint(ptText.drinkHintCappuccino('100–150 ml')), findsOneWidget);
+      await tester.tap(find.byType(DrinkChoice));
+      await tester.pumpAndSettle();
+      expect(find.text(ptText.drinkAmericano), findsNothing);
+      await tester.tap(find.text(ptText.drinkCappuccino).last);
+      await tester.pumpAndSettle();
       await pick(tester, UnitDropdown, 'g');
       expect(hint(ptText.drinkHintCappuccino('105–155 g')), findsOneWidget);
       await tester.enterText(
@@ -151,11 +159,9 @@ void main() {
       tester,
     ) async {
       final store = await open(tester, Routes.newShot('b1'));
-      await tester.enterText(
-        find.widgetWithText(TextField, ptText.shotTimeLabel),
-        '27',
-      );
-      await pick(tester, DrinkDropdown, ptText.drinkOther);
+      await setRecipe(tester, ptText.shotTimeLabel, '27');
+      await pickCup(tester, ptText.drinkGroupMilkShort);
+      await pick(tester, DrinkChoice, ptText.drinkOther);
       expect(hint('de leite'), findsNothing);
 
       await tester.enterText(
@@ -166,8 +172,9 @@ void main() {
       expect(find.text(ptText.shotMilkError), findsOneWidget);
       expect(store.writes, 0);
 
-      // Voltar para "Só o espresso" descarta o leite.
-      await pick(tester, DrinkDropdown, ptText.drinkNone);
+      // Voltar para "Puro" descarta o leite; tocar de novo não muda nada.
+      await pickCup(tester, ptText.drinkGroupPure);
+      await pickCup(tester, ptText.drinkGroupPure);
       await save(tester);
       expect(savedShot(store, 'novo').drink, isNull);
       expect(savedShot(store, 'novo').milkAmount, isNull);
@@ -175,11 +182,9 @@ void main() {
 
     testWidgets('"Novo leite…" cadastra sem sair e já escolhe', (tester) async {
       final store = await open(tester, Routes.newShot('b1'));
-      await tester.enterText(
-        find.widgetWithText(TextField, ptText.shotTimeLabel),
-        '27',
-      );
-      await pick(tester, DrinkDropdown, ptText.drinkLatte);
+      await setRecipe(tester, ptText.shotTimeLabel, '27');
+      await pickCup(tester, ptText.drinkGroupMilkShort);
+      await pick(tester, DrinkChoice, ptText.drinkLatte);
 
       // Cancelar volta para o que estava.
       await pick(tester, milkDropdown, ptText.shotMilkNew);
@@ -219,7 +224,8 @@ void main() {
         Routes.newShot('b2'),
         data: drinkData(extra: [cappuccino()]),
       );
-      await pick(tester, DrinkDropdown, ptText.drinkFlatWhite);
+      await pickCup(tester, ptText.drinkGroupMilkShort);
+      await pick(tester, DrinkChoice, ptText.drinkFlatWhite);
 
       expect(hint(ptText.drinkHintFlatWhite('105–135 g')), findsOneWidget);
     });
@@ -232,9 +238,13 @@ void main() {
         Routes.newShot('b1'),
         data: drinkData(extra: [cappuccino(milkId: 'apagado')]),
       );
+      // Fechado, o resumo já diz a bebida.
+      expect(find.text(ptText.drinkCappuccino), findsOneWidget);
+      await openMoreDetails(tester);
       await tester.ensureVisible(find.byType(FoamDropdown));
       await tester.pumpAndSettle();
 
+      expect(isChosen(tester, ptText.drinkGroupMilkShort), isTrue);
       expect(find.text(ptText.drinkCappuccino), findsOneWidget);
       expect(
         find.widgetWithText(TextField, ptText.shotMilkLabel),
@@ -247,8 +257,9 @@ void main() {
 
     testWidgets('no coado, sem bebida', (tester) async {
       await open(tester, Routes.newShot('b1', method: BrewMethod.pourOver));
+      await openMoreDetails(tester);
 
-      expect(find.byType(DrinkDropdown), findsNothing);
+      expect(find.text(ptText.drinkGroupPure), findsNothing);
     });
   });
 
