@@ -4,6 +4,7 @@ import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
@@ -146,9 +147,8 @@ class BeanCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(bean.roaster, style: TextStyle(color: muted)),
-                  ),
+                  // O torrefador como rótulo do cardápio (#141).
+                  Expanded(child: MenuLabel(bean.roaster)),
                   if (freshness != null) ...[
                     const SizedBox(width: 8),
                     FreshnessChip(freshness),
@@ -179,7 +179,7 @@ class BeanCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-              const SizedBox(height: 8),
+              const DottedRule(),
               // A referência do método usado por último (#63).
               if (cardReference(data, bean) case final reference?) ...[
                 Wrap(

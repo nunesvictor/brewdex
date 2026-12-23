@@ -3,6 +3,8 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
+import 'package:brewdex/core/widgets/coffee_art.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
@@ -374,6 +376,43 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   String? _error(ShotFieldProblem problem, String message) =>
       _problems.contains(problem) ? message : null;
 
+  /// O método no alto do formulário (#141): "Espresso · Normal", "Coado".
+  String _methodTitle(AppLocalizations l10n) => _pourOver
+      ? methodLabel(l10n, _method)
+      : '${methodLabel(l10n, _method)} · ${styleLabel(l10n, _style)}';
+
+  /// De onde veio a receita: a última extração, a referência ou o pacote
+  /// anterior.
+  Widget _sourceLine(AppLocalizations l10n, Shot source) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Icon(
+          _startsFromReference ? Icons.star : Icons.history,
+          size: 18,
+          color: _startsFromReference
+              ? AppColors.of(context).highlight
+              : scheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(switch (_sourcePack) {
+            final pack? =>
+              (_startsFromReference
+                  ? l10n.shotPrefilledPreviousPack
+                  : l10n.shotPrefilledPreviousPackLatest)(
+                formatDayMonth(l10n, packOpenedOn(pack)),
+              ),
+            null when _fromReference => l10n.shotPrefilledReference,
+            null => (_pourOver ? l10n.pourOverPrefilled : l10n.shotPrefilled)(
+              shotWhen(l10n, source.createdAt, ref.read(clockProvider)()),
+            ),
+          }, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -431,61 +470,38 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                     ),
                     gap,
                   ],
-                  if (source != null) ...[
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: _startsFromReference
-                            ? AppColors.of(context).highlightContainer
-                            : scheme.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _startsFromReference ? Icons.star : Icons.history,
-                              size: 18,
-                              color: _startsFromReference
-                                  ? AppColors.of(context).highlight
-                                  : scheme.onSurfaceVariant,
+                  // O método no alto, com a ilustração (#141); embaixo, de
+                  // onde veio a receita.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: _startsFromReference
+                          ? AppColors.of(context).highlightContainer
+                          : scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 4,
+                              children: [
+                                MenuLabel(_methodTitle(l10n)),
+                                if (source != null) _sourceLine(l10n, source),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                switch (_sourcePack) {
-                                  final pack? =>
-                                    (_startsFromReference
-                                        ? l10n.shotPrefilledPreviousPack
-                                        : l10n.shotPrefilledPreviousPackLatest)(
-                                      formatDayMonth(l10n, packOpenedOn(pack)),
-                                    ),
-                                  null when _fromReference =>
-                                    l10n.shotPrefilledReference,
-                                  null =>
-                                    (_pourOver
-                                        ? l10n.pourOverPrefilled
-                                        : l10n.shotPrefilled)(
-                                      shotWhen(
-                                        l10n,
-                                        source.createdAt,
-                                        ref.read(clockProvider)(),
-                                      ),
-                                    ),
-                                },
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 8),
+                          CoffeeArtView(methodArt(_method), width: 72),
+                        ],
                       ),
                     ),
+                  ),
+                  gap,
+                  if (source != null) ...[
                     // A dica de dial-in da extração de onde esta partiu (#78).
                     if (dialInAdvice(source, ground: widget.bean.ground)
                         case final advice?) ...[

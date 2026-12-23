@@ -81,6 +81,10 @@ void main() {
       expect(copy.highlight, Colors.red);
       expect(copy.label, light.label);
       expect(light.copyWith(label: Colors.blue).label, Colors.blue);
+      expect(light.copyWith(coffee: Colors.blue).coffee, Colors.blue);
+      expect(light.copyWith(crema: Colors.blue).crema, Colors.blue);
+      expect(light.copyWith(bean: Colors.blue).bean, Colors.blue);
+      expect(copy.coffee, light.coffee);
       expect(copy.highlightContainer, light.highlightContainer);
       expect(copy.onHighlightContainer, light.onHighlightContainer);
       expect(light.copyWith().highlight, light.highlight);
@@ -89,6 +93,9 @@ void main() {
     test('lerp vai de um tema ao outro', () {
       expect(light.lerp(dark, 0).highlight, light.highlight);
       expect(light.lerp(dark, 1).label, dark.label);
+      expect(light.lerp(dark, 1).coffee, dark.coffee);
+      expect(light.lerp(dark, 1).crema, dark.crema);
+      expect(light.lerp(dark, 1).bean, dark.bean);
       expect(light.lerp(dark, 1).highlightContainer, dark.highlightContainer);
       expect(
         light.lerp(dark, 1).onHighlightContainer,

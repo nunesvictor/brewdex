@@ -1,4 +1,5 @@
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
@@ -119,6 +120,12 @@ String methodLabel(AppLocalizations l10n, BrewMethod method) =>
       BrewMethod.espresso => l10n.methodEspresso,
       BrewMethod.pourOver => l10n.methodPourOver,
     };
+
+/// A ilustração do método (#141).
+CoffeeArt methodArt(BrewMethod method) => switch (method) {
+  BrewMethod.espresso => CoffeeArt.espresso,
+  BrewMethod.pourOver => CoffeeArt.pourOver,
+};
 
 /// Segundos como m:ss ("3:45"), o tempo do coado.
 String formatMinSec(int seconds) =>

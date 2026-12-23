@@ -45,6 +45,9 @@ class AppPalette {
       onInverseSurface: Color(0xFFF6ECDD),
       inversePrimary: Color(0xFFD9B07A),
       label: Color(0xFF9A6B3F),
+      coffee: Color(0xFF4A2A17),
+      crema: Color(0xFFC08043),
+      bean: Color(0xFF6B3E22),
       highlight: Color(0xFF8A6A2F),
       highlightContainer: Color(0xFFF1E3C2),
       onHighlightContainer: Color(0xFF5E4515),
@@ -69,6 +72,9 @@ class AppPalette {
       onInverseSurface: Color(0xFF2A1F18),
       inversePrimary: Color(0xFF3B271B),
       label: Color(0xFFD2A06A),
+      coffee: Color(0xFF5A331B),
+      crema: Color(0xFFC08043),
+      bean: Color(0xFF8A5530),
       highlight: Color(0xFFE3C27E),
       highlightContainer: Color(0xFF4A3A1C),
       onHighlightContainer: Color(0xFFE3C27E),
@@ -99,6 +105,9 @@ class PaletteColors {
     required this.onInverseSurface,
     required this.inversePrimary,
     required this.label,
+    required this.coffee,
+    required this.crema,
+    required this.bean,
     required this.highlight,
     required this.highlightContainer,
     required this.onHighlightContainer,
@@ -134,6 +143,9 @@ class PaletteColors {
 
   /// As cores fora do `ColorScheme` (ver [AppColors]).
   final Color label;
+  final Color coffee;
+  final Color crema;
+  final Color bean;
   final Color highlight;
   final Color highlightContainer;
   final Color onHighlightContainer;
@@ -172,6 +184,9 @@ class PaletteColors {
 
   AppColors get extension => AppColors(
     label: label,
+    coffee: coffee,
+    crema: crema,
+    bean: bean,
     highlight: highlight,
     highlightContainer: highlightContainer,
     onHighlightContainer: onHighlightContainer,
@@ -184,6 +199,9 @@ class PaletteColors {
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.label,
+    required this.coffee,
+    required this.crema,
+    required this.bean,
     required this.highlight,
     required this.highlightContainer,
     required this.onHighlightContainer,
@@ -192,6 +210,12 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Os rótulos em caixa alta (o torrefador, o nome de uma seção) e os
   /// selos de estado do grão: a cor de "carimbo" do tema.
   final Color label;
+
+  /// As ilustrações de café (#141): o café (na jarra, na prensa), a crema
+  /// do espresso e o grão.
+  final Color coffee;
+  final Color crema;
+  final Color bean;
 
   /// O destaque: a receita de referência do grão (selo e estrela).
   final Color highlight;
@@ -207,11 +231,17 @@ class AppColors extends ThemeExtension<AppColors> {
   @override
   AppColors copyWith({
     Color? label,
+    Color? coffee,
+    Color? crema,
+    Color? bean,
     Color? highlight,
     Color? highlightContainer,
     Color? onHighlightContainer,
   }) => AppColors(
     label: label ?? this.label,
+    coffee: coffee ?? this.coffee,
+    crema: crema ?? this.crema,
+    bean: bean ?? this.bean,
     highlight: highlight ?? this.highlight,
     highlightContainer: highlightContainer ?? this.highlightContainer,
     onHighlightContainer: onHighlightContainer ?? this.onHighlightContainer,
@@ -222,6 +252,9 @@ class AppColors extends ThemeExtension<AppColors> {
       ? this
       : AppColors(
           label: Color.lerp(label, other.label, t)!,
+          coffee: Color.lerp(coffee, other.coffee, t)!,
+          crema: Color.lerp(crema, other.crema, t)!,
+          bean: Color.lerp(bean, other.bean, t)!,
           highlight: Color.lerp(highlight, other.highlight, t)!,
           highlightContainer: Color.lerp(
             highlightContainer,

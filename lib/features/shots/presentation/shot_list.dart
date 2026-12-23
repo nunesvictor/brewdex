@@ -4,6 +4,7 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
+import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
@@ -120,7 +121,7 @@ class ShotCard extends ConsumerWidget {
       // A referência ganha um contorno dourado.
       shape: isReference
           ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(10),
               side: BorderSide(color: highlight, width: 2),
             )
           : null,
@@ -131,6 +132,17 @@ class ShotCard extends ConsumerWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // O coado ganha a ilustração; o espresso é a maioria (#63,
+              // #141).
+              if (shot.method != BrewMethod.espresso)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12, top: 4),
+                  child: CoffeeArtView(
+                    methodArt(shot.method),
+                    width: 44,
+                    semanticLabel: methodLabel(l10n, shot.method),
+                  ),
+                ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,9 +157,6 @@ class ShotCard extends ConsumerWidget {
                           style: AppFonts.numbers(theme.textTheme.titleMedium),
                         ),
                         Text(formatRatio(l10n, shot.ratio), style: muted),
-                        // O coado ganha a marca; o espresso é a maioria (#63).
-                        if (shot.method == BrewMethod.pourOver)
-                          _MethodTag(methodLabel(l10n, shot.method)),
                         // O estilo, quando não é o normal (#131).
                         if (shot.style case final style?
                             when shot.method == BrewMethod.espresso &&
