@@ -854,6 +854,10 @@ class _StepperField extends StatelessWidget {
           decoration: InputDecoration(
             labelText: label,
             suffixText: unit,
+            // O número vai na serifa (#140); a unidade, no texto normal.
+            suffixStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             errorText: errorText,
             helperText: helperText,
           ),

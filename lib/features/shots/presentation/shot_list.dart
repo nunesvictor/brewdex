@@ -2,6 +2,7 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
@@ -141,7 +142,7 @@ class ShotCard extends ConsumerWidget {
                       children: [
                         Text(
                           shotRecipeText(l10n, shot),
-                          style: theme.textTheme.titleMedium,
+                          style: AppFonts.numbers(theme.textTheme.titleMedium),
                         ),
                         Text(formatRatio(l10n, shot.ratio), style: muted),
                         // O coado ganha a marca; o espresso é a maioria (#63).

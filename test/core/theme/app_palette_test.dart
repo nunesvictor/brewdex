@@ -7,7 +7,7 @@ import '../../helpers/contrast.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
-    final colors = AppPalette.creme.of(brightness);
+    final colors = AppPalette.cafeteria.of(brightness);
     final scheme = colors.scheme(brightness);
 
     group('A · Creme, ${brightness.name}', () {
@@ -60,17 +60,27 @@ void main() {
         );
         expect(contrast(colors.outline, colors.surface), greaterThan(3));
       });
+
+      test('rótulos (carimbos) visíveis (3:1)', () {
+        expect(contrast(colors.label, colors.surface), greaterThan(3));
+        expect(
+          contrast(colors.label, colors.surfaceContainerLow),
+          greaterThan(3),
+        );
+      });
     });
   }
 
   group('AppColors', () {
-    final light = AppPalette.creme.light.extension;
-    final dark = AppPalette.creme.dark.extension;
+    final light = AppPalette.cafeteria.light.extension;
+    final dark = AppPalette.cafeteria.dark.extension;
 
     test('copyWith troca só o que foi pedido', () {
       final copy = light.copyWith(highlight: Colors.red);
 
       expect(copy.highlight, Colors.red);
+      expect(copy.label, light.label);
+      expect(light.copyWith(label: Colors.blue).label, Colors.blue);
       expect(copy.highlightContainer, light.highlightContainer);
       expect(copy.onHighlightContainer, light.onHighlightContainer);
       expect(light.copyWith().highlight, light.highlight);
@@ -78,6 +88,7 @@ void main() {
 
     test('lerp vai de um tema ao outro', () {
       expect(light.lerp(dark, 0).highlight, light.highlight);
+      expect(light.lerp(dark, 1).label, dark.label);
       expect(light.lerp(dark, 1).highlightContainer, dark.highlightContainer);
       expect(
         light.lerp(dark, 1).onHighlightContainer,

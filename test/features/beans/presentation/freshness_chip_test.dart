@@ -20,11 +20,13 @@ void main() {
       ptText.freshFinishSoon,
       ptText.freshPast,
     ]) {
-      expect(find.text(text), findsOneWidget);
+      expect(find.text(text.toUpperCase()), findsOneWidget);
     }
   });
 
-  testWidgets('descansando tem contorno; as outras, fundo', (tester) async {
+  testWidgets('carimbo (só contorno) até a hora de acabar; depois, fundo', (
+    tester,
+  ) async {
     await pumpWidgetApp(tester, chips());
 
     BoxDecoration decoration(Freshness f) =>
@@ -42,18 +44,27 @@ void main() {
                 .decoration
             as BoxDecoration;
 
-    expect(decoration(Freshness.resting).border, isNotNull);
-    expect(decoration(Freshness.resting).color, Colors.transparent);
-    expect(decoration(Freshness.past).border, isNull);
+    for (final f in [
+      Freshness.resting,
+      Freshness.peak,
+      Freshness.openedRecently,
+    ]) {
+      expect(decoration(f).border, isNotNull);
+      expect(decoration(f).color, isNull);
+    }
+    for (final f in [Freshness.finishSoon, Freshness.past]) {
+      expect(decoration(f).border, isNull);
+      expect(decoration(f).color, isNotNull);
+    }
   });
 
   testWidgets('em inglês', (tester) async {
     await pumpWidgetApp(tester, chips(), locale: english);
 
-    expect(find.text(enText.freshResting), findsOneWidget);
-    expect(find.text(enText.freshPeak), findsOneWidget);
-    expect(find.text(enText.freshOpenedRecently), findsOneWidget);
-    expect(find.text(enText.freshFinishSoon), findsOneWidget);
-    expect(find.text(enText.freshPast), findsOneWidget);
+    expect(find.text(enText.freshResting.toUpperCase()), findsOneWidget);
+    expect(find.text(enText.freshPeak.toUpperCase()), findsOneWidget);
+    expect(find.text(enText.freshOpenedRecently.toUpperCase()), findsOneWidget);
+    expect(find.text(enText.freshFinishSoon.toUpperCase()), findsOneWidget);
+    expect(find.text(enText.freshPast.toUpperCase()), findsOneWidget);
   });
 }

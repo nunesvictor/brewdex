@@ -155,7 +155,7 @@ class BeanCard extends ConsumerWidget {
                   ],
                 ],
               ),
-              BeanTitleText(bean, style: theme.textTheme.titleMedium),
+              BeanTitleText(bean, style: theme.textTheme.titleLarge),
               if (summary.isNotEmpty)
                 Text(summary, style: TextStyle(color: muted)),
               if (bagLeftOf(data, bean) case final left?

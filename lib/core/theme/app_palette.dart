@@ -18,53 +18,57 @@ class AppPalette {
   PaletteColors of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
-  /// A · Creme, a identidade do BrewDex (#4, aprovada em 2026-11-28): fundo
-  /// creme, como papel de saco de café; marrom nas ações; dourado escuro só
-  /// para destacar a receita de referência.
-  static const creme = AppPalette(
-    id: 'creme',
+  /// Cafeteria artesanal, a identidade da v1.0 (#140, aprovada em
+  /// 2026-12-23): papel creme e tinta de café no claro; café torrado e
+  /// tinta creme no escuro. A ação (botões, botão flutuante) é a cor da
+  /// tinta no claro e a da crema no escuro; o dourado continua só para a
+  /// receita de referência. Sucedeu a A · Creme (#4).
+  static const cafeteria = AppPalette(
+    id: 'cafeteria',
     light: PaletteColors(
-      primary: Color(0xFF6F4E37),
-      onPrimary: Color(0xFFFFFFFF),
-      primaryContainer: Color(0xFFEAD9C8),
+      primary: Color(0xFF3B271B),
+      onPrimary: Color(0xFFF6ECDD),
+      primaryContainer: Color(0xFFEADCC9),
       onPrimaryContainer: Color(0xFF2B1A0E),
-      secondaryContainer: Color(0xFFEAD9C8),
-      onSecondaryContainer: Color(0xFF2B1A0E),
-      surface: Color(0xFFFBF7F2),
-      onSurface: Color(0xFF221A15),
-      onSurfaceVariant: Color(0xFF5C4F46),
-      outline: Color(0xFF8C7B6E),
-      outlineVariant: Color(0xFFE3D8CC),
-      surfaceContainerLow: Color(0xFFF3ECE3),
-      surfaceContainer: Color(0xFFF3ECE3),
-      surfaceContainerHigh: Color(0xFFEDE4D9),
-      surfaceContainerHighest: Color(0xFFE6DCCF),
-      inverseSurface: Color(0xFF382E28),
-      onInverseSurface: Color(0xFFF7EEE6),
-      inversePrimary: Color(0xFFD9B79A),
+      secondaryContainer: Color(0xFFD9C2A6),
+      onSecondaryContainer: Color(0xFF2E2018),
+      surface: Color(0xFFF3E9DA),
+      onSurface: Color(0xFF2E2018),
+      onSurfaceVariant: Color(0xFF6B5240),
+      outline: Color(0xFF8C7360),
+      outlineVariant: Color(0xFFDCCAB4),
+      surfaceContainerLow: Color(0xFFFBF6EE),
+      surfaceContainer: Color(0xFFEADCC9),
+      surfaceContainerHigh: Color(0xFFE6D7C3),
+      surfaceContainerHighest: Color(0xFFDFCDB6),
+      inverseSurface: Color(0xFF3B271B),
+      onInverseSurface: Color(0xFFF6ECDD),
+      inversePrimary: Color(0xFFD9B07A),
+      label: Color(0xFF9A6B3F),
       highlight: Color(0xFF8A6A2F),
       highlightContainer: Color(0xFFF1E3C2),
       onHighlightContainer: Color(0xFF5E4515),
     ),
     dark: PaletteColors(
-      primary: Color(0xFFD9B79A),
-      onPrimary: Color(0xFF3A2514),
-      primaryContainer: Color(0xFF563A27),
-      onPrimaryContainer: Color(0xFFF6E6D8),
-      secondaryContainer: Color(0xFF563A27),
-      onSecondaryContainer: Color(0xFFF6E6D8),
-      surface: Color(0xFF1A1512),
-      onSurface: Color(0xFFEDE3DA),
-      onSurfaceVariant: Color(0xFFC4B5A8),
-      outline: Color(0xFF8F8075),
-      outlineVariant: Color(0xFF4A3F37),
-      surfaceContainerLow: Color(0xFF241E1A),
-      surfaceContainer: Color(0xFF241E1A),
-      surfaceContainerHigh: Color(0xFF2E2722),
-      surfaceContainerHighest: Color(0xFF3A322C),
-      inverseSurface: Color(0xFFEDE3DA),
-      onInverseSurface: Color(0xFF2A221D),
-      inversePrimary: Color(0xFF6F4E37),
+      primary: Color(0xFFD9B07A),
+      onPrimary: Color(0xFF1C1511),
+      primaryContainer: Color(0xFF4A3828),
+      onPrimaryContainer: Color(0xFFF0E3D2),
+      secondaryContainer: Color(0xFF4A3828),
+      onSecondaryContainer: Color(0xFFF0E3D2),
+      surface: Color(0xFF1C1511),
+      onSurface: Color(0xFFF0E3D2),
+      onSurfaceVariant: Color(0xFFBFA88E),
+      outline: Color(0xFF8F7A66),
+      outlineVariant: Color(0xFF45362B),
+      surfaceContainerLow: Color(0xFF271D17),
+      surfaceContainer: Color(0xFF241B15),
+      surfaceContainerHigh: Color(0xFF30251D),
+      surfaceContainerHighest: Color(0xFF3A2D24),
+      inverseSurface: Color(0xFFF0E3D2),
+      onInverseSurface: Color(0xFF2A1F18),
+      inversePrimary: Color(0xFF3B271B),
+      label: Color(0xFFD2A06A),
       highlight: Color(0xFFE3C27E),
       highlightContainer: Color(0xFF4A3A1C),
       onHighlightContainer: Color(0xFFE3C27E),
@@ -94,6 +98,7 @@ class PaletteColors {
     required this.inverseSurface,
     required this.onInverseSurface,
     required this.inversePrimary,
+    required this.label,
     required this.highlight,
     required this.highlightContainer,
     required this.onHighlightContainer,
@@ -128,6 +133,7 @@ class PaletteColors {
   final Color inversePrimary;
 
   /// As cores fora do `ColorScheme` (ver [AppColors]).
+  final Color label;
   final Color highlight;
   final Color highlightContainer;
   final Color onHighlightContainer;
@@ -165,6 +171,7 @@ class PaletteColors {
       );
 
   AppColors get extension => AppColors(
+    label: label,
     highlight: highlight,
     highlightContainer: highlightContainer,
     onHighlightContainer: onHighlightContainer,
@@ -176,10 +183,15 @@ class PaletteColors {
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
+    required this.label,
     required this.highlight,
     required this.highlightContainer,
     required this.onHighlightContainer,
   });
+
+  /// Os rótulos em caixa alta (o torrefador, o nome de uma seção) e os
+  /// selos de estado do grão: a cor de "carimbo" do tema.
+  final Color label;
 
   /// O destaque: a receita de referência do grão (selo e estrela).
   final Color highlight;
@@ -190,14 +202,16 @@ class AppColors extends ThemeExtension<AppColors> {
   /// monta um `MaterialApp` cru), as da paleta padrão.
   static AppColors of(BuildContext context) =>
       Theme.of(context).extension<AppColors>() ??
-      AppPalette.creme.of(Theme.of(context).brightness).extension;
+      AppPalette.cafeteria.of(Theme.of(context).brightness).extension;
 
   @override
   AppColors copyWith({
+    Color? label,
     Color? highlight,
     Color? highlightContainer,
     Color? onHighlightContainer,
   }) => AppColors(
+    label: label ?? this.label,
     highlight: highlight ?? this.highlight,
     highlightContainer: highlightContainer ?? this.highlightContainer,
     onHighlightContainer: onHighlightContainer ?? this.onHighlightContainer,
@@ -207,6 +221,7 @@ class AppColors extends ThemeExtension<AppColors> {
   AppColors lerp(AppColors? other, double t) => other == null
       ? this
       : AppColors(
+          label: Color.lerp(label, other.label, t)!,
           highlight: Color.lerp(highlight, other.highlight, t)!,
           highlightContainer: Color.lerp(
             highlightContainer,
