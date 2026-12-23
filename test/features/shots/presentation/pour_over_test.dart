@@ -2,6 +2,7 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
+import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
@@ -13,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 /// [shotsData] com um coado do Mantiqueira (s9, ontem às 8:10, 3:45).
 BrewData withPourOver({bool ground = false, bool reference = false}) {
@@ -55,8 +57,6 @@ Future<void> openApp(
   ],
 );
 
-Finder field(String label) => find.widgetWithText(TextField, label);
-
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
@@ -80,13 +80,11 @@ void main() {
 
     expect(find.text(ptText.shotGrinderLabel), findsNothing);
     expect(find.textContaining(ptText.shotGrindLabel), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text(ptText.shotBasketTitle),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text(ptText.shotBasketTitle), findsOneWidget);
-    await tester.enterText(field(ptText.shotTimeLabel), '28');
+    // O pó de pacote não tem regulagem: o dial é o da dose.
+    expect(dialOf(ptText.shotDoseLabel), findsOneWidget);
+    await openMoreDetails(tester);
+    expect(find.text(ptText.shotBasketTitle.toUpperCase()), findsOneWidget);
+    await setRecipe(tester, ptText.shotTimeLabel, '28');
     await tap(tester, find.text(ptText.actionSave));
 
     // Mesmo vindo de uma extração com moedor, a nova sai sem ele.
@@ -111,12 +109,13 @@ void main() {
     expect(find.text(ptText.pourOverNew), findsOneWidget);
     expect(find.text(ptText.shotGrinderLabel), findsNothing);
     expect(find.text(ptText.pourOverGrindHint), findsNothing);
-    expect(find.text(ptText.shotBasketTitle), findsNothing);
+    expect(find.text(ptText.pourOverMoreDetailsHint), findsOneWidget);
+    await openMoreDetails(tester);
+    expect(find.text(ptText.shotBasketTitle.toUpperCase()), findsNothing);
     // Sem pó, sem sugestão.
     expect(find.text(ptText.pourOverSuggestion('480')), findsNothing);
 
-    await tester.enterText(field(ptText.pourOverDoseLabel), '30');
-    await tester.pump();
+    await setRecipe(tester, ptText.pourOverDoseLabel, '30');
     expect(find.text(ptText.pourOverSuggestion('480')), findsOneWidget);
     await tap(tester, find.text(ptText.pourOverUseSuggestion('480')));
     expect(find.text(ptText.pourOverSuggestion('480')), findsNothing);
@@ -148,22 +147,38 @@ void main() {
     );
 
     expect(find.text(ptText.pourOverPrefilled('hoje, 09:30')), findsOneWidget);
-    expect(find.widgetWithText(TextField, '30'), findsOneWidget);
-    expect(find.widgetWithText(TextField, '480'), findsOneWidget);
+    expect(recipeValue(tester, ptText.pourOverDoseLabel), '30');
+    expect(recipeValue(tester, ptText.pourOverWaterLabel), '480');
+    expect(recipeValue(tester, ptText.shotGrindLabel), '18');
+    await openDial(tester, ptText.shotGrindLabel);
     expect(find.text(ptText.pourOverGrindHint), findsOneWidget);
-    expect(find.widgetWithText(TextField, '18'), findsOneWidget);
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
 
-    // Os −/+: 1 g de pó, 10 g de água.
-    await tap(tester, find.byTooltip(ptText.pourOverDoseMore));
-    await tap(tester, find.byTooltip(ptText.pourOverWaterLess));
-    expect(find.widgetWithText(TextField, '31'), findsOneWidget);
-    expect(find.widgetWithText(TextField, '470'), findsOneWidget);
+    // Os dials: 1 g de pó, 10 g de água; o tempo anda 5 s, em m:ss.
+    final big = find.byWidgetPredicate((w) => w is Dial && w.ring != null);
+    await openDial(tester, ptText.pourOverDoseLabel);
+    tester.widget<Dial>(big).onStep!(1);
+    await tester.pump();
+    expect(tester.widget<Dial>(big).ring, contains('34'));
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
+    await turnDial(tester, ptText.pourOverWaterLabel, -1);
+    expect(recipeValue(tester, ptText.pourOverDoseLabel), '31');
+    expect(recipeValue(tester, ptText.pourOverWaterLabel), '470');
+    await turnDial(tester, ptText.pourOverTimeShort, 1);
+    expect(recipeValue(tester, ptText.pourOverTimeShort), '3:50');
+    await openDial(tester, ptText.pourOverTimeShort);
+    expect(tester.widget<Dial>(big).ring, contains('4:05'));
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
 
-    await tester.enterText(field(ptText.pourOverTimeLabel), 'abc');
+    // O campo só aceita números e ":"; 3:75 não é um tempo.
+    await setRecipe(tester, ptText.pourOverTimeShort, '3:75');
     await tap(tester, find.text(ptText.actionSave));
     expect(find.text(ptText.pourOverTimeError), findsOneWidget);
 
-    await tester.enterText(field(ptText.pourOverTimeLabel), '3:50');
+    await setRecipe(tester, ptText.pourOverTimeShort, '3:50');
     await tap(tester, find.text(ptText.actionSave));
     final shot = shotById(savedData(store), 'novo')!;
     expect(shot.timeSeconds, 230);
@@ -179,7 +194,7 @@ void main() {
     );
 
     expect(find.text(ptText.pourOverEditTitle), findsOneWidget);
-    expect(find.widgetWithText(TextField, '3:45'), findsOneWidget);
+    expect(recipeValue(tester, ptText.pourOverTimeShort), '3:45');
   });
 
   testWidgets('uma referência por método, cada uma com o Repetir', (
@@ -228,9 +243,10 @@ void main() {
     );
 
     expect(find.text(enText.pourOverNew), findsOneWidget);
-    expect(find.text(enText.pourOverDoseLabel), findsOneWidget);
-    expect(find.text(enText.pourOverWaterLabel), findsOneWidget);
-    expect(find.text(enText.pourOverTimeLabel), findsOneWidget);
+    expect(rowOf(enText.pourOverDoseLabel), findsOneWidget);
+    expect(dialOf(enText.pourOverWaterLabel), findsOneWidget);
+    expect(dialOf(enText.pourOverTimeShort), findsOneWidget);
+    expect(find.text(enText.pourOverMoreDetailsHint), findsOneWidget);
     expect(enText.pourOverSuggestion('480'), contains('1:16'));
     expect(enText.methodPourOverHint, contains('paper filter'));
   });
@@ -245,19 +261,25 @@ void main() {
     // Preenchido com 30 g → 480 g: nada a sugerir.
     expect(find.textContaining('Para manter'), findsNothing);
 
-    await tester.enterText(field('480'), '300');
-    await tester.pump();
+    await setRecipe(tester, ptText.pourOverWaterLabel, '300');
     expect(
       find.text(ptText.pourOverKeepCoffee('1:16,0', '19')),
       findsOneWidget,
     );
     expect(find.text(ptText.pourOverSuggestionHint), findsNothing);
     await tap(tester, find.text(ptText.pourOverUseSuggestion('19')));
-    expect(find.widgetWithText(TextField, '19'), findsOneWidget);
+    expect(recipeValue(tester, ptText.pourOverDoseLabel), '19');
     expect(find.textContaining('Para manter'), findsNothing);
 
-    // Agora o pó: o + conta como mexer no pó, e a água segue.
-    await tap(tester, find.byTooltip(ptText.pourOverDoseMore));
+    // Agora o pó: girar conta como mexer no pó, e a água segue.
+    await openDial(tester, ptText.pourOverDoseLabel);
+    tester
+        .widget<Dial>(
+          find.byWidgetPredicate((w) => w is Dial && w.ring != null),
+        )
+        .onStep!(1);
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
     expect(
       find.text(ptText.pourOverKeepWater('1:16,0', '320')),
       findsOneWidget,
@@ -271,11 +293,10 @@ void main() {
       location: Routes.newShot('b2', method: BrewMethod.pourOver),
     );
 
-    await tester.enterText(field(ptText.pourOverWaterLabel), '500');
-    await tester.pump();
+    await setRecipe(tester, ptText.pourOverWaterLabel, '500');
     expect(find.text(ptText.pourOverSuggestionCoffee('31')), findsOneWidget);
     await tap(tester, find.text(ptText.pourOverUseSuggestion('31')));
-    expect(find.widgetWithText(TextField, '31'), findsOneWidget);
+    expect(recipeValue(tester, ptText.pourOverDoseLabel), '31');
   });
 
   test('os textos novos em inglês', () {

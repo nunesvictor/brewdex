@@ -261,23 +261,26 @@ void tastingTests() {
       expect(cleared.doseGrams, tasted.doseGrams);
     });
 
-    test('avaliada: nota, degustação ou comentário (#88)', () {
-      final bare = tasted.copyWith(
-        flavors: [],
-        acidity: null,
-        sweetness: null,
-        bitterness: null,
-        body: null,
-        rating: null,
-        notes: null,
-      );
-      expect(isTasted(bare), isFalse);
-      expect(isTasted(bare.copyWith(rating: 3)), isTrue);
-      expect(isTasted(bare.copyWith(notes: 'ok')), isTrue);
-      expect(isTasted(bare.copyWith(flavors: ['berry'])), isTrue);
-      expect(isTasted(bare.copyWith(body: TasteLevel.low)), isTrue);
-      expect(isTasted(tasted), isTrue);
-    });
+    test(
+      'avaliada: nota ou degustação; o comentário não conta (#88, #142)',
+      () {
+        final bare = tasted.copyWith(
+          flavors: [],
+          acidity: null,
+          sweetness: null,
+          bitterness: null,
+          body: null,
+          rating: null,
+          notes: null,
+        );
+        expect(isTasted(bare), isFalse);
+        expect(isTasted(bare.copyWith(rating: 3)), isTrue);
+        expect(isTasted(bare.copyWith(notes: 'ok')), isFalse);
+        expect(isTasted(bare.copyWith(flavors: ['berry'])), isTrue);
+        expect(isTasted(bare.copyWith(body: TasteLevel.low)), isTrue);
+        expect(isTasted(tasted), isTrue);
+      },
+    );
 
     test('salvar a avaliação só muda aquela extração', () {
       final data = withPourOver();

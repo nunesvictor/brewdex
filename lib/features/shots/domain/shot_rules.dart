@@ -92,6 +92,7 @@ class ShotDraft {
     this.foam,
     this.style = EspressoStyle.normal,
     this.waterMl,
+    this.notes,
   });
 
   /// Os campos de uma extração existente (para editar).
@@ -111,7 +112,8 @@ class ShotDraft {
       milkUnit = shot.milkUnit,
       foam = shot.foam,
       style = shot.espressoStyle,
-      waterMl = shot.waterMl;
+      waterMl = shot.waterMl,
+      notes = shot.notes;
 
   /// O ponto de partida de uma nova extração a partir de [shot]: copia os
   /// ajustes (dose, moedor, regulagem, temperatura e filtro), o alvo
@@ -135,7 +137,9 @@ class ShotDraft {
       milkUnit = shot.milkUnit,
       foam = shot.foam,
       style = shot.espressoStyle,
-      waterMl = shot.waterMl;
+      waterMl = shot.waterMl,
+      // O comentário é daquela xícara (#142).
+      notes = null;
 
   /// Espresso ou coado (#62). No coado, [doseGrams] é o pó e [yieldGrams]
   /// é a água.
@@ -162,6 +166,9 @@ class ShotDraft {
 
   /// A água da bebida com água (#132), em ml.
   final int? waterMl;
+
+  /// O comentário (#142): no preparo, em "Mais detalhes".
+  final String? notes;
 
   /// A proporção, quando dose e rendimento são válidos.
   double? get ratio => switch ((doseGrams, yieldGrams)) {
@@ -204,11 +211,11 @@ class TastingDraft {
   final TasteLevel? body;
 }
 
-/// A extração já foi avaliada: tem nota, degustação ou comentário. Sem
-/// nada disso, o cartão pede a avaliação (#88).
+/// A extração já foi avaliada: tem nota ou degustação. Sem nada disso, o
+/// cartão pede a avaliação (#88). O comentário não conta: desde o #142 ele
+/// se escreve também no preparo.
 bool isTasted(Shot shot) =>
     shot.rating != null ||
-    shot.notes != null ||
     shot.flavors.isNotEmpty ||
     [
       shot.acidity,
@@ -415,6 +422,10 @@ Shot applyDraft(Shot shot, ShotDraft draft) {
     // O estilo é só do espresso (#131); o normal fica `null`, como antes.
     style: espresso && draft.style != EspressoStyle.normal ? draft.style : null,
     waterMl: water ? draft.waterMl : null,
+    notes: switch (draft.notes?.trim()) {
+      final notes? when notes.isNotEmpty => notes,
+      _ => null,
+    },
   );
 }
 

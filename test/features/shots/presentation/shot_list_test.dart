@@ -4,6 +4,7 @@ import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_tasting_page.dart';
+import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,7 +69,7 @@ void main() {
       data.copyWith(
         shots: [
           for (final shot in data.shots)
-            if (shot.id == 's2') shot.copyWith(notes: 'Aguado') else shot,
+            if (shot.id == 's2') shot.copyWith(body: TasteLevel.low) else shot,
         ],
       ),
     );

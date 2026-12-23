@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 /// O Mantiqueira (b1, aberto em 20/11) com a referência de espresso (s2) e
 /// um coado sem referência; o novo pacote dele (b3), ainda sem extração.
@@ -52,10 +53,7 @@ BrewData packData() {
   );
 }
 
-Finder field(String label) => find.widgetWithText(TextField, label);
-
-String valueOf(WidgetTester tester, String label) =>
-    tester.widget<TextField>(field(label)).controller!.text;
+String valueOf(WidgetTester tester, String label) => recipeValue(tester, label);
 
 Future<void> open(
   WidgetTester tester,
@@ -88,9 +86,9 @@ void main() {
     expect(find.byType(RoastHintBox), findsNothing);
     // A receita da referência (s2), no moedor dela.
     expect(valueOf(tester, ptText.shotDoseLabel), '18,5');
-    expect(find.text('Comandante'), findsOneWidget);
+    expect(find.text('Comandante'), findsWidgets);
 
-    await tester.enterText(field(ptText.shotTimeLabel), '26');
+    await setRecipe(tester, ptText.shotTimeLabel, '26');
     await tester.tap(find.text(ptText.actionSave));
     await tester.pumpAndSettle();
     final saved = savedData(store).shots.singleWhere((s) => s.id == 'novo');

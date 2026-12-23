@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 /// O Mantiqueira (b1) de torra média, com a referência no Comandante; o
 /// Cerrado (b2), média-clara, ainda sem extração.
@@ -114,11 +115,10 @@ void main() {
     // Comandante: nada a comparar.
     expect(find.textContaining('Mantiqueira'), findsNothing);
 
-    await tester.ensureVisible(find.text('Kingrinder K6'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Kingrinder K6'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Comandante').last);
+    // O moedor se troca no ajuste grande da regulagem (#142).
+    await openDial(tester, ptText.shotGrindLabel);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Comandante'));
+    await tester.tap(find.text(ptText.actionDone));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
     await tester.pumpAndSettle();

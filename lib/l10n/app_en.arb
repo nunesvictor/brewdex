@@ -2338,16 +2338,6 @@
   "@styleLungo": {
     "description": "Espresso style (#131)."
   },
-  "shotRatioTarget": "target {target}",
-  "@shotRatioTarget": {
-    "description": "The style's target ratio, next to the ratio in the shot form (#131).",
-    "placeholders": {
-      "target": {
-        "type": "String",
-        "example": "1:1,8–1:2,5"
-      }
-    }
-  },
   "drinkAmericano": "Americano",
   "@drinkAmericano": {
     "description": "Drink with water (#132)."
@@ -2363,14 +2353,6 @@
   "drinkEspressoTonic": "Espresso tonic",
   "@drinkEspressoTonic": {
     "description": "Drink with water (#132)."
-  },
-  "drinkGroupMilk": "WITH MILK",
-  "@drinkGroupMilk": {
-    "description": "Header of the milk drinks in the drink list (#132)."
-  },
-  "drinkGroupWater": "WITH WATER",
-  "@drinkGroupWater": {
-    "description": "Header of the water drinks in the drink list (#132)."
   },
   "drinkHintAmericano": "about {water} of hot water and the espresso, 180–240 ml cup.",
   "@drinkHintAmericano": {
@@ -2427,5 +2409,98 @@
   "shotTonicNoDialIn": "No dial-in tip: tonic is bitter and sweet and masks the espresso. The tip applies to straight espresso and drinks with plain water.",
   "@shotTonicNoDialIn": {
     "description": "Why an espresso tonic has no dial-in tip (#132)."
+  },
+  "shotRecipeTitle": "The recipe",
+  "@shotRecipeTitle": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "shotTargets": "Target: {seconds} s · {ratio}",
+  "@shotTargets": {
+    "description": "Preparo com a receita pronta (#142)",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      },
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "shotDialWas": "was {value}",
+  "@shotDialWas": {
+    "description": "Preparo com a receita pronta (#142)",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "shotDialHint": "Turn it like the grinder: each click is a step. Or type the number below.",
+  "@shotDialHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "actionDone": "Done",
+  "@actionDone": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "shotMoreDetails": "More details",
+  "@shotMoreDetails": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "shotMoreDetailsHint": "filter · temperature · drink · comment",
+  "@shotMoreDetailsHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "pourOverMoreDetailsHint": "temperature · comment",
+  "@pourOverMoreDetailsHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "pourOverTimeShort": "Total time",
+  "@pourOverTimeShort": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "shotTemperatureShort": "Temperature",
+  "@shotTemperatureShort": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "shotTemperatureHint": "From the machine, if it shows it.",
+  "@shotTemperatureHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "basketOneCupHint": "shallow",
+  "@basketOneCupHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "basketTwoCupsHint": "deep",
+  "@basketTwoCupsHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "basketSingleWallHint": "full of tiny holes",
+  "@basketSingleWallHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "basketDoubleWallHint": "a single hole",
+  "@basketDoubleWallHint": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "drinkGroupPure": "Pure",
+  "@drinkGroupPure": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "drinkGroupWaterShort": "With water",
+  "@drinkGroupWaterShort": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "drinkGroupMilkShort": "With milk",
+  "@drinkGroupMilkShort": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "drinkGroupTonic": "Tonic",
+  "@drinkGroupTonic": {
+    "description": "Preparo com a receita pronta (#142)"
+  },
+  "shotNotesFormHint": "A comment, if you like",
+  "@shotNotesFormHint": {
+    "description": "Preparo com a receita pronta (#142)"
   }
 }

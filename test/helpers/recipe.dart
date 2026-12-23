@@ -1,0 +1,85 @@
+import 'dart:ui' show Tristate;
+
+import 'package:brewdex/core/widgets/dial.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
+
+/// O dial da receita com o nome [label] (#142), fora do ajuste grande.
+Finder dialOf(String label) => find.byWidgetPredicate(
+  (w) => w is Dial && w.label == label && w.ring == null,
+);
+
+/// A linha do cartão da receita com o nome [label].
+Finder rowOf(String label) =>
+    find.byWidgetPredicate((w) => w is RecipeRow && w.label == label);
+
+/// O valor de [label] na receita: o do dial ou, sem dial, o da linha.
+String recipeValue(WidgetTester tester, String label) {
+  final dial = dialOf(label);
+  if (dial.evaluate().isNotEmpty) return tester.widget<Dial>(dial.first).value;
+  return tester.widget<RecipeRow>(rowOf(label)).value;
+}
+
+/// Abre "Mais detalhes", se estiver fechado.
+Future<void> openMoreDetails(WidgetTester tester) async {
+  if (find.text(ptText.shotNotesLabel).evaluate().isNotEmpty) return;
+  final more = find.text(ptText.shotMoreDetails);
+  await tester.ensureVisible(more);
+  await tester.pumpAndSettle();
+  await tester.tap(more);
+  await tester.pumpAndSettle();
+}
+
+/// Abre o ajuste grande de [label]: pela linha da receita ou pelo dial.
+Future<void> openDial(WidgetTester tester, String label) async {
+  // Um campo com foco puxa a rolagem de volta para ele.
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  final target = rowOf(label).evaluate().isNotEmpty
+      ? rowOf(label)
+      : dialOf(label);
+  await tester.ensureVisible(target.first);
+  await tester.pumpAndSettle();
+  await tester.tap(target.first);
+  await tester.pumpAndSettle();
+}
+
+/// Digita [text] em [label] pelo ajuste grande e fecha com "Pronto".
+Future<void> setRecipe(WidgetTester tester, String label, String text) async {
+  await openDial(tester, label);
+  await tester.enterText(
+    find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(TextField),
+    ),
+    text,
+  );
+  await tester.pump();
+  await tester.tap(find.text(ptText.actionDone));
+  await tester.pumpAndSettle();
+}
+
+/// Gira o dial de [label] [steps] cliques (negativo, para trás).
+Future<void> turnDial(WidgetTester tester, String label, int steps) async {
+  final dial = tester.widget<Dial>(dialOf(label).first);
+  for (var i = 0; i < steps.abs(); i++) {
+    dial.onStep!(steps.sign);
+    await tester.pump();
+  }
+}
+
+/// Rola até [finder] e toca.
+Future<void> tapOn(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder.first);
+  await tester.pumpAndSettle();
+  await tester.tap(finder.first);
+  await tester.pumpAndSettle();
+}
+
+/// A escolha com o texto [label] (as cestas, as bebidas) está marcada.
+bool isChosen(WidgetTester tester, String label) =>
+    tester.getSemantics(find.text(label)).flagsCollection.isSelected ==
+    Tristate.isTrue;

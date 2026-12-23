@@ -1,9 +1,13 @@
+import 'dart:math';
+
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
+import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
+import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
@@ -17,7 +21,9 @@ import 'package:brewdex/features/milks/presentation/milks_page.dart';
 import 'package:brewdex/features/shots/domain/roast_hint.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/brew_art.dart';
 import 'package:brewdex/features/shots/presentation/drink_fields.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/shots/presentation/roast_hint_box.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/shots_providers.dart';
@@ -236,6 +242,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
       _temperature,
       _milkAmount,
       _water,
+      _notes,
     ]) {
       c.dispose();
     }
@@ -262,6 +269,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     foam: _foam,
     style: _style,
     waterMl: int.tryParse(_water.text.trim()),
+    notes: _notes.text,
   );
 
   /// "Novo leite…" (#94): cadastra sem sair do formulário e já escolhe.
@@ -413,16 +421,648 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     );
   }
 
+  // ---- A receita com os dials (#142) ----
+
+  TextEditingController _controller(_Part part) => switch (part) {
+    _Part.dose => _dose,
+    _Part.yield => _yield,
+    _Part.time => _time,
+    _Part.grind => _grind,
+    _Part.temperature => _temperature,
+  };
+
+  /// O nome do dial e do campo de digitar.
+  String _label(AppLocalizations l10n, _Part part) => switch (part) {
+    _Part.dose => _pourOver ? l10n.pourOverDoseLabel : l10n.shotDoseLabel,
+    _Part.yield => _pourOver ? l10n.pourOverWaterLabel : l10n.shotYieldLabel,
+    _Part.time => _pourOver ? l10n.pourOverTimeShort : l10n.shotTimeLabel,
+    _Part.grind => l10n.shotGrindLabel,
+    _Part.temperature => l10n.shotTemperatureShort,
+  };
+
+  String _unit(AppLocalizations l10n, _Part part) => switch (part) {
+    _Part.dose || _Part.yield => l10n.unitGrams,
+    _Part.time => _pourOver ? '' : l10n.unitSeconds,
+    _Part.grind => switch (grinderById(widget.data, _grinderId)) {
+      final grinder? => grinder.name,
+      null => '',
+    },
+    _Part.temperature => '°C',
+  };
+
+  /// O passo de um clique do dial.
+  double _stepOf(_Part part) => switch (part) {
+    _Part.dose => _doseStep,
+    _Part.yield => _yieldStep,
+    // O coado anda de 5 em 5 segundos.
+    _Part.time => _pourOver ? 5 : 1,
+    _Part.grind || _Part.temperature => 1,
+  };
+
+  /// O valor do campo como número (o tempo do coado em segundos).
+  double? _number(_Part part) {
+    final text = _controller(part).text;
+    return switch (part) {
+      _Part.time when _pourOver => parseMinSec(text)?.toDouble(),
+      _ => parseDecimal(text),
+    };
+  }
+
+  /// O texto de [value] no formato do campo.
+  String _text(_Part part, double value) => switch (part) {
+    _Part.dose || _Part.yield => _format(value),
+    _Part.time when _pourOver => formatMinSec(value.round()),
+    _Part.grind => formatGramsShort(context.l10n, value),
+    _ => '${value.round()}',
+  };
+
+  /// Um clique do dial: [delta] passos. Vazio, o primeiro clique parte de
+  /// um valor que faz sentido (o tempo de referência, 93 °C).
+  void _step(_Part part, int delta) {
+    switch (part) {
+      case _Part.dose || _Part.yield:
+        _stepGrams(_controller(part), delta * _stepOf(part));
+      case _Part.time when !_pourOver:
+        _stepSeconds(delta);
+      case _:
+        final start = switch (part) {
+          _Part.time => _timeReference?.toDouble() ?? 180,
+          _Part.temperature => 93.0,
+          _ => 0.0,
+        };
+        final current = _number(part) ?? start;
+        final next = current + delta * _stepOf(part);
+        setState(
+          () => _controller(part).text = _text(part, next < 0 ? 0 : next),
+        );
+    }
+  }
+
+  /// O valor depois de [delta] passos, para o leitor de tela.
+  String? _neighbor(_Part part, int delta) => switch (_number(part)) {
+    final value? => _text(part, max(0, value + delta * _stepOf(part))),
+    null => null,
+  };
+
+  /// O valor da receita de onde veio, quando mudou (o "era 13"). O tempo
+  /// é resultado e não vem preenchido: não tem "era".
+  String? _was(_Part part) {
+    if (_source == null) return null;
+    final before = switch (part) {
+      _Part.dose => _initial.doseGrams,
+      _Part.yield => _initial.yieldGrams,
+      _Part.grind => parseDecimal(_initial.grindSetting ?? ''),
+      _Part.temperature => _initial.temperatureC?.toDouble(),
+      _Part.time => null,
+    };
+    if (part == _Part.grind) {
+      final was = _initial.grindSetting?.trim() ?? '';
+      return was.isEmpty || was == _grind.text.trim() ? null : was;
+    }
+    if (before == null || before == _number(part)) return null;
+    return _text(part, before);
+  }
+
+  /// O número de voltas do risco: um clique é um passo de 15°.
+  double _turns(_Part part) => (_number(part) ?? 0) / _stepOf(part) / 24;
+
+  /// O anel de números do ajuste grande, com o de agora no meio.
+  List<String>? _ring(_Part part) {
+    final value = _number(part);
+    if (value == null) return null;
+    final step = _stepOf(part);
+    return [
+      for (var i = -3; i <= 3; i++)
+        if (value + i * step < 0) '' else _text(part, value + i * step),
+    ];
+  }
+
+  ShotFieldProblem? _problemOf(_Part part) => switch (part) {
+    _Part.dose => ShotFieldProblem.dose,
+    _Part.yield => ShotFieldProblem.yield,
+    _Part.time => ShotFieldProblem.time,
+    _Part.temperature => ShotFieldProblem.temperature,
+    _Part.grind => null,
+  };
+
+  bool _hasError(_Part part) => _problems.contains(_problemOf(part));
+
+  /// A mensagem de cada erro, embaixo dos dials.
+  List<String> _errors(AppLocalizations l10n) => [
+    for (final problem in _problems)
+      switch (problem) {
+        ShotFieldProblem.dose =>
+          _pourOver ? l10n.pourOverDoseError : l10n.shotDoseError,
+        ShotFieldProblem.yield =>
+          _pourOver ? l10n.pourOverWaterError : l10n.shotYieldError,
+        ShotFieldProblem.time =>
+          _pourOver ? l10n.pourOverTimeError : l10n.shotTimeError,
+        ShotFieldProblem.temperature => l10n.shotTemperatureError(
+          minTemperatureC,
+          maxTemperatureC,
+        ),
+        // O leite e a água têm o erro no próprio campo, em "Mais detalhes".
+        ShotFieldProblem.milk || ShotFieldProblem.water => null,
+      },
+  ].nonNulls.toList();
+
+  /// Os dials embaixo da receita: o que mais muda numa extração digitada.
+  /// A dose fica no cartão (tocar na linha abre o dial).
+  List<_Part> get _dials => [
+    if (_ground) _Part.dose,
+    _Part.yield,
+    _Part.time,
+    if (!_ground) _Part.grind,
+  ];
+
+  Widget _dial(
+    AppLocalizations l10n,
+    _Part part, {
+    double size = 96,
+    bool showLabel = true,
+  }) {
+    final was = _was(part);
+    final hint = part == _Part.time && _time.text.trim().isEmpty
+        ? switch (_timeReference) {
+            final s? when !_pourOver && _startsFromReference =>
+              l10n.shotTimeReference(s),
+            final s? when !_pourOver => l10n.shotTimeLast(s),
+            _ => null,
+          }
+        : null;
+    return Dial(
+      label: _label(l10n, part),
+      value: _controller(part).text.trim(),
+      turns: _turns(part),
+      size: size,
+      showLabel: showLabel,
+      changed: was != null,
+      error: _hasError(part),
+      footer: hint ?? (was == null ? _unit(l10n, part) : l10n.shotDialWas(was)),
+      increasedValue: _neighbor(part, 1),
+      decreasedValue: _neighbor(part, -1),
+      onStep:
+          part == _Part.grind &&
+              _number(part) == null &&
+              _grind.text.trim().isNotEmpty
+          ? null
+          : (delta) => _step(part, delta),
+      onTap: () => _openDial(part),
+    );
+  }
+
+  /// O ajuste grande (#142): o dial com o anel de números, como o do
+  /// moedor, e o campo para digitar.
+  Future<void> _openDial(_Part part) async {
+    final l10n = context.l10n;
+    final grinders = grindersByName(widget.data);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheet) {
+          void changed() {
+            setSheet(() {});
+            setState(() {});
+          }
+
+          final theme = Theme.of(context);
+          final was = _was(part);
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              0,
+              24,
+              24 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Center(
+                    child: MenuLabel(switch (_unit(l10n, part)) {
+                      final grinder
+                          when part == _Part.grind && grinder.isNotEmpty =>
+                        '${_label(l10n, part)} · $grinder',
+                      _ => _label(l10n, part),
+                    }),
+                  ),
+                  // A moagem é de um moedor: escolher aqui, se houver mais
+                  // de um; sem nenhum, o caminho para cadastrar.
+                  if (part == _Part.grind)
+                    if (grinders.isEmpty)
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          this.context.go(Routes.grinders);
+                        },
+                        child: Text(l10n.shotNoGrinder),
+                      )
+                    else if (grinders.length > 1)
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        children: [
+                          for (final g in grinders)
+                            ChoiceChip(
+                              label: Text(g.name),
+                              selected: _grinderId == g.id,
+                              onSelected: (on) {
+                                _grinderId = on ? g.id : null;
+                                changed();
+                              },
+                            ),
+                        ],
+                      ),
+                  Center(
+                    child: Dial(
+                      label: _label(l10n, part),
+                      value: _controller(part).text.trim(),
+                      turns: _turns(part),
+                      size: 240,
+                      showLabel: false,
+                      ring: _ring(part),
+                      increasedValue: _neighbor(part, 1),
+                      decreasedValue: _neighbor(part, -1),
+                      footer: was == null ? null : l10n.shotDialWas(was),
+                      onStep:
+                          part == _Part.grind &&
+                              _number(part) == null &&
+                              _grind.text.trim().isNotEmpty
+                          ? null
+                          : (delta) {
+                              _step(part, delta);
+                              changed();
+                            },
+                    ),
+                  ),
+                  Text(
+                    l10n.shotDialHint,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (part == _Part.grind && _pourOver)
+                    Text(
+                      l10n.pourOverGrindHint,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  TextField(
+                    controller: _controller(part),
+                    textAlign: TextAlign.center,
+                    keyboardType: switch (part) {
+                      _Part.time when _pourOver => TextInputType.datetime,
+                      _Part.time || _Part.temperature => TextInputType.number,
+                      _Part.grind => TextInputType.text,
+                      _ => const TextInputType.numberWithOptions(decimal: true),
+                    },
+                    inputFormatters: switch (part) {
+                      _Part.dose || _Part.yield => [
+                        FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
+                      ],
+                      _Part.time when _pourOver => [
+                        FilteringTextInputFormatter.allow(RegExp('[0-9:]')),
+                      ],
+                      _Part.time || _Part.temperature => [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
+                      _Part.grind => null,
+                    },
+                    onChanged: (_) {
+                      if (part == _Part.dose || part == _Part.yield) {
+                        _edited(_controller(part));
+                      }
+                      changed();
+                    },
+                    decoration: InputDecoration(
+                      labelText: _label(l10n, part),
+                      hintText: part == _Part.time && _pourOver ? 'm:ss' : null,
+                      suffixText: part == _Part.grind
+                          ? null
+                          : _unit(l10n, part),
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.actionDone),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  /// Uma linha do cartão da receita: tocar abre o dial grande.
+  Widget _row(AppLocalizations l10n, _Part part, {String? extra}) => RecipeRow(
+    label: _label(l10n, part),
+    value: _controller(part).text.trim(),
+    detail: [_unit(l10n, part), ?extra].where((s) => s.isNotEmpty).join(' · '),
+    changed: _was(part) != null,
+    error: _hasError(part),
+    onTap: () => _openDial(part),
+  );
+
+  // ---- "Mais detalhes" (#142) ----
+
+  bool _moreOpen = false;
+  late final _notes = TextEditingController(text: _initial.notes);
+
+  /// O resumo de "Mais detalhes", fechado: o que vale, ou o que tem lá.
+  String _moreSummary(AppLocalizations l10n) {
+    final parts = [
+      if (!_pourOver) ...[
+        if (_basketSize case final size?) basketSizeLabel(l10n, size),
+        if (_basketWall case final wall?) basketWallShort(l10n, wall),
+      ],
+      if (_temperature.text.trim().isNotEmpty) '${_temperature.text.trim()} °C',
+      if (!_pourOver && _drink != null) drinkLabel(l10n, _drink!),
+    ];
+    if (parts.isNotEmpty) return parts.join(' · ');
+    return _pourOver ? l10n.pourOverMoreDetailsHint : l10n.shotMoreDetailsHint;
+  }
+
+  Widget _option({
+    required BrewArt art,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    String? hint,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = AppColors.of(context);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected
+              ? colors.highlightContainer
+              : scheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: selected ? colors.highlight : scheme.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+              child: Column(
+                spacing: 2,
+                children: [
+                  BrewArtView(art),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  if (hint != null)
+                    Text(
+                      hint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  _DrinkGroup get _drinkGroup => switch (_drink) {
+    null => _DrinkGroup.pure,
+    Drink.espressoTonic => _DrinkGroup.tonic,
+    final d when isWaterDrink(d) => _DrinkGroup.water,
+    _ => _DrinkGroup.milk,
+  };
+
+  void _pickGroup(_DrinkGroup group) => setState(() {
+    if (group == _drinkGroup) return;
+    _drink = switch (group) {
+      _DrinkGroup.pure => null,
+      _DrinkGroup.water => Drink.americano,
+      _DrinkGroup.milk => Drink.cappuccino,
+      _DrinkGroup.tonic => Drink.espressoTonic,
+    };
+  });
+
+  Widget _moreDetails(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _moreOpen = !_moreOpen),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Row(
+                children: [
+                  Icon(_moreOpen ? Icons.remove : Icons.add),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.shotMoreDetails,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        if (!_moreOpen) Text(_moreSummary(l10n), style: muted),
+                      ],
+                    ),
+                  ),
+                  Icon(_moreOpen ? Icons.expand_less : Icons.expand_more),
+                ],
+              ),
+            ),
+          ),
+          if (_moreOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  // O filtro do porta-filtro é só do espresso (#63), como ele
+                  // é: a cesta rasa ou funda e o fundo da cesta. Tocar de novo
+                  // na escolhida tira a escolha (#33).
+                  if (!_pourOver) ...[
+                    MenuLabel(l10n.shotBasketTitle),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        for (final size in BasketSize.values)
+                          _option(
+                            art: basketArt(size),
+                            label: basketSizeLabel(l10n, size),
+                            hint: switch (size) {
+                              BasketSize.oneCup => l10n.basketOneCupHint,
+                              BasketSize.twoCups => l10n.basketTwoCupsHint,
+                            },
+                            selected: _basketSize == size,
+                            onTap: () => setState(
+                              () => _basketSize = _basketSize == size
+                                  ? null
+                                  : size,
+                            ),
+                          ),
+                      ],
+                    ),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        for (final wall in BasketWall.values)
+                          _option(
+                            art: wallArt(wall),
+                            label: basketWallLabel(l10n, wall),
+                            hint: switch (wall) {
+                              BasketWall.singleWall =>
+                                l10n.basketSingleWallHint,
+                              BasketWall.doubleWall =>
+                                l10n.basketDoubleWallHint,
+                            },
+                            selected: _basketWall == wall,
+                            onTap: () => setState(
+                              () => _basketWall = _basketWall == wall
+                                  ? null
+                                  : wall,
+                            ),
+                          ),
+                      ],
+                    ),
+                    Text(l10n.shotBasketHint, style: muted),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            MenuLabel(l10n.shotTemperatureShort),
+                            Text(l10n.shotTemperatureHint, style: muted),
+                          ],
+                        ),
+                      ),
+                      _dial(
+                        l10n,
+                        _Part.temperature,
+                        size: 76,
+                        showLabel: false,
+                      ),
+                    ],
+                  ),
+                  // A bebida é só do espresso (#94), cada uma no seu copo.
+                  if (!_pourOver) ...[
+                    MenuLabel(l10n.shotDrinkLabel),
+                    Row(
+                      spacing: 6,
+                      children: [
+                        for (final group in _DrinkGroup.values)
+                          _option(
+                            art: switch (group) {
+                              _DrinkGroup.pure => BrewArt.drinkPure,
+                              _DrinkGroup.water => BrewArt.drinkWater,
+                              _DrinkGroup.milk => BrewArt.drinkMilk,
+                              _DrinkGroup.tonic => BrewArt.drinkTonic,
+                            },
+                            label: switch (group) {
+                              _DrinkGroup.pure => l10n.drinkGroupPure,
+                              _DrinkGroup.water => l10n.drinkGroupWaterShort,
+                              _DrinkGroup.milk => l10n.drinkGroupMilkShort,
+                              _DrinkGroup.tonic => l10n.drinkGroupTonic,
+                            },
+                            selected: _drinkGroup == group,
+                            onTap: () => _pickGroup(group),
+                          ),
+                      ],
+                    ),
+                    if (_drink != null)
+                      DrinkFields(
+                        drink: _drink,
+                        choices: [
+                          for (final d in Drink.values)
+                            if (switch (_drinkGroup) {
+                              _DrinkGroup.water =>
+                                isWaterDrink(d) && d != Drink.espressoTonic,
+                              _DrinkGroup.tonic => d == Drink.espressoTonic,
+                              _ => !isWaterDrink(d),
+                            })
+                              d,
+                        ],
+                        amount: _milkAmount,
+                        unit: _milkUnit,
+                        milkId: _milkId,
+                        foam: _foam,
+                        milks: milksByName(widget.data),
+                        milkPicks: _milkPicks,
+                        amountError: _error(
+                          ShotFieldProblem.milk,
+                          l10n.shotMilkError,
+                        ),
+                        onDrink: (drink) => setState(() => _drink = drink),
+                        onUnit: (unit) => setState(() => _milkUnit = unit),
+                        onMilk: (id) => setState(() => _milkId = id),
+                        onNewMilk: _newMilk,
+                        onFoam: (foam) => setState(() => _foam = foam),
+                        water: _water,
+                        waterError: _error(
+                          ShotFieldProblem.water,
+                          l10n.shotWaterError,
+                        ),
+                      ),
+                  ],
+                  TextField(
+                    controller: _notes,
+                    minLines: 2,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l10n.shotNotesLabel,
+                      hintText: l10n.shotNotesFormHint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final grinders = grindersByName(widget.data);
     final ratio = _draft.ratio;
-    const gap = SizedBox(height: 16);
-    final grams = l10n.unitGrams;
+    const gap = SizedBox(height: 14);
     final source = _source;
+    final errors = _errors(l10n);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -447,13 +1087,22 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: _save, child: Text(l10n.actionSave)),
-          const SizedBox(width: 8),
-        ],
+      ),
+      // O botão grande embaixo, ao alcance do polegar (#142).
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: BigButton(label: l10n.actionSave, onPressed: _save),
+            ),
+          ),
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           Center(
             child: ConstrainedBox(
@@ -500,23 +1149,17 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       ),
                     ),
                   ),
-                  gap,
-                  if (source != null) ...[
-                    // A dica de dial-in da extração de onde esta partiu (#78).
+                  // A dica de dial-in da extração de onde esta partiu (#78).
+                  if (source != null)
                     if (dialInAdvice(source, ground: widget.bean.ground)
                         case final advice?) ...[
                       const SizedBox(height: 8),
                       DialInTipBox(advice: advice, shot: source),
                     ],
-                    gap,
-                  ],
-                  // O estilo no topo da receita do espresso (#131).
+                  gap,
+                  // O estilo no topo da receita do espresso (#131), com o
+                  // alvo dele embaixo.
                   if (!_pourOver) ...[
-                    Text(
-                      l10n.shotStyleLabel,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
                     Semantics(
                       label: l10n.shotStyleLabel,
                       container: true,
@@ -534,51 +1177,66 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                             setState(() => _style = chosen.single),
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.shotTargets(
+                        formatSecondsRange(espressoTargetSeconds(_style)),
+                        formatRatioRange(l10n, espressoTargetRatio(_style)),
+                      ),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                     gap,
                   ],
-                  _StepperField(
-                    controller: _dose,
-                    label: _pourOver
-                        ? l10n.pourOverDoseLabel
-                        : l10n.shotDoseLabel,
-                    unit: grams,
-                    decimal: true,
-                    minusLabel: _pourOver
-                        ? l10n.pourOverDoseLess
-                        : l10n.shotDoseLess,
-                    plusLabel: _pourOver
-                        ? l10n.pourOverDoseMore
-                        : l10n.shotDoseMore,
-                    onMinus: () => _stepGrams(_dose, -_doseStep),
-                    onPlus: () => _stepGrams(_dose, _doseStep),
-                    onChanged: () => setState(() => _edited(_dose)),
-                    errorText: _error(
-                      ShotFieldProblem.dose,
-                      _pourOver ? l10n.pourOverDoseError : l10n.shotDoseError,
+                  MenuLabel(l10n.shotRecipeTitle),
+                  const SizedBox(height: 6),
+                  // A receita como num cardápio: tocar numa linha abre o
+                  // dial grande daquele valor.
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Column(
+                        children: [
+                          _row(l10n, _Part.dose),
+                          _row(
+                            l10n,
+                            _Part.yield,
+                            extra: ratio == null
+                                ? null
+                                : formatRatio(l10n, ratio),
+                          ),
+                          _row(l10n, _Part.time),
+                          if (!_ground) _row(l10n, _Part.grind),
+                        ],
+                      ),
                     ),
                   ),
                   gap,
-                  _StepperField(
-                    controller: _yield,
-                    label: _pourOver
-                        ? l10n.pourOverWaterLabel
-                        : l10n.shotYieldLabel,
-                    unit: grams,
-                    decimal: true,
-                    minusLabel: _pourOver
-                        ? l10n.pourOverWaterLess
-                        : l10n.shotYieldLess,
-                    plusLabel: _pourOver
-                        ? l10n.pourOverWaterMore
-                        : l10n.shotYieldMore,
-                    onMinus: () => _stepGrams(_yield, -_yieldStep),
-                    onPlus: () => _stepGrams(_yield, _yieldStep),
-                    onChanged: () => setState(() => _edited(_yield)),
-                    errorText: _error(
-                      ShotFieldProblem.yield,
-                      _pourOver ? l10n.pourOverWaterError : l10n.shotYieldError,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final part in _dials)
+                        Flexible(child: _dial(l10n, part)),
+                    ],
                   ),
+                  for (final error in errors)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        error,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.error,
+                        ),
+                      ),
+                    ),
                   if (_suggestion case final suggestion?) ...[
                     const SizedBox(height: 12),
                     _PourOverSuggestionCard(
@@ -595,214 +1253,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: scheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 4,
-                        ),
-                        child: Text.rich(
-                          TextSpan(
-                            text: '${l10n.shotRatioLabel}  ',
-                            children: [
-                              TextSpan(
-                                text: ratio == null
-                                    ? '—'
-                                    : formatRatio(l10n, ratio),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSecondaryContainer,
-                                ),
-                              ),
-                              // O alvo do estilo, ao lado (#131).
-                              if (!_pourOver)
-                                TextSpan(
-                                  text:
-                                      '  ·  ${l10n.shotRatioTarget(formatRatioRange(l10n, espressoTargetRatio(_style)))}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSecondaryContainer,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          style: TextStyle(color: scheme.onSecondaryContainer),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (_pourOver)
-                    TextField(
-                      controller: _time,
-                      keyboardType: TextInputType.datetime,
-                      decoration: InputDecoration(
-                        labelText: l10n.pourOverTimeLabel,
-                        hintText: 'm:ss',
-                        helperText: l10n.pourOverTimeHelper,
-                        errorText: _error(
-                          ShotFieldProblem.time,
-                          l10n.pourOverTimeError,
-                        ),
-                      ),
-                    )
-                  else
-                    _StepperField(
-                      controller: _time,
-                      label: l10n.shotTimeLabel,
-                      unit: l10n.unitSeconds,
-                      decimal: false,
-                      minusLabel: l10n.shotTimeLess,
-                      plusLabel: l10n.shotTimeMore,
-                      onMinus: () => _stepSeconds(-1),
-                      onPlus: () => _stepSeconds(1),
-                      onChanged: () {},
-                      helperText: switch (_timeReference) {
-                        final seconds? when _startsFromReference =>
-                          l10n.shotTimeReference(seconds),
-                        final seconds? => l10n.shotTimeLast(seconds),
-                        null => null,
-                      },
-                      errorText: _error(
-                        ShotFieldProblem.time,
-                        l10n.shotTimeError,
-                      ),
-                    ),
                   gap,
-                  if (_ground)
-                    const SizedBox.shrink()
-                  else if (grinders.isEmpty) ...[
-                    TextField(
-                      controller: _grind,
-                      decoration: InputDecoration(
-                        labelText: l10n.shotGrindLabel,
-                        hintText: l10n.shotGrindHint,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => context.go(Routes.grinders),
-                        child: Text(l10n.shotNoGrinder),
-                      ),
-                    ),
-                  ] else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Com um moedor só, ele já vem escolhido: sem lista.
-                        if (grinders.length > 1) ...[
-                          Expanded(
-                            flex: 3,
-                            child: DropdownButtonFormField<String?>(
-                              initialValue: _grinderId,
-                              isExpanded: true,
-                              decoration: InputDecoration(
-                                labelText: l10n.shotGrinderLabel,
-                              ),
-                              items: [
-                                DropdownMenuItem(
-                                  child: Text(l10n.shotGrinderNone),
-                                ),
-                                for (final g in grinders)
-                                  DropdownMenuItem(
-                                    value: g.id,
-                                    child: Text(
-                                      g.name,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (id) =>
-                                  setState(() => _grinderId = id),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                        ],
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            controller: _grind,
-                            decoration: InputDecoration(
-                              labelText: grinders.length == 1
-                                  ? l10n.shotGrindOn(grinders.single.name)
-                                  : l10n.shotGrindLabel,
-                              hintText: l10n.shotGrindHint,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  if (_pourOver && !_ground) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.pourOverGrindHint,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  // O filtro do porta-filtro é só do espresso (#63).
-                  if (!_pourOver) ...[
-                    // Sem moedor, o filtro vem logo depois do tempo.
-                    if (!_ground) gap,
-                    _BasketField(
-                      size: _basketSize,
-                      wall: _basketWall,
-                      onSize: (size) => setState(() => _basketSize = size),
-                      onWall: (wall) => setState(() => _basketWall = wall),
-                    ),
-                  ],
-                  if (!_ground || !_pourOver) gap,
-                  TextField(
-                    controller: _temperature,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      labelText: l10n.shotTemperatureLabel,
-                      suffixText: '°C',
-                      errorText: _error(
-                        ShotFieldProblem.temperature,
-                        l10n.shotTemperatureError(
-                          minTemperatureC,
-                          maxTemperatureC,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // A bebida com leite é só do espresso (#94).
-                  if (!_pourOver) ...[
-                    gap,
-                    DrinkFields(
-                      drink: _drink,
-                      amount: _milkAmount,
-                      unit: _milkUnit,
-                      milkId: _milkId,
-                      foam: _foam,
-                      milks: milksByName(widget.data),
-                      milkPicks: _milkPicks,
-                      amountError: _error(
-                        ShotFieldProblem.milk,
-                        l10n.shotMilkError,
-                      ),
-                      onDrink: (drink) => setState(() => _drink = drink),
-                      onUnit: (unit) => setState(() => _milkUnit = unit),
-                      onMilk: (id) => setState(() => _milkId = id),
-                      onNewMilk: _newMilk,
-                      onFoam: (foam) => setState(() => _foam = foam),
-                      water: _water,
-                      waterError: _error(
-                        ShotFieldProblem.water,
-                        l10n.shotWaterError,
-                      ),
-                    ),
-                  ],
+                  _moreDetails(l10n),
                 ],
               ),
             ),
@@ -813,146 +1265,11 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   }
 }
 
-/// Um número com botões −/+ dos lados (área de toque de 48 px).
-class _StepperField extends StatelessWidget {
-  const _StepperField({
-    required this.controller,
-    required this.label,
-    required this.unit,
-    required this.decimal,
-    required this.minusLabel,
-    required this.plusLabel,
-    required this.onMinus,
-    required this.onPlus,
-    required this.onChanged,
-    required this.errorText,
-    this.helperText,
-  });
+/// Os valores da receita que têm dial (#142).
+enum _Part { dose, yield, time, grind, temperature }
 
-  final TextEditingController controller;
-  final String label;
-  final String unit;
-
-  /// Aceita vírgula ou ponto (gramas); senão, só inteiros (segundos).
-  final bool decimal;
-  final String minusLabel;
-  final String plusLabel;
-  final VoidCallback onMinus;
-  final VoidCallback onPlus;
-  final VoidCallback onChanged;
-  final String? errorText;
-
-  /// Uma dica embaixo do campo (o tempo de referência).
-  final String? helperText;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      IconButton.outlined(
-        tooltip: minusLabel,
-        onPressed: onMinus,
-        icon: const Icon(Icons.remove),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: TextField(
-          controller: controller,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge,
-          keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(
-              decimal ? RegExp('[0-9.,]') : RegExp('[0-9]'),
-            ),
-          ],
-          onChanged: (_) => onChanged(),
-          decoration: InputDecoration(
-            labelText: label,
-            suffixText: unit,
-            // O número vai na serifa (#140); a unidade, no texto normal.
-            suffixStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            errorText: errorText,
-            helperText: helperText,
-          ),
-        ),
-      ),
-      const SizedBox(width: 8),
-      IconButton.outlined(
-        tooltip: plusLabel,
-        onPressed: onPlus,
-        icon: const Icon(Icons.add),
-      ),
-    ],
-  );
-}
-
-/// O filtro (#33): tamanho e parede, cada um opcional. Tocar de novo na
-/// opção escolhida tira a escolha (`emptySelectionAllowed`).
-class _BasketField extends StatelessWidget {
-  const _BasketField({
-    required this.size,
-    required this.wall,
-    required this.onSize,
-    required this.onWall,
-  });
-
-  final BasketSize? size;
-  final BasketWall? wall;
-  final ValueChanged<BasketSize?> onSize;
-  final ValueChanged<BasketWall?> onWall;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.shotBasketTitle, style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
-        Semantics(
-          label: l10n.shotBasketSizeLabel,
-          container: true,
-          child: SegmentedButton<BasketSize>(
-            segments: [
-              for (final s in BasketSize.values)
-                ButtonSegment(value: s, label: Text(basketSizeLabel(l10n, s))),
-            ],
-            selected: {?size},
-            emptySelectionAllowed: true,
-            showSelectedIcon: false,
-            onSelectionChanged: (chosen) => onSize(chosen.firstOrNull),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          label: l10n.shotBasketWallLabel,
-          container: true,
-          child: SegmentedButton<BasketWall>(
-            segments: [
-              for (final w in BasketWall.values)
-                ButtonSegment(value: w, label: Text(basketWallLabel(l10n, w))),
-            ],
-            selected: {?wall},
-            emptySelectionAllowed: true,
-            showSelectedIcon: false,
-            onSelectionChanged: (chosen) => onWall(chosen.firstOrNull),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          l10n.shotBasketHint,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
+/// Os copos da bebida (#142): só o espresso, com água, com leite, tônica.
+enum _DrinkGroup { pure, water, milk, tonic }
 
 /// O ponto de partida do coado: a água sugerida, com o botão para usar.
 /// A sugestão do coado (#63, #70): o ponto de partida (1:16) ou a
