@@ -30,6 +30,11 @@ const ({int min, int max}) frenchPressTargetSeconds = (min: 240, max: 300);
     ? frenchPressTargetSeconds
     : pourOverTargetSeconds;
 
+/// O alvo de tempo de uma extração: o do estilo no espresso, o do método
+/// no coado e na prensa.
+({int min, int max}) targetSeconds(BrewMethod method, EspressoStyle style) =>
+    method.brewed ? brewTargetSeconds(method) : espressoTargetSeconds(style);
+
 /// O carimbo do espresso (#143): como ficou em relação ao alvo do estilo.
 enum ShotStamp {
   /// No tempo e na proporção do estilo.

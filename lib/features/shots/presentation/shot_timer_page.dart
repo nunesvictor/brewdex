@@ -7,11 +7,14 @@ import 'package:brewdex/core/web/browser.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
+import 'package:brewdex/features/shots/domain/brew_guide.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/brew_guide_view.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/shots/presentation/timer_art.dart';
 import 'package:brewdex/features/tasting/domain/dial_in.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +30,9 @@ typedef ShotTimerSetup = ({
   double yieldGrams,
   String? grinder,
   String? grindSetting,
+
+  /// Com o guia do método (#145): as etapas na hora certa.
+  bool guide,
 });
 
 /// O que o cronômetro devolve: o tempo, o rendimento da balança (no
@@ -53,14 +59,22 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   DateTime? _stoppedAt;
   Timer? _ticker;
 
+  /// O guia (#145): as etapas, as de antes marcadas como feitas e a da vez
+  /// no último tique (para vibrar quando troca).
+  late final List<TimedStep> _steps = brewGuide(
+    widget.setup.method,
+    target: _target,
+  );
+  final Set<int> _done = {};
+  int? _lastStep;
+
   /// Coado ou prensa: o tempo em m:ss, sem perguntar o rendimento.
   bool get _brewed => widget.setup.method.brewed;
 
   bool get _press => widget.setup.method == BrewMethod.frenchPress;
 
-  ({int min, int max}) get _target => _brewed
-      ? brewTargetSeconds(widget.setup.method)
-      : espressoTargetSeconds(widget.setup.style);
+  ({int min, int max}) get _target =>
+      targetSeconds(widget.setup.method, widget.setup.style);
 
   /// Uma volta do anel: um pouco mais que o fim do alvo.
   double get _lap => _target.max * 1.06;
@@ -80,11 +94,21 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       _startedAt = _now();
       _stoppedAt = null;
     });
-    _ticker = Timer.periodic(
-      const Duration(milliseconds: 200),
-      (_) => setState(() {}),
-    );
+    _lastStep = currentGuideStep(_steps, 0);
+    _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
     keepScreenOn(on: true);
+  }
+
+  /// Um tique: redesenha e, com o guia, vibra de leve quando a etapa
+  /// troca.
+  void _tick() {
+    setState(() {});
+    if (!widget.setup.guide) return;
+    final step = currentGuideStep(_steps, _seconds);
+    if (step != _lastStep) {
+      _lastStep = step;
+      unawaited(HapticFeedback.mediumImpact());
+    }
   }
 
   void _halt() {
@@ -138,6 +162,66 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     ));
   }
 
+  /// O guia (#145). Parado, as etapas de antes (tocar marca como feita) e
+  /// a primeira com hora, a do "Começar"; contando, a etapa da vez em
+  /// destaque e a próxima numa linha.
+  Widget _guide(AppLocalizations l10n) {
+    final setup = widget.setup;
+    final now = currentGuideStep(_steps, _seconds);
+    if (_startedAt == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        children: [
+          Center(child: MenuLabel(l10n.guideBefore)),
+          const SizedBox(height: 8),
+          for (final (i, s) in _steps.indexed)
+            if (i <= now)
+              GuideStepTile(
+                number: i + 1,
+                title: guideTitle(l10n, s.step, setup),
+                hint: guideHint(l10n, s.step, setup),
+                mark: switch (i) {
+                  _ when _done.contains(i) => GuideMark.done,
+                  _ when i == now => GuideMark.now,
+                  _ => GuideMark.todo,
+                },
+                onTap: i == now
+                    ? null
+                    : () => setState(
+                        () =>
+                            _done.contains(i) ? _done.remove(i) : _done.add(i),
+                      ),
+              ),
+        ],
+      );
+    }
+    final step = _steps[now].step;
+    final next = now + 1 < _steps.length ? _steps[now + 1] : null;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      children: [
+        GuideNowCard(
+          kicker: l10n.guideNow(now + 1, _steps.length),
+          title: guideTitle(l10n, step, setup),
+          hint: guideHint(l10n, step, setup),
+        ),
+        if (next case (:final step, at: final at?)) ...[
+          const SizedBox(height: 10),
+          Text(
+            l10n.guideNext(
+              _brewed ? formatMinSec(at) : '$at s',
+              guideTitle(l10n, step, setup),
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _halt();
@@ -182,6 +266,8 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       },
       _ => l10n.timerStopped,
     };
+    // O guia só enquanto não parou: parado, vem a folha do fim.
+    final guide = setup.guide && _stoppedAt == null;
     final range = _brewed
         ? '${formatMinSec(target.min)}–${formatMinSec(target.max)}'
         : formatSecondsRange(target);
@@ -210,10 +296,11 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
                   const SizedBox(height: 12),
                   TimerArt(
                     // Até 300, e sem passar de 40% da altura (telas baixas).
+                    // Com o guia, menor, para as etapas caberem.
                     size: [
                       MediaQuery.sizeOf(context).width - 48,
-                      MediaQuery.sizeOf(context).height * .4,
-                      300.0,
+                      MediaQuery.sizeOf(context).height * (guide ? .26 : .4),
+                      if (guide) 220.0 else 300.0,
                     ].reduce((a, b) => a < b ? a : b),
                     method: setup.method,
                     progress: seconds / _lap,
@@ -245,20 +332,24 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.numbers(theme.textTheme.bodyLarge)
-                          ?.copyWith(
-                            fontStyle: FontStyle.italic,
-                            fontWeight: FontWeight.w400,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                  if (guide)
+                    Expanded(child: _guide(l10n))
+                  else ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(
+                        hint,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.numbers(theme.textTheme.bodyLarge)
+                            ?.copyWith(
+                              fontStyle: FontStyle.italic,
+                              fontWeight: FontWeight.w400,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                      ),
                     ),
-                  ),
-                  const Spacer(),
+                    const Spacer(),
+                  ],
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: _startedAt == null

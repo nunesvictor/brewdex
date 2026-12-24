@@ -4,6 +4,7 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
@@ -18,10 +19,13 @@ import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/milks/domain/milk_rules.dart';
 import 'package:brewdex/features/milks/presentation/milks_page.dart';
+import 'package:brewdex/features/shots/data/guide_storage.dart';
+import 'package:brewdex/features/shots/domain/brew_guide.dart';
 import 'package:brewdex/features/shots/domain/roast_hint.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/brew_art.dart';
+import 'package:brewdex/features/shots/presentation/brew_guide_view.dart';
 import 'package:brewdex/features/shots/presentation/drink_fields.dart';
 import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/shots/presentation/roast_hint_box.dart';
@@ -231,6 +235,33 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// cronômetro. Sem cronômetro (e editando), o tempo é digitado.
   late bool _timed = widget.shot == null;
 
+  /// A primeira extração desse método, em qualquer grão (#145): o card do
+  /// método vira um convite e o cronômetro mostra as etapas.
+  late final bool _firstOfMethod =
+      widget.shot == null && isFirstOfMethod(widget.data.shots, _method);
+
+  /// O cronômetro mostra as etapas: na primeira vez do método ou com a
+  /// chave do "Como fazer" ligada.
+  bool get _guided =>
+      _firstOfMethod || ref.read(guidesProvider).contains(_method);
+
+  /// A receita como o cronômetro e o guia a leem. Sem dose ou água ainda
+  /// (só no "Como fazer"), vale a receita de partida do método.
+  ShotTimerSetup _setup(AppLocalizations l10n) {
+    final grind = _grind.text.trim();
+    final start = guideRecipe(_method);
+    return (
+      kicker: '${beanTitle(widget.bean)} · ${_methodTitle(l10n)}',
+      method: _method,
+      style: _style,
+      dose: _number(_Part.dose) ?? start.dose,
+      yieldGrams: _number(_Part.yield) ?? start.water,
+      grinder: grinderById(widget.data, _grinderId)?.name,
+      grindSetting: grind.isEmpty ? null : grind,
+      guide: _guided,
+    );
+  }
+
   /// Os controladores são `late`: criados no primeiro `build`, quando o
   /// idioma da tela já existe.
   String? _grams(double? grams) => grams == null ? null : _format(grams);
@@ -306,22 +337,11 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     final problems = checkShot(_draft).difference({ShotFieldProblem.time});
     setState(() => _problems = problems);
     if (problems.isNotEmpty) return;
-    final l10n = context.l10n;
-    final grind = _grind.text.trim();
+    final setup = _setup(context.l10n);
     final result = await Navigator.of(context).push<ShotTimerResult>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => ShotTimerPage(
-          setup: (
-            kicker: '${beanTitle(widget.bean)} · ${_methodTitle(l10n)}',
-            method: _method,
-            style: _style,
-            dose: _number(_Part.dose)!,
-            yieldGrams: _number(_Part.yield)!,
-            grinder: grinderById(widget.data, _grinderId)?.name,
-            grindSetting: grind.isEmpty ? null : grind,
-          ),
-        ),
+        builder: (_) => ShotTimerPage(setup: setup),
       ),
     );
     if (result == null || !mounted) return;
@@ -1166,6 +1186,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   if (_timed)
                     BigButton(
                       label: switch (_method) {
+                        _ when _firstOfMethod => l10n.guideStartWith,
                         BrewMethod.espresso => l10n.shotStart,
                         BrewMethod.pourOver => l10n.pourOverStart,
                         BrewMethod.frenchPress => l10n.frenchPressStart,
@@ -1213,7 +1234,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   // onde veio a receita.
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: _startsFromReference
+                      color: _startsFromReference || _firstOfMethod
                           ? AppColors.of(context).highlightContainer
                           : scheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(10),
@@ -1229,7 +1250,44 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                               spacing: 4,
                               children: [
                                 MenuLabel(_methodTitle(l10n)),
+                                if (_firstOfMethod) ...[
+                                  Text(
+                                    switch (_method) {
+                                      BrewMethod.espresso =>
+                                        l10n.guideFirstEspresso,
+                                      BrewMethod.pourOver =>
+                                        l10n.guideFirstPourOver,
+                                      BrewMethod.frenchPress =>
+                                        l10n.guideFirstFrenchPress,
+                                    },
+                                    style: AppFonts.numbers(
+                                      theme.textTheme.titleMedium,
+                                    ),
+                                  ),
+                                  Text(
+                                    l10n.guideFirstHint,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
                                 if (source != null) _sourceLine(l10n, source),
+                                // Nas outras vezes, o guia fica à mão.
+                                if (!_firstOfMethod && widget.shot == null)
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.menu_book_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.guideHowTo),
+                                      onPressed: () =>
+                                          showHowTo(context, _setup(l10n)),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
