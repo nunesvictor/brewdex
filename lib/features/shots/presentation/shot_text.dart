@@ -1,8 +1,10 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
+import 'package:brewdex/core/widgets/stamp.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/tasting/domain/dial_in.dart';
 import 'package:intl/intl.dart';
 
 /// Gramas com uma casa decimal, no formato do idioma (18,5 em pt).
@@ -238,3 +240,12 @@ String? drinkTag(AppLocalizations l10n, Shot shot) {
 /// Um alvo de tempo em segundos: "25–32" (#142).
 String formatSecondsRange(({int min, int max}) range) =>
     '${range.min}–${range.max}';
+
+/// O carimbo de uma extração (#143, #144), já com a cor: no alvo no tom de
+/// carimbo, o resto como aviso.
+Stamp stampFor(AppLocalizations l10n, ShotStamp stamp) => Stamp(switch (stamp) {
+  ShotStamp.onTarget => l10n.stampOnTarget,
+  ShotStamp.fast => l10n.stampFast,
+  ShotStamp.slow => l10n.stampSlow,
+  ShotStamp.offStyle => l10n.stampOffStyle,
+}, warning: stamp != ShotStamp.onTarget);

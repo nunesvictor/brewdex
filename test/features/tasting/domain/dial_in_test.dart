@@ -266,4 +266,25 @@ void main() {
       isNull,
     );
   });
+
+  test('o carimbo de uma extração salva (#144)', () {
+    final shot = Shot(
+      id: 's',
+      beanId: 'b',
+      doseGrams: 18,
+      yieldGrams: 36,
+      createdAt: DateTime.utc(2026),
+    );
+    expect(shotStamp(shot), isNull);
+    expect(shotStamp(shot.copyWith(timeSeconds: 28)), ShotStamp.onTarget);
+    expect(shotStamp(shot.copyWith(timeSeconds: 20)), ShotStamp.fast);
+    final pourOver = shot.copyWith(
+      method: BrewMethod.pourOver,
+      doseGrams: 15,
+      yieldGrams: 250,
+    );
+    expect(shotStamp(pourOver.copyWith(timeSeconds: 120)), ShotStamp.fast);
+    expect(shotStamp(pourOver.copyWith(timeSeconds: 200)), ShotStamp.onTarget);
+    expect(shotStamp(pourOver.copyWith(timeSeconds: 300)), ShotStamp.slow);
+  });
 }

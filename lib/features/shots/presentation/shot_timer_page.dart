@@ -7,7 +7,6 @@ import 'package:brewdex/core/web/browser.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
-import 'package:brewdex/core/widgets/stamp.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
@@ -350,16 +349,11 @@ class _YieldSheet extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final ratio = grams / setup.dose;
-    final stamp = switch (espressoStamp(
+    final stamp = espressoStamp(
       seconds: seconds,
       ratio: ratio,
       style: setup.style,
-    )) {
-      ShotStamp.onTarget => l10n.stampOnTarget,
-      ShotStamp.fast => l10n.stampFast,
-      ShotStamp.slow => l10n.stampSlow,
-      ShotStamp.offStyle => l10n.stampOffStyle,
-    };
+    );
     final value = formatGrams(l10n, grams);
     return SafeArea(
       child: Padding(
@@ -389,7 +383,7 @@ class _YieldSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                Stamp(stamp),
+                stampFor(l10n, stamp),
               ],
             ),
             const SizedBox(height: 12),

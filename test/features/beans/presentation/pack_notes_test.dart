@@ -97,9 +97,11 @@ void main() {
 
     expect(find.text(enText.packNotesHint), findsOneWidget);
     await tap(tester, find.text(enText.packNotesChoose));
-    await tap(tester, find.text(enText.flavorGroupChocolate));
     await tap(tester, find.text(enText.flavorDarkChocolate));
+    await tap(tester, find.text(enText.flavorHoney));
     await tap(tester, find.text(enText.flavorsDone));
+    // Tira o mel pelo ✕.
+    await tap(tester, find.byTooltip(enText.flavorRemove(enText.flavorHoney)));
     await tap(tester, find.text(enText.actionSave));
 
     expect(beanById(savedData(store), 'b2')!.packNotes, ['darkChocolate']);

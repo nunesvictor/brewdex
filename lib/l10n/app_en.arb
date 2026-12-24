@@ -609,10 +609,6 @@
   "@shotNotesLabel": {
     "description": "Shots (#8)."
   },
-  "shotNotesHint": "How was it? Sour, bitter, sweet…",
-  "@shotNotesHint": {
-    "description": "Shots (#8)."
-  },
   "referenceRecipe": "{dose} g → {yield} g in {seconds} s",
   "@referenceRecipe": {
     "description": "Reference recipe (#9).",
@@ -1554,14 +1550,6 @@
   "@flavorRubber": {
     "description": "Flavor wheel (#75)."
   },
-  "tastingTitle": "Tasting",
-  "@tastingTitle": {
-    "description": "Tasting (#76)."
-  },
-  "tastingOptional": "optional",
-  "@tastingOptional": {
-    "description": "Tasting (#76)."
-  },
   "tasteAcidity": "Acidity",
   "@tasteAcidity": {
     "description": "Tasting (#76)."
@@ -1674,15 +1662,6 @@
   "@flavorsDone": {
     "description": "Tasting (#76)."
   },
-  "flavorsChosen": "{count, plural, =0{none chosen} =1{1 chosen} other{{count} chosen}}",
-  "@flavorsChosen": {
-    "description": "Tasting (#76).",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "flavorRemove": "Remove {flavor}",
   "@flavorRemove": {
     "description": "Tasting (#76).",
@@ -1791,10 +1770,6 @@
   "dialInLabel": "Tip",
   "@dialInLabel": {
     "description": "Dial-in tip (#78)."
-  },
-  "tastingPageTitle": "Rate",
-  "@tastingPageTitle": {
-    "description": "Title of the screen that rates a shot after drinking it (#88)."
   },
   "shotTaste": "Rate",
   "@shotTaste": {
@@ -2673,5 +2648,79 @@
   "stampOffStyle": "off style",
   "@stampOffStyle": {
     "description": "O cronômetro da extração (#143)."
+  },
+  "tastingHowWasIt": "How was it?",
+  "@tastingHowWasIt": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "tastingLater": "Later",
+  "@tastingLater": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceTitle": "Balance",
+  "@balanceTitle": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceSourShort": "Sour",
+  "@balanceSourShort": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceEvenShort": "Balanced",
+  "@balanceEvenShort": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceBitterShort": "Bitter",
+  "@balanceBitterShort": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceVerySour": "Very sour",
+  "@balanceVerySour": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceSour": "Sour",
+  "@balanceSour": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceEven": "Balanced",
+  "@balanceEven": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceBitter": "Bitter",
+  "@balanceBitter": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceVeryBitter": "Very bitter",
+  "@balanceVeryBitter": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "balanceHidden": "{drink}: no balance and no tip, because the drink hides the sour and the bitter.",
+  "@balanceHidden": {
+    "description": "O \"Como ficou?\" por toques (#144).",
+    "placeholders": {
+      "drink": {
+        "type": "String"
+      }
+    }
+  },
+  "tastingNotesTitle": "Notes",
+  "@tastingNotesTitle": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "flavorWheelOpen": "flavor wheel",
+  "@flavorWheelOpen": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "flavorWheelTitle": "Flavor wheel",
+  "@flavorWheelTitle": {
+    "description": "O \"Como ficou?\" por toques (#144)."
+  },
+  "flavorWheelFromPack": "From the bag: {notes}",
+  "@flavorWheelFromPack": {
+    "description": "O \"Como ficou?\" por toques (#144).",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
   }
 }
