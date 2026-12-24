@@ -24,7 +24,9 @@ class BalanceSlider extends StatelessWidget {
   });
 
   final Balance? value;
-  final ValueChanged<Balance> onChanged;
+
+  /// Sem ele, só mostra (o detalhe da extração, #147).
+  final ValueChanged<Balance>? onChanged;
 
   static const double _bean = 30;
 
@@ -40,7 +42,7 @@ class BalanceSlider extends StatelessWidget {
       label: l10n.balanceTitle,
       container: true,
       value: value == null ? null : balanceLabel(l10n, value),
-      slider: true,
+      slider: onChanged != null,
       // Sem ponto, sem valor: o primeiro passo cai perto do meio.
       increasedValue: index == null
           ? null
@@ -48,10 +50,12 @@ class BalanceSlider extends StatelessWidget {
       decreasedValue: index == null
           ? null
           : balanceLabel(l10n, Balance.values[(index - 1).clamp(0, last)]),
-      onIncrease: () =>
-          onChanged(Balance.values[((index ?? 1) + 1).clamp(0, last)]),
-      onDecrease: () =>
-          onChanged(Balance.values[((index ?? 3) - 1).clamp(0, last)]),
+      onIncrease: onChanged == null
+          ? null
+          : () => onChanged!(Balance.values[((index ?? 1) + 1).clamp(0, last)]),
+      onDecrease: onChanged == null
+          ? null
+          : () => onChanged!(Balance.values[((index ?? 3) - 1).clamp(0, last)]),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,7 +65,7 @@ class BalanceSlider extends StatelessWidget {
               // Os pontos ficam entre as bordas, meio grão para dentro.
               final width = constraints.maxWidth - _bean;
               double xOf(int i) => _bean / 2 + width * i / last;
-              void pick(Offset local) => onChanged(
+              void pick(Offset local) => onChanged?.call(
                 Balance.values[((local.dx - _bean / 2) / width * last)
                     .round()
                     .clamp(0, last)],

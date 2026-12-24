@@ -210,12 +210,13 @@ void main() {
     expect(find.byType(BeanDetailPane), findsOneWidget);
     // O cartão mostra só o que mudou em relação à referência, s2 (#87).
     expect(
-      find.text('Regulagem 13 · 2 xícaras · Parede dupla · 93 °C'),
+      find.textContaining('Regulagem 13 · 2 xícaras · Parede dupla · 93 °C'),
       findsOneWidget,
     );
     // Sem avaliação: o aviso e o cartão levam até ela (#88).
     expect(find.text(ptText.shotSavedTasteLater), findsOneWidget);
-    expect(find.text('hoje, 10:00 · ${ptText.shotUntasted}'), findsOneWidget);
+    expect(find.textContaining('hoje, 10:00'), findsOneWidget);
+    expect(find.text('${ptText.shotTaste} →'), findsWidgets);
     await tester.tap(find.widgetWithText(SnackBarAction, ptText.shotTaste));
     await tester.pumpAndSettle();
     expect(find.text(ptText.tastingHowWasIt), findsOneWidget);

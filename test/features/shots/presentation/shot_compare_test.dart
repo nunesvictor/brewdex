@@ -1,5 +1,6 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/milks/domain/milk.dart';
@@ -50,16 +51,14 @@ Future<void> open(
   overrides: [clockProvider.overrideWithValue(() => today)],
 );
 
-/// A célula com [text] está destacada (o que mudou)?
-bool highlighted(WidgetTester tester, String text) =>
-    tester
-        .widget<Container>(
-          find
-              .ancestor(of: find.text(text), matching: find.byType(Container))
-              .first,
-        )
-        .color !=
-    null;
+/// O valor [text] tem o ponto dourado ao lado (o que mudou, #147)?
+bool highlighted(WidgetTester tester, String text) => find
+    .descendant(
+      of: find.ancestor(of: find.text(text), matching: find.byType(Row)).first,
+      matching: find.byType(ChangedDot),
+    )
+    .evaluate()
+    .isNotEmpty;
 
 void main() {
   group('as linhas', () {
@@ -220,6 +219,8 @@ void main() {
 
   testWidgets('do detalhe: escolher a outra e ver o que mudou', (tester) async {
     await open(tester, Routes.shot('b1', 's1'));
+    await tester.ensureVisible(find.text(ptText.shotCompare));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.shotCompare));
     await tester.pumpAndSettle();
 
@@ -239,8 +240,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ShotComparePage), findsOneWidget);
-    expect(find.text(ptText.compareThis('hoje, 09:05')), findsOneWidget);
-    expect(find.textContaining('★ ${ptText.referenceBadge}'), findsOneWidget);
+    expect(
+      find.text(ptText.compareThis('hoje, 09:05').toUpperCase()),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('★ ${ptText.referenceBadge.toUpperCase()}'),
+      findsOneWidget,
+    );
     // Dose 18,0 × 18,5: muda; nota igual: não muda.
     expect(highlighted(tester, '18,0 g'), isTrue);
     expect(find.text('★★★★☆'), findsNWidgets(2));
@@ -254,6 +261,8 @@ void main() {
 
   testWidgets('fechar a lista não abre a comparação', (tester) async {
     await open(tester, Routes.shot('b1', 's1'));
+    await tester.ensureVisible(find.text(ptText.shotCompare));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.shotCompare));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(195, 40));
@@ -264,7 +273,10 @@ void main() {
 
   testWidgets('trocar a outra: "A anterior" e a sem avaliação', (tester) async {
     await open(tester, Routes.compareShots('b1', 's2', 's1'));
-    expect(find.text(ptText.compareThis('ontem, 09:10')), findsOneWidget);
+    expect(
+      find.text(ptText.compareThis('ontem, 09:10').toUpperCase()),
+      findsOneWidget,
+    );
 
     await tester.ensureVisible(find.text(ptText.compareSwap));
     await tester.pumpAndSettle();
@@ -357,7 +369,10 @@ void main() {
     );
 
     expect(find.text(enText.shotCompare), findsOneWidget);
-    expect(find.text(enText.compareNotesHint), findsOneWidget);
+    expect(
+      find.text('${enText.compareChangedHint} ${enText.compareNotesHint}'),
+      findsOneWidget,
+    );
     expect(
       find.text('${bean(compareData()).name} · ${enText.methodEspresso}'),
       findsOneWidget,

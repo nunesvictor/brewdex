@@ -239,7 +239,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(shotById(savedData(store), 's2')!.rating, 3);
-    expect(find.text(ptText.shotTaste), findsOneWidget);
+    expect(find.text('${ptText.shotTaste} →'), findsOneWidget);
   });
 
   testWidgets('voltar e "Depois" não salvam', (tester) async {

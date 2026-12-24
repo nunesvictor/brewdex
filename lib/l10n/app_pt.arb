@@ -354,8 +354,6 @@
   "shotUntasted": "sem avaliação",
   "shotSavedTasteLater": "Extração salva. Avalie depois de tomar.",
   "shotEditBrew": "Editar preparo",
-  "shotDetailBrew": "Preparo",
-  "shotDetailTasting": "Avaliação",
   "shotDetailTemperature": "Temperatura",
   "milkCount": "{count, plural, =0{Nenhum leite} =1{1 leite} other{{count} leites}}",
   "milksEmptyTitle": "Nenhum leite ainda",
@@ -612,5 +610,8 @@
   "roastMediumLightHint": "Acidez e doçura",
   "roastMediumHint": "Equilíbrio: doce e encorpado",
   "roastMediumDarkHint": "Mais corpo, chocolate e caramelo",
-  "roastDarkHint": "Amargo e intenso, pouca acidez"
+  "roastDarkHint": "Amargo e intenso, pouca acidez",
+  "shotHowItWent": "Como ficou",
+  "shotSteepLabel": "Infusão",
+  "compareChangedHint": "O ponto dourado marca o que mudou de uma para a outra."
 }

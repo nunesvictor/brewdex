@@ -49,14 +49,18 @@ void main() {
     // Proporção, o que mudou em relação à referência (s2, que não repete
     // o preparo), quando, nota e comentário (#87).
     expect(find.text('1:2,0'), findsOneWidget);
-    expect(find.text('Kingrinder K6 · Regulagem 12 · 93 °C'), findsOneWidget);
+    expect(
+      find.textContaining('Kingrinder K6 · Regulagem 12 · 93 °C'),
+      findsOneWidget,
+    );
     expect(find.text('Comandante'), findsNothing);
-    expect(find.text('Sem moedor · Regulagem 11'), findsOneWidget);
-    expect(find.text('hoje, 09:05'), findsOneWidget);
-    expect(find.text('ontem, 09:10 · ${ptText.shotUntasted}'), findsOneWidget);
+    expect(find.textContaining('Sem moedor · Regulagem 11'), findsOneWidget);
+    // Quando e o preparo na mesma linha (#147).
+    expect(find.textContaining('hoje, 09:05'), findsOneWidget);
+    expect(find.textContaining('ontem, 09:10'), findsOneWidget);
     expect(find.bySemanticsLabel(ptText.shotRatingLabel(4)), findsOneWidget);
-    // As duas sem avaliação pedem a avaliação (#88).
-    expect(find.text(ptText.shotTaste), findsNWidgets(2));
+    // As duas sem avaliação pedem a avaliação (#88): "Avaliar →".
+    expect(find.text('${ptText.shotTaste} →'), findsNWidgets(2));
     expect(find.text('Doce, um pouco ácido no fim'), findsOneWidget);
     semantics.dispose();
   });
@@ -76,10 +80,10 @@ void main() {
     await openBean(tester, 'b1', store: store);
 
     expect(find.text(ptText.shotNoRating), findsOneWidget);
-    expect(find.text(ptText.shotTaste), findsOneWidget);
-    await tester.ensureVisible(find.text(ptText.shotTaste));
+    expect(find.text('${ptText.shotTaste} →'), findsOneWidget);
+    await tester.ensureVisible(find.text('${ptText.shotTaste} →'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(ptText.shotTaste));
+    await tester.tap(find.text('${ptText.shotTaste} →'));
     await tester.pumpAndSettle();
     expect(find.byType(ShotTastingPage), findsOneWidget);
   });
@@ -174,7 +178,10 @@ void main() {
     await openBean(tester, 'b1', locales: const [english], size: expandedSize);
 
     expect(find.text('18.0 g → 36.0 g · 28 s'), findsOneWidget);
-    expect(find.text('Kingrinder K6 · Grind 12 · 93 °C'), findsOneWidget);
-    expect(find.text('today, 09:05'), findsOneWidget);
+    expect(
+      find.textContaining('Kingrinder K6 · Grind 12 · 93 °C'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('today, 09:05'), findsOneWidget);
   });
 }

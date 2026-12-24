@@ -5,6 +5,7 @@ import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/milks/domain/milk.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/shots/presentation/shot_detail_page.dart';
 import 'package:brewdex/features/shots/presentation/shot_list.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
@@ -296,7 +297,9 @@ void main() {
       expect(find.byType(ShotDetailPage), findsOneWidget);
       expect(find.text(ptText.shotDrinkLabel.toUpperCase()), findsOneWidget);
       expect(find.text(ptText.drinkCappuccino), findsOneWidget);
-      expect(find.text('125 g · Italac integral'), findsOneWidget);
+      // A quantidade e, ao lado, o leite (#147).
+      expect(find.text('125 g'), findsOneWidget);
+      expect(find.text('Italac integral'), findsOneWidget);
       // Embaixo, o que o nome não diz (#123).
       expect(find.text('integral'), findsOneWidget);
       expect(find.text(ptText.foamThick), findsOneWidget);
@@ -323,9 +326,16 @@ void main() {
       );
 
       expect(find.text(enText.drinkOther), findsOneWidget);
-      // Leite e espuma; filtro, moedor, regulagem e temperatura; doçura,
-      // amargor e corpo.
-      expect(find.text('—'), findsNWidgets(9));
+      // Sem leite nem espuma anotados, o traço nas duas linhas.
+      for (final label in [enText.shotMilkLabel, enText.shotFoamLabel]) {
+        expect(
+          find.descendant(
+            of: find.widgetWithText(RecipeRow, label),
+            matching: find.text('—'),
+          ),
+          findsOneWidget,
+        );
+      }
     });
 
     testWidgets('o espresso puro não tem o bloco', (tester) async {
