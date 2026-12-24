@@ -50,7 +50,6 @@
   "beansEmptyBody": "Cadastre o pacote que está aberto para começar a registrar as extrações.",
   "beanNew": "Novo grão",
   "beanEditTitle": "Editar grão",
-  "beanNoReference": "Sem referência ainda",
   "beanNotFound": "Este grão não existe mais.",
   "beanActions": "Ações do {name}",
   "beanArchived": "{name} arquivado",
@@ -615,5 +614,6 @@
   "syncStampBusy": "Indo",
   "syncStampOffline": "Sem rede",
   "syncStampError": "Erro",
-  "syncSavedHere": "O que está no Dropbox"
+  "syncSavedHere": "O que está no Dropbox",
+  "labelHasReference": "Tem receita de referência"
 }

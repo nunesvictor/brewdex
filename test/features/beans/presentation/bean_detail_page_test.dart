@@ -1,12 +1,14 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
+import 'package:brewdex/features/beans/presentation/bean_label.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
-import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
 import 'package:brewdex/features/beans/presentation/freshness_curve.dart';
+import 'package:brewdex/features/beans/presentation/freshness_dot.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +36,12 @@ Future<void> openMenu(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
+/// Um fato na linha do rótulo.
+Finder fact(String text) => find.descendant(
+  of: find.byType(LabelFacts),
+  matching: find.textContaining(text, findRichText: true),
+);
+
 void main() {
   testWidgets('a origem que já está no nome não se repete (#127)', (
     tester,
@@ -54,7 +62,7 @@ void main() {
     );
 
     expect(find.text('Gourmet Sul de Minas'), findsOneWidget);
-    expect(find.text('Natural', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Natural', findRichText: true), findsOneWidget);
     expect(find.text('Sul de Minas'), findsNothing);
   });
 
@@ -65,8 +73,8 @@ void main() {
     expect(find.text('Mantiqueira Catuaí Amarelo'), findsOneWidget);
     // O rótulo (#146): a origem embaixo do nome, e os fatos com o peso.
     expect(find.text('Sul de Minas'), findsOneWidget);
-    expect(find.text('Natural', findRichText: true), findsOneWidget);
-    expect(find.text('250 g', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Natural', findRichText: true), findsOneWidget);
+    expect(fact('250 g'), findsOneWidget);
     // O frescor: a curva e a frase.
     expect(find.text(ptText.freshRoastedOn('20/11')), findsOneWidget);
     expect(find.byType(FreshnessCurve), findsOneWidget);
@@ -75,7 +83,8 @@ void main() {
       findsOneWidget,
     );
     // Com as duas datas, o frescor vem da torra.
-    expect(find.text(ptText.freshPeak.toUpperCase()), findsOneWidget);
+    // No detalhe do grão em grão, o peso no lugar da idade: sem o ponto.
+    expect(find.byType(FreshnessDot), findsNothing);
     // 250 g menos uma dose de 18 g (#32).
     expect(find.text('Restam ~232 g'), findsOneWidget);
     expect(find.text('de 250 g'), findsOneWidget);
@@ -95,11 +104,11 @@ void main() {
       find.text('${ptText.freshNoRoast} ${ptText.freshOpenedSentence(2)}'),
       findsOneWidget,
     );
+    expect(fact(ptText.labelOpened(2)), findsOneWidget);
     expect(
-      find.text(ptText.labelOpened(2), findRichText: true),
-      findsOneWidget,
+      tester.widget<FreshnessDot>(find.byType(FreshnessDot)).freshness,
+      Freshness.openedRecently,
     );
-    expect(find.text(ptText.freshOpenedRecently.toUpperCase()), findsOneWidget);
     expect(find.byType(BagLeftCard), findsNothing);
     expect(find.text(ptText.beanShotCount(0)), findsOneWidget);
   });
@@ -221,7 +230,7 @@ void main() {
     await openBean(tester, 'b4');
 
     expect(find.text('Bourbon Amarelo'), findsOneWidget);
-    expect(find.byType(FreshnessChip), findsNothing);
+    expect(find.byType(FreshnessDot), findsNothing);
     await openMenu(tester, 'Bourbon Amarelo');
     expect(find.text(ptText.beanNewPack), findsOneWidget);
     expect(find.text(ptText.actionEdit), findsNothing);

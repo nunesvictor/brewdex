@@ -3,7 +3,6 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
-import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
@@ -13,9 +12,6 @@ import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
-import 'package:brewdex/features/shots/domain/shot.dart';
-import 'package:brewdex/features/shots/presentation/reference_card.dart';
-import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -123,69 +119,16 @@ class BeanCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final muted = selected
-        ? scheme.onSecondaryContainer
-        : scheme.onSurfaceVariant;
     final today = ref.watch(clockProvider)();
-    final left = bagLeftOf(data, bean);
-    // O rótulo do pacote (#146); embaixo, a referência do método usado por
-    // último (#63).
+    // Só o rótulo do pacote (v1.0.1): a receita de referência fica no
+    // detalhe do grão; aqui, só a estrela de que ela existe.
     return BeanLabel(
       bean: bean,
-      facts: labelFacts(l10n, bean, today, left: left),
+      facts: labelFacts(context.l10n, bean, today, left: bagLeftOf(data, bean)),
       freshness: freshnessOf(bean, today),
+      reference: referenceShots(data, bean).isNotEmpty,
       selected: selected,
       onTap: () => context.openInApp(Routes.bean(bean.id)),
-      footer: [
-        if (left case final left? when left.low && !bean.archived)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 16, color: scheme.error),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    l10n.bagLow(left.doses ?? 0),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.error,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (cardReference(data, bean) case final reference?) ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const ReferenceBadge(),
-              Text(
-                // O espresso é o de sempre; os outros dizem o método.
-                reference.method == BrewMethod.espresso
-                    ? referenceRecipe(l10n, reference)
-                    : '${methodLabel(l10n, reference.method)} · '
-                          '${referenceRecipe(l10n, reference)}',
-                style: AppFonts.numbers(Theme.of(context).textTheme.titleSmall),
-              ),
-            ],
-          ),
-          Text(
-            referenceDetails(l10n, data, reference),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: muted, fontSize: 13),
-          ),
-        ] else
-          Text(l10n.beanNoReference, style: TextStyle(color: muted)),
-      ],
     );
   }
 }

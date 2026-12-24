@@ -222,14 +222,16 @@ void main() {
     expect(find.text(ptText.shotPrefilledReference), findsOneWidget);
   });
 
-  testWidgets('o cartão do grão mostra a referência do último método', (
+  testWidgets('a referência do coado marca o cartão com a estrela', (
     tester,
   ) async {
     await openApp(tester, store: storeWith(withPourOver(reference: true)));
 
+    // A receita fica no detalhe do grão; no cartão, só a estrela (v1.0.1).
+    expect(find.text('★'), findsOneWidget);
     expect(
       find.text('${ptText.methodPourOver} · 30 g → 480 g em 3:45'),
-      findsOneWidget,
+      findsNothing,
     );
   });
 

@@ -1,8 +1,10 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/beans/presentation/freshness_dot.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +27,12 @@ Future<void> openBeans(
   overrides: [clockProvider.overrideWithValue(() => today)],
 );
 
+/// Os estados dos pontos do frescor na tela, de cima para baixo.
+List<Freshness> dots(WidgetTester tester) => [
+  for (final dot in tester.widgetList<FreshnessDot>(find.byType(FreshnessDot)))
+    dot.freshness,
+];
+
 void main() {
   testWidgets('o pacote fechado depois do auge: o selo pela abertura (#112)', (
     tester,
@@ -40,11 +48,14 @@ void main() {
     );
     await openBeans(tester, store: storeWith(data));
 
-    expect(find.text(ptText.labelDays(36), findRichText: true), findsOneWidget);
-    expect(find.text(ptText.freshPast.toUpperCase()), findsNothing);
     expect(
-      find.text(ptText.freshOpenedRecently.toUpperCase()),
-      findsNWidgets(2),
+      find.textContaining(ptText.labelDays(36), findRichText: true),
+      findsOneWidget,
+    );
+    expect(dots(tester), isNot(contains(Freshness.past)));
+    expect(
+      dots(tester).where((f) => f == Freshness.openedRecently),
+      hasLength(2),
     );
   });
 
@@ -63,27 +74,26 @@ void main() {
       expect(tops, orderedEquals([...tops]..sort()));
       expect(find.text('Bourbon Amarelo'), findsNothing);
       expect(
-        find.text(ptText.labelDays(8), findRichText: true),
+        find.textContaining(ptText.labelDays(8), findRichText: true),
         findsOneWidget,
       );
       expect(
-        find.text(ptText.labelDays(15), findRichText: true),
+        find.textContaining(ptText.labelDays(15), findRichText: true),
         findsOneWidget,
       );
       // Sem data de torra, a idade vem da abertura (#30).
       expect(
-        find.text(ptText.labelOpened(2), findRichText: true),
+        find.textContaining(ptText.labelOpened(2), findRichText: true),
         findsOneWidget,
       );
-      expect(find.text(ptText.beanNoReference), findsNWidgets(3));
-      // O selo de frescor (#31): torrados há 8 e 15 dias, aberto há 2.
-      expect(find.text(ptText.freshPeak.toUpperCase()), findsNWidgets(2));
-      expect(
-        find.text(ptText.freshOpenedRecently.toUpperCase()),
-        findsOneWidget,
-      );
-      // O Cerrado tem 12 g no pacote: menos de uma dose (#32).
-      expect(find.text(ptText.bagLow(0)), findsOneWidget);
+      // Sem rodapé nem estrela: nenhum tem referência (v1.0.1).
+      expect(find.text('★'), findsNothing);
+      // O ponto do frescor (#31): torrados há 8 e 15 dias, aberto há 2.
+      expect(dots(tester), [
+        Freshness.peak,
+        Freshness.peak,
+        Freshness.openedRecently,
+      ]);
     });
 
     testWidgets('tocar num grão abre o detalhe', (tester) async {
@@ -139,7 +149,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text(enText.labelDays(8), findRichText: true),
+        find.textContaining(enText.labelDays(8), findRichText: true),
         findsOneWidget,
       );
     });

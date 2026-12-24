@@ -155,7 +155,7 @@ void main() {
     expect(find.text(ptText.referenceHint), findsNothing);
   });
 
-  testWidgets('a lista de grãos mostra a receita de referência', (
+  testWidgets('a lista de grãos marca a referência com a estrela', (
     tester,
   ) async {
     await open(tester, Routes.home);
@@ -164,15 +164,16 @@ void main() {
       of: find.text('Mantiqueira'),
       matching: find.byType(BeanCard),
     );
+    // Só a estrela: a receita fica no detalhe do grão (v1.0.1).
+    expect(find.descendant(of: card, matching: find.text('★')), findsOneWidget);
+    expect(find.text('18,5 g → 38 g em 24 s'), findsNothing);
+    expect(find.text('★'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
     expect(
-      find.descendant(of: card, matching: find.text('18,5 g → 38 g em 24 s')),
+      find.bySemanticsLabel(RegExp(ptText.labelHasReference)),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: card, matching: find.text(ptText.referenceBadge)),
-      findsOneWidget,
-    );
-    expect(find.text(ptText.beanNoReference), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('Repetir de uma extração de outro grão é ignorado', (

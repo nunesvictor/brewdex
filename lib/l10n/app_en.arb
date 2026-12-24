@@ -235,10 +235,6 @@
   "@beanEditTitle": {
     "description": "Beans (#7)."
   },
-  "beanNoReference": "No reference yet",
-  "@beanNoReference": {
-    "description": "Beans (#7)."
-  },
   "beanNotFound": "This bean doesn't exist anymore.",
   "@beanNotFound": {
     "description": "Beans (#7)."
@@ -3241,5 +3237,9 @@
   "syncSavedHere": "What's in your Dropbox",
   "@syncSavedHere": {
     "description": "Ajustes no visual novo (#148)."
+  },
+  "labelHasReference": "Has a reference recipe",
+  "@labelHasReference": {
+    "description": "Screen-reader name of the gold star at the end of a bean card's facts line (v1.0.1)."
   }
 }
