@@ -2,7 +2,6 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
-import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
@@ -156,11 +155,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Os dials: 1 g de pó, 10 g de água; o tempo anda 5 s, em m:ss.
-    final big = find.byWidgetPredicate((w) => w is Dial && w.ring != null);
     await openDial(tester, ptText.pourOverDoseLabel);
-    tester.widget<Dial>(big).onStep!(1);
+    ruler(tester).onStep!(1);
     await tester.pump();
-    expect(tester.widget<Dial>(big).ring, contains('34'));
+    expect(numberSheet(tester).display, '31');
     await tester.tap(find.text(ptText.actionDone));
     await tester.pumpAndSettle();
     await turnDial(tester, ptText.pourOverWaterLabel, -1);
@@ -168,8 +166,16 @@ void main() {
     expect(recipeValue(tester, ptText.pourOverWaterLabel), '470');
     await turnDial(tester, ptText.pourOverTimeShort, 1);
     expect(recipeValue(tester, ptText.pourOverTimeShort), '3:50');
+    await openDial(tester, ptText.pourOverWaterLabel);
+    // A água pela proporção do coado (1:15 a 1:17) com 31 g de pó.
+    expect(find.text(ptText.targetOn('465–527 g')), findsOneWidget);
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
     await openDial(tester, ptText.pourOverTimeShort);
-    expect(tester.widget<Dial>(big).ring, contains('4:05'));
+    expect(ruler(tester).format(245), '4:05');
+    // O alvo do coado (2:30 a 4:00), em dourado e por extenso.
+    expect(numberSheet(tester).band, (min: 150.0, max: 240.0));
+    expect(find.text(ptText.targetOn('2:30–4:00')), findsOneWidget);
     await tester.tap(find.text(ptText.actionDone));
     await tester.pumpAndSettle();
 
@@ -276,11 +282,7 @@ void main() {
 
     // Agora o pó: girar conta como mexer no pó, e a água segue.
     await openDial(tester, ptText.pourOverDoseLabel);
-    tester
-        .widget<Dial>(
-          find.byWidgetPredicate((w) => w is Dial && w.ring != null),
-        )
-        .onStep!(1);
+    ruler(tester).onStep!(1);
     await tester.tap(find.text(ptText.actionDone));
     await tester.pumpAndSettle();
     expect(

@@ -1,4 +1,5 @@
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 
 /// O alvo de tempo do espresso, em segundos (#78), pelo estilo (#131).
@@ -29,6 +30,16 @@ const ({int min, int max}) frenchPressTargetSeconds = (min: 240, max: 300);
     method == BrewMethod.frenchPress
     ? frenchPressTargetSeconds
     : pourOverTargetSeconds;
+
+/// A faixa de temperatura da água (v1.0.1): 90 a 96 °C no espresso; 92 a
+/// 96 °C no coado e na prensa, que pedem a água mais quente.
+({int min, int max}) targetTemperature(BrewMethod method) =>
+    method.brewed ? (min: 92, max: 96) : (min: 90, max: 96);
+
+/// A faixa de proporção do coado e da prensa (v1.0.1): um ponto em volta
+/// da de partida, 1:15 a 1:17 no coado e 1:14 a 1:16 na prensa.
+({double min, double max}) brewTargetRatio(BrewMethod method) =>
+    (min: startRatio(method) - 1.0, max: startRatio(method) + 1.0);
 
 /// O alvo de tempo de uma extração: o do estilo no espresso, o do método
 /// no coado e na prensa.

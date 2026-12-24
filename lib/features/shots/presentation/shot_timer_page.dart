@@ -5,8 +5,8 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/web/browser.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
-import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
+import 'package:brewdex/core/widgets/number_sheet.dart';
 import 'package:brewdex/features/shots/domain/brew_guide.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
@@ -139,7 +139,9 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     final tasteNow = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      // A régua do rendimento corre com o dedo: arrastar não fecha a folha.
+      enableDrag: _brewed,
+      showDragHandle: _brewed,
       builder: (context) => StatefulBuilder(
         builder: (context, changed) => _brewed
             ? _PourOverDone(setup: setup, seconds: seconds)
@@ -423,8 +425,8 @@ class _SaveButtons extends StatelessWidget {
   }
 }
 
-/// "Quanto saiu?" (#143): o rendimento num dial, com a proporção ao vivo e
-/// o carimbo do estilo.
+/// "Quanto saiu?" (#143): o rendimento na régua (v1.0.1), com a proporção
+/// ao vivo e o carimbo do estilo.
 class _YieldSheet extends StatelessWidget {
   const _YieldSheet({
     required this.setup,
@@ -452,9 +454,10 @@ class _YieldSheet extends StatelessWidget {
       style: setup.style,
     );
     final value = formatGrams(l10n, grams);
+    final target = espressoTargetRatio(setup.style);
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -484,46 +487,70 @@ class _YieldSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
+            // A régua (v1.0.1) no lugar do giro: o número entre o − e o +,
+            // a proporção ao vivo e a faixa do estilo em dourado.
             Row(
               children: [
-                Dial(
-                  label: l10n.shotYieldLabel,
-                  showLabel: false,
-                  value: value,
-                  turns: grams / gramsStep / 24,
-                  footer: 'g',
-                  size: 110,
-                  increasedValue: formatGrams(l10n, grams + gramsStep),
-                  decreasedValue: formatGrams(
-                    l10n,
-                    grams < gramsStep ? 0 : grams - gramsStep,
-                  ),
-                  onStep: onStep,
+                StepButton(
+                  icon: Icons.remove,
+                  tooltip: l10n.stepLess,
+                  onStep: () => onStep(-1),
                 ),
-                const SizedBox(width: 20),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
+                    spacing: 2,
                     children: [
-                      Text(l10n.timerYieldHint, style: muted),
-                      Text(
-                        formatRatio(l10n, ratio),
-                        style: AppFonts.numbers(theme.textTheme.titleMedium),
-                      ),
-                      Text(
-                        l10n.timerTarget(
-                          formatRatioRange(
-                            l10n,
-                            espressoTargetRatio(setup.style),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: value),
+                            TextSpan(
+                              text: ' g',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        style: AppFonts.numbers(
+                          TextStyle(
+                            fontSize: 44,
+                            color: theme.colorScheme.onSurface,
                           ),
                         ),
+                      ),
+                      Text(
+                        '${formatRatio(l10n, ratio)} · '
+                        '${l10n.timerTarget(formatRatioRange(l10n, target))}',
                         style: muted,
                       ),
                     ],
                   ),
                 ),
+                StepButton(
+                  icon: Icons.add,
+                  tooltip: l10n.stepMore,
+                  onStep: () => onStep(1),
+                ),
               ],
+            ),
+            const SizedBox(height: 8),
+            NumberRuler(
+              label: l10n.shotYieldLabel,
+              value: grams,
+              step: gramsStep,
+              format: (grams) => formatGrams(l10n, grams),
+              band: (
+                min: setup.dose * target.min,
+                max: setup.dose * target.max,
+              ),
+              onStep: onStep,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.timerYieldHint,
+              style: muted,
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             const _SaveButtons(),

@@ -5,6 +5,7 @@ import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
+import 'package:brewdex/core/widgets/number_sheet.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
@@ -13,8 +14,10 @@ import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/tasting/presentation/flavor_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -233,16 +236,75 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
     if (text != null) setState(() => _variety.text = text);
   }
 
+  /// O peso do pacote na folha do número (v1.0.1): a régua de 10 em 10 g,
+  /// os tamanhos de sempre num toque e o "Sem peso", que limpa e fecha.
   Future<void> _pickBag(AppLocalizations l10n) async {
-    final text = await pickText(
+    const sizes = [250, 500, 1000];
+    await showNumberSheet(
       context,
-      title: l10n.beanBagRow,
-      current: _bag.text,
-      hint: l10n.beanBagHint,
-      suffix: 'g',
-      numeric: true,
+      builder: (context, redraw) {
+        void set(String text) {
+          setState(() => _bag.text = text);
+          redraw();
+        }
+
+        final grams = parseDecimal(_bag.text);
+        return NumberSheet(
+          title: l10n.beanBagRow,
+          value: grams ?? 250,
+          display: _bag.text.trim(),
+          unit: 'g',
+          step: 10,
+          labelEvery: 10,
+          format: (grams) => '${grams.round()}',
+          onStep: (delta) {
+            final next = (grams ?? 250) + delta * 10;
+            set('${next < 0 ? 0 : next.round()}');
+          },
+          header: [
+            Text(
+              l10n.beanBagHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                for (final size in sizes)
+                  ChoiceChip(
+                    label: Text(size < 1000 ? '$size g' : '${size ~/ 1000} kg'),
+                    selected: grams == size,
+                    onSelected: (_) => set('$size'),
+                  ),
+                ActionChip(
+                  label: Text(l10n.bagNoWeight),
+                  onPressed: () {
+                    set('');
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+          ],
+          field: TextField(
+            controller: _bag,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
+            ],
+            onChanged: (_) => set(_bag.text),
+            decoration: InputDecoration(
+              labelText: l10n.beanBagRow,
+              suffixText: 'g',
+            ),
+          ),
+        );
+      },
     );
-    if (text != null) setState(() => _bag.text = text);
   }
 
   Future<void> _pickProcess(AppLocalizations l10n) async {
@@ -726,7 +788,7 @@ class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
   }
 }
 
-/// A folha de um texto do rótulo (#146): a origem, a variedade, o peso. O
+/// A folha de um texto do rótulo (#146): a origem, a variedade. O
 /// teclado já aberto e as sugestões de antes. Devolve o texto, ou `null` se
 /// a folha foi fechada sem "Pronto".
 Future<String?> pickText(
@@ -734,8 +796,6 @@ Future<String?> pickText(
   required String title,
   required String current,
   String? hint,
-  String? suffix,
-  bool numeric = false,
   List<String> suggestions = const [],
 }) => showModalBottomSheet<String>(
   context: context,
@@ -746,8 +806,6 @@ Future<String?> pickText(
     title: title,
     current: current,
     hint: hint,
-    suffix: suffix,
-    numeric: numeric,
     suggestions: suggestions,
   ),
 );
@@ -757,16 +815,12 @@ class _TextSheet extends StatefulWidget {
     required this.title,
     required this.current,
     required this.hint,
-    required this.suffix,
-    required this.numeric,
     required this.suggestions,
   });
 
   final String title;
   final String current;
   final String? hint;
-  final String? suffix;
-  final bool numeric;
   final List<String> suggestions;
 
   @override
@@ -808,16 +862,10 @@ class _TextSheetState extends State<_TextSheet> {
               TextField(
                 controller: _text,
                 autofocus: true,
-                keyboardType: widget.numeric
-                    ? const TextInputType.numberWithOptions(decimal: true)
-                    : TextInputType.text,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _done(),
-                decoration: InputDecoration(
-                  hintText: widget.hint,
-                  suffixText: widget.suffix,
-                ),
+                decoration: InputDecoration(hintText: widget.hint),
               ),
               if (suggestions.isNotEmpty) ...[
                 const SizedBox(height: 8),

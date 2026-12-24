@@ -4,7 +4,7 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
-import 'package:brewdex/core/widgets/dial.dart';
+import 'package:brewdex/core/widgets/number_sheet.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
@@ -58,9 +58,17 @@ Future<void> tapText(WidgetTester tester, String text) async {
 Finder timeShown(String text) => find.textContaining(text, findRichText: true);
 
 /// O dial do rendimento na folha "Quanto saiu?".
-Dial yieldDial(WidgetTester tester) => tester.widget<Dial>(
-  find.descendant(of: find.byType(BottomSheet), matching: find.byType(Dial)),
+/// A régua do rendimento na folha do fim (v1.0.1).
+NumberRuler yieldDial(WidgetTester tester) => tester.widget<NumberRuler>(
+  find.descendant(
+    of: find.byType(BottomSheet),
+    matching: find.byType(NumberRuler),
+  ),
 );
+
+/// O rendimento na régua, como o leitor de tela diz.
+String yieldOf(WidgetTester tester) =>
+    yieldDial(tester).format(yieldDial(tester).value);
 
 void main() {
   testWidgets('espresso: começa, recomeça, para e salva para avaliar', (
@@ -105,16 +113,24 @@ void main() {
       findsOneWidget,
     );
     expect(find.bySemanticsLabel(ptText.stampFast), findsOneWidget);
-    expect(find.text('1:2,0'), findsOneWidget);
-    expect(yieldDial(tester).value, '36,0');
+    expect(find.textContaining('1:2,0 · '), findsOneWidget);
+    expect(yieldOf(tester), '36,0');
 
     // Girar o rendimento: a proporção acompanha; nunca abaixo de zero.
     for (var i = 0; i < 5; i++) {
       yieldDial(tester).onStep!(1);
       await tester.pump();
     }
-    expect(yieldDial(tester).value, '36,5');
-    expect(yieldDial(tester).increasedValue, '36,6');
+    expect(yieldOf(tester), '36,5');
+    expect(find.text('36,5 g', findRichText: true), findsOneWidget);
+    // O − e o + andam 0,1 g.
+    await tester.tap(find.byTooltip(ptText.stepMore));
+    await tester.pump();
+    await tester.tap(find.byTooltip(ptText.stepLess));
+    await tester.pump();
+    expect(yieldOf(tester), '36,5');
+    // A faixa do estilo normal (1:1,8 a 1:2,5) com 18 g, em dourado.
+    expect(yieldDial(tester).band, (min: 18 * 1.8, max: 18 * 2.5));
 
     // Fechar a folha não perde nada: o Salvar a abre de novo.
     await tester.tapAt(const Offset(200, 20));
@@ -122,7 +138,7 @@ void main() {
     expect(find.text(ptText.timerStopped.toUpperCase()), findsOneWidget);
     expect(find.text(ptText.timerYieldTitle), findsNothing);
     await tapText(tester, ptText.actionSave);
-    expect(yieldDial(tester).value, '36,0');
+    expect(yieldOf(tester), '36,0');
 
     await tapText(tester, ptText.timerSaveAndTaste);
     final shot = shotById(savedData(store), 'novo')!;
@@ -145,8 +161,7 @@ void main() {
       yieldDial(tester).onStep!(-1);
     }
     await tester.pump();
-    expect(yieldDial(tester).value, '0,0');
-    expect(yieldDial(tester).decreasedValue, '0,0');
+    expect(yieldOf(tester), '0,0');
     yieldDial(tester).onStep!(1);
     await tester.pump();
     await tapText(tester, ptText.timerSaveTasteLater);
@@ -229,7 +244,7 @@ void main() {
       find.text(ptText.timerPourOverKicker('3:20', '15', '250').toUpperCase()),
       findsOneWidget,
     );
-    expect(find.byType(Dial), findsNothing);
+    expect(find.byType(NumberRuler), findsNothing);
     await tapText(tester, ptText.timerSaveTasteLater);
 
     final shot = shotById(savedData(store), 'novo')!;
