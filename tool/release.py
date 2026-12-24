@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Cria uma release do BrewDex: a tag na `main` e a release do GitHub, com as
-notas agrupadas pelo prefixo do título dos PRs (feat, fix...).
+notas agrupadas pelo prefixo do título dos PRs (feat, fix...). No topo das
+notas vai a seção "## Notas da release" do plano da versão
+(`docs/roadmap/vX.Y.Z.md`), quando houver: o resumo e os avisos, como o de
+um formato de dados novo.
 
     tool/release.py v0.1.0 --dry-run   # confere tudo e mostra as notas
     tool/release.py v0.1.0             # cria a tag, faz o push e a release
@@ -31,6 +34,7 @@ CATEGORIES = [
     ("docs", "Documentação"),
 ]
 OTHER = "Manutenção"
+OPENING = "## Notas da release"
 PR_LINE = re.compile(r"^\* (?P<type>[a-z]+)(?:\([^)]*\))?!?:")
 
 
@@ -82,6 +86,28 @@ def main_commit() -> str:
     return head
 
 
+def plan_path(tag: str) -> Path:
+    """O plano da versão: um pré-release usa o da versão final."""
+    m = SEMVER.match(tag)
+    assert m
+    return ROOT / "docs" / "roadmap" / f"v{m['major']}.{m['minor']}.{m['patch']}.md"
+
+
+def opening(plan: str) -> str:
+    """A seção "## Notas da release" do plano, sem o título, até o próximo
+    "## ". Vazia quando o plano não tem a seção."""
+    lines = plan.splitlines()
+    try:
+        start = lines.index(OPENING) + 1
+    except ValueError:
+        return ""
+    end = next(
+        (i for i in range(start, len(lines)) if lines[i].startswith("## ")),
+        len(lines),
+    )
+    return "\n".join(lines[start:end]).strip()
+
+
 def notes(tag: str, previous: str | None, sha: str) -> str:
     """Notas da release: os PRs desde a anterior, por categoria."""
     args = [
@@ -98,9 +124,12 @@ def notes(tag: str, previous: str | None, sha: str) -> str:
         m = PR_LINE.match(line)
         kind = dict(CATEGORIES).get(m["type"] if m else "", OTHER)
         groups.setdefault(kind, []).append(line)
+    path = plan_path(tag)
+    intro = opening(path.read_text(encoding="utf-8")) if path.exists() else ""
+    lines: list[str] = [intro, ""] if intro else []
     if not groups:
-        return "Sem PRs desde a release anterior."
-    lines: list[str] = []
+        lines.append("Sem PRs desde a release anterior.")
+        return "\n".join(lines).strip()
     for kind in [label for _, label in CATEGORIES] + [OTHER]:
         if kind in groups:
             lines += [f"## {kind}", *groups[kind], ""]
