@@ -23,7 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A extração inteira (#87): o preparo e a avaliação, com o comentário
-/// completo e a dica de dial-in. O cartão da lista mostra só o resumo.
+/// completo e a dica de ajuste. O cartão da lista mostra só o resumo.
 class ShotDetailPage extends StatelessWidget {
   const ShotDetailPage({
     required this.beanId,
@@ -235,8 +235,8 @@ class _Detail extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           drink == Drink.espressoTonic
-                              ? l10n.shotTonicNoDialIn
-                              : l10n.shotDrinkNoDialIn,
+                              ? l10n.shotTonicNoTip
+                              : l10n.shotDrinkNoTip,
                           style: muted.copyWith(fontSize: 13),
                         ),
                       ),

@@ -115,7 +115,7 @@ void main() {
       expect(find.text(ptText.drinkAmericano), findsOneWidget);
       expect(find.text('120 ml'), findsOneWidget);
       expect(find.text(ptText.shotMilkLabel), findsNothing);
-      expect(find.text(ptText.shotDrinkNoDialIn), findsNothing);
+      expect(find.text(ptText.shotDrinkNoTip), findsNothing);
       expect(find.byType(DialInTipBox), findsOneWidget);
     });
 
@@ -128,7 +128,7 @@ void main() {
       );
 
       expect(find.text(enText.shotTonicLabel), findsOneWidget);
-      expect(find.text(enText.shotTonicNoDialIn), findsOneWidget);
+      expect(find.text(enText.shotTonicNoTip), findsOneWidget);
       expect(find.byType(DialInTipBox), findsNothing);
     });
   });

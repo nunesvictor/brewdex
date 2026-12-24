@@ -1996,8 +1996,8 @@
   "@foamThick": {
     "description": "Milk drink in the shot (#94)."
   },
-  "shotDrinkNoDialIn": "No dial-in tip: milk hides acidity and bitterness. The tip only applies to straight espresso.",
-  "@shotDrinkNoDialIn": {
+  "shotDrinkNoTip": "No adjustment tip: milk hides acidity and bitterness, so the rating is just a record of the drink.",
+  "@shotDrinkNoTip": {
     "description": "Milk drink in the shot (#94)."
   },
   "shotCompare": "Compare",
@@ -2381,9 +2381,9 @@
   "@shotWaterError": {
     "description": "Water amount error (#132)."
   },
-  "shotTonicNoDialIn": "No dial-in tip: tonic is bitter and sweet and masks the espresso. The tip applies to straight espresso and drinks with plain water.",
-  "@shotTonicNoDialIn": {
-    "description": "Why an espresso tonic has no dial-in tip (#132)."
+  "shotTonicNoTip": "No adjustment tip: tonic is bitter and sweet and masks the espresso, so the rating is just a record of the drink.",
+  "@shotTonicNoTip": {
+    "description": "Why an espresso tonic has no ajuste tip (#132)."
   },
   "shotRecipeTitle": "The recipe",
   "@shotRecipeTitle": {
