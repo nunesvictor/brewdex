@@ -36,9 +36,9 @@
   "@settingsTitle": {
     "description": "Settings and grinders (#6)."
   },
-  "settingsEquipment": "Equipment",
-  "@settingsEquipment": {
-    "description": "Settings and grinders (#6)."
+  "settingsBrewing": "For brewing",
+  "@settingsBrewing": {
+    "description": "O título da seção de Ajustes com Moedores e Leites: o que entra no preparo (leite não é equipamento)."
   },
   "settingsAppearance": "Appearance",
   "@settingsAppearance": {
@@ -3357,5 +3357,9 @@
         "type": "String"
       }
     }
+  },
+  "freshTodayOnly": "today",
+  "@freshTodayOnly": {
+    "description": "O nome do ponto de hoje na curva pela abertura, sem os dias: a frase embaixo já diz há quanto tempo está aberto."
   }
 }

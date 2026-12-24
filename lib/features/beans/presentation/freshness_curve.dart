@@ -127,6 +127,8 @@ class _OpenedCurve extends StatelessWidget {
       end: openedCurveEnd(bands.finish),
       bandText: l10n.freshOpenedRecently.toUpperCase(),
       warnText: l10n.freshFinishSoon.toUpperCase(),
+      // Só "hoje": a frase embaixo da curva já diz há quantos dias abriu.
+      todayText: l10n.freshTodayOnly,
       point: point,
       label: label,
     );
@@ -144,6 +146,7 @@ class FreshnessCurve extends StatelessWidget {
     this.warnBand,
     this.end,
     this.bandText,
+    this.todayText,
     this.warnText,
     super.key,
   });
@@ -160,6 +163,9 @@ class FreshnessCurve extends StatelessWidget {
 
   /// O nome da faixa dourada; sem ele, "no auge".
   final String? bandText;
+
+  /// O texto em cima do ponto; sem ele, "hoje · 18 dias".
+  final String? todayText;
   final String? warnText;
   final Color point;
 
@@ -186,7 +192,7 @@ class FreshnessCurve extends StatelessWidget {
             muted: theme.colorScheme.onSurfaceVariant,
             bandColor: colors.highlightContainer,
             point: point,
-            todayText: l10n.freshToday(days),
+            todayText: todayText ?? l10n.freshToday(days),
             peakText: bandText ?? l10n.freshPeak.toUpperCase(),
             warnBand: warnBand,
             warnColor: theme.colorScheme.error,
