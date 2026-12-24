@@ -12,7 +12,7 @@ void main() {
     );
     expect(
       [for (final p in CoffeeProcess.values) p.label(ptText)],
-      ['Natural', 'Lavado', 'Honey', 'Fermentado', 'Outro'],
+      ['Natural', 'Lavado', 'Cereja descascado', 'Fermentado', 'Outro'],
     );
   });
 }

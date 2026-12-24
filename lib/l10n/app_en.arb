@@ -3048,5 +3048,181 @@
         "type": "String"
       }
     }
+  },
+  "labelDays": "{days, plural, =1{1 day} other{{days} days}}",
+  "@labelDays": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "labelOpened": "{days, plural, =0{Opened today} =1{Opened yesterday} other{Opened {days} days ago}}",
+  "@labelOpened": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "labelLeft": "~{grams} g left",
+  "@labelLeft": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "labelGround": "ground",
+  "@labelGround": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "labelBag": "{grams} g",
+  "@labelBag": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "freshTitle": "Freshness",
+  "@freshTitle": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "freshRoastedOn": "roasted on {date}",
+  "@freshRoastedOn": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "freshToday": "{days, plural, =0{today} =1{today · 1 day} other{today · {days} days}}",
+  "@freshToday": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "freshBand": "Best {start} to {end} days after roasting.",
+  "@freshBand": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "freshBandGround": "Ground coffee is best up to {end} days after roasting and 7 days after opening.",
+  "@freshBandGround": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "freshOpenedSentence": "{days, plural, =0{Opened today.} =1{Opened yesterday.} other{Opened {days} days ago.}}",
+  "@freshOpenedSentence": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "freshNoRoast": "Without the roast date, freshness counts from the opening.",
+  "@freshNoRoast": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "freshCurveLabel": "Freshness curve: {state}, {days} days after roasting.",
+  "@freshCurveLabel": {
+    "description": "Os grãos no visual novo (#146).",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "beanFromLabel": "From the label",
+  "@beanFromLabel": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "beanOriginRow": "Origin",
+  "@beanOriginRow": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "beanRoastedOnRow": "Roasted on",
+  "@beanRoastedOnRow": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "beanOpenedOnRow": "Opened on",
+  "@beanOpenedOnRow": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "beanBagRow": "Bag weight",
+  "@beanBagRow": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "beanMoreDetailsHint": "variety · weight · opened on · already ground",
+  "@beanMoreDetailsHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "choiceDone": "Done",
+  "@choiceDone": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "processNaturalHint": "Dried with the fruit: sweet, full-bodied, fruity",
+  "@processNaturalHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "processWashedHint": "Without the fruit: clean, bright, delicate",
+  "@processWashedHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "processHoneyHint": "In between: sweet and clean",
+  "@processHoneyHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "processAnaerobicHint": "Controlled fermentation: intense, exotic",
+  "@processAnaerobicHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "processOtherHint": "None of these",
+  "@processOtherHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "roastLightHint": "More acidity and fruit notes",
+  "@roastLightHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "roastMediumLightHint": "Acidity and sweetness",
+  "@roastMediumLightHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "roastMediumHint": "Balanced: sweet, with body",
+  "@roastMediumHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "roastMediumDarkHint": "More body, chocolate and caramel",
+  "@roastMediumDarkHint": {
+    "description": "Os grãos no visual novo (#146)."
+  },
+  "roastDarkHint": "Bitter and intense, little acidity",
+  "@roastDarkHint": {
+    "description": "Os grãos no visual novo (#146)."
   }
 }

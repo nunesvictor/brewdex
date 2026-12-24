@@ -73,3 +73,12 @@ Freshness? _groundFreshness(Bean bean, DateTime today) {
   }
   return null;
 }
+
+/// A faixa do auge em dias da torra, para a curva do detalhe (#146): de 7 a
+/// 35 no grão; no pó, do dia da torra até 30 (ele não descansa).
+({int start, int end}) peakDays(Bean bean) =>
+    bean.ground ? (start: 0, end: 30) : (start: 7, end: 35);
+
+/// Até onde vai a régua da curva, em dias: 60, ou mais se o grão já passou
+/// disso (de 10 em 10, até 120).
+int curveEnd(int days) => ((days + 5) / 10).ceil().clamp(6, 12) * 10;

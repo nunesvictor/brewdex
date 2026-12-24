@@ -3,16 +3,14 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
-import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
-import 'package:brewdex/features/beans/presentation/bean_text.dart';
-import 'package:brewdex/features/beans/presentation/bean_title.dart';
-import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
+import 'package:brewdex/features/beans/presentation/bean_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
@@ -126,88 +124,68 @@ class BeanCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final muted = selected
         ? scheme.onSecondaryContainer
         : scheme.onSurfaceVariant;
     final today = ref.watch(clockProvider)();
-    final summary = beanSummary(l10n, bean, today);
-    final freshness = freshnessOf(bean, today);
-    return Card(
-      margin: EdgeInsets.zero,
-      color: selected ? scheme.secondaryContainer : null,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.openInApp(Routes.bean(bean.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  // O torrefador como rótulo do cardápio (#141).
-                  Expanded(child: MenuLabel(bean.roaster)),
-                  if (freshness != null) ...[
-                    const SizedBox(width: 8),
-                    FreshnessChip(freshness),
-                  ],
-                ],
-              ),
-              BeanTitleText(bean, style: theme.textTheme.titleLarge),
-              if (summary.isNotEmpty)
-                Text(summary, style: TextStyle(color: muted)),
-              if (bagLeftOf(data, bean) case final left?
-                  when left.low && !bean.archived)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(
-                    children: [
-                      Icon(Icons.error_outline, size: 16, color: scheme.error),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          l10n.bagLow(left.doses ?? 0),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: scheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
+    final left = bagLeftOf(data, bean);
+    // O rótulo do pacote (#146); embaixo, a referência do método usado por
+    // último (#63).
+    return BeanLabel(
+      bean: bean,
+      facts: labelFacts(l10n, bean, today, left: left),
+      freshness: freshnessOf(bean, today),
+      selected: selected,
+      onTap: () => context.openInApp(Routes.bean(bean.id)),
+      footer: [
+        if (left case final left? when left.low && !bean.archived)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.error_outline, size: 16, color: scheme.error),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l10n.bagLow(left.doses ?? 0),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.error,
+                    ),
                   ),
                 ),
-              const DottedRule(),
-              // A referência do método usado por último (#63).
-              if (cardReference(data, bean) case final reference?) ...[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const ReferenceBadge(),
-                    Text(
-                      // O espresso é o de sempre; o coado diz o método.
-                      reference.method == BrewMethod.espresso
-                          ? referenceRecipe(l10n, reference)
-                          : '${methodLabel(l10n, reference.method)} · '
-                                '${referenceRecipe(l10n, reference)}',
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                  ],
-                ),
-                Text(
-                  referenceDetails(l10n, data, reference),
-                  style: TextStyle(color: muted, fontSize: 13),
-                ),
-              ] else
-                Text(l10n.beanNoReference, style: TextStyle(color: muted)),
+              ],
+            ),
+          ),
+        if (cardReference(data, bean) case final reference?) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const ReferenceBadge(),
+              Text(
+                // O espresso é o de sempre; os outros dizem o método.
+                reference.method == BrewMethod.espresso
+                    ? referenceRecipe(l10n, reference)
+                    : '${methodLabel(l10n, reference.method)} · '
+                          '${referenceRecipe(l10n, reference)}',
+                style: AppFonts.numbers(Theme.of(context).textTheme.titleSmall),
+              ),
             ],
           ),
-        ),
-      ),
+          Text(
+            referenceDetails(l10n, data, reference),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 13),
+          ),
+        ] else
+          Text(l10n.beanNoReference, style: TextStyle(color: muted)),
+      ],
     );
   }
 }
