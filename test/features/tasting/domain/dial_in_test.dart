@@ -287,4 +287,35 @@ void main() {
     expect(shotStamp(pourOver.copyWith(timeSeconds: 200)), ShotStamp.onTarget);
     expect(shotStamp(pourOver.copyWith(timeSeconds: 300)), ShotStamp.slow);
   });
+
+  test('prensa: o tempo de infusão vem primeiro (#138)', () {
+    DialInAdvice? press(
+      int? seconds, {
+      TasteLevel? acidity,
+      TasteLevel? bitterness,
+      bool ground = false,
+    }) => dialInAdvice(
+      shot(
+        method: BrewMethod.frenchPress,
+        seconds: seconds,
+        acidity: acidity,
+        bitterness: bitterness,
+      ),
+      ground: ground,
+    );
+    expect(press(200, acidity: high)?.tip, DialInTip.longerSteep);
+    expect(press(260, acidity: high)?.tip, DialInTip.grindFiner);
+    expect(press(null, acidity: high)?.tip, DialInTip.grindFiner);
+    expect(
+      press(260, acidity: high, ground: true)?.tip,
+      DialInTip.hotterOrMoreCoffee,
+    );
+    expect(press(320, bitterness: high)?.tip, DialInTip.shorterSteep);
+    expect(press(280, bitterness: high)?.tip, DialInTip.grindCoarser);
+    expect(
+      press(200, bitterness: high, ground: true)?.tip,
+      DialInTip.moreWater,
+    );
+    expect(brewTargetSeconds(BrewMethod.frenchPress), (min: 240, max: 300));
+  });
 }

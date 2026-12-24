@@ -21,6 +21,15 @@ import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 /// O alvo de tempo total do coado, em segundos (#143): 2:30 a 4:00.
 const ({int min, int max}) pourOverTargetSeconds = (min: 150, max: 240);
 
+/// O alvo do tempo de infusão da prensa, em segundos (#138): 4 a 5 min.
+const ({int min, int max}) frenchPressTargetSeconds = (min: 240, max: 300);
+
+/// O alvo de tempo do coado ou da prensa.
+({int min, int max}) brewTargetSeconds(BrewMethod method) =>
+    method == BrewMethod.frenchPress
+    ? frenchPressTargetSeconds
+    : pourOverTargetSeconds;
+
 /// O carimbo do espresso (#143): como ficou em relação ao alvo do estilo.
 enum ShotStamp {
   /// No tempo e na proporção do estilo.
@@ -54,7 +63,8 @@ ShotStamp espressoStamp({
 }
 
 /// O carimbo de uma extração salva (#144): o espresso pelo tempo e pela
-/// proporção do estilo; o coado só pelo tempo. Sem tempo, sem carimbo.
+/// proporção do estilo; o coado e a prensa só pelo tempo. Sem tempo, sem
+/// carimbo.
 ShotStamp? shotStamp(Shot shot) {
   final seconds = shot.timeSeconds;
   if (seconds == null) return null;
@@ -65,8 +75,9 @@ ShotStamp? shotStamp(Shot shot) {
       style: shot.espressoStyle,
     );
   }
-  if (seconds < pourOverTargetSeconds.min) return ShotStamp.fast;
-  if (seconds > pourOverTargetSeconds.max) return ShotStamp.slow;
+  final target = brewTargetSeconds(shot.method);
+  if (seconds < target.min) return ShotStamp.fast;
+  if (seconds > target.max) return ShotStamp.slow;
   return ShotStamp.onTarget;
 }
 
@@ -96,6 +107,12 @@ enum DialInTip {
 
   /// Espresso com pó de pacote, amargo e lento: menos dose (#85).
   lessDose,
+
+  /// Prensa ácida, com a infusão curta: mais tempo (#138).
+  longerSteep,
+
+  /// Prensa amarga, com a infusão longa: menos tempo (#138).
+  shorterSteep,
 }
 
 /// Por que veio a dica: ácido ou amargo, e o tempo do espresso (#78). No
@@ -131,6 +148,9 @@ bool keepsDialIn(Drink? drink) => switch (drink) {
 /// - **Coado:** azedo → mais fino; amargo → mais grosso. Com pó de pacote
 ///   ([ground]), que não dá para moer: azedo → água mais quente ou mais pó;
 ///   amargo → mais água.
+/// - **Prensa** (#138): o tempo de infusão vem primeiro. Azedo e curta
+///   (menos de 4 min) → mais tempo; amargo e longa (mais de 5 min) → menos
+///   tempo. No tempo, ou sem tempo, como o coado.
 /// - **Com leite** (#94): sem dica. O leite esconde a acidez e o amargor, e
 ///   a avaliação é da bebida, não do espresso. Com água (#132), a dica
 ///   continua, porque a água só dilui; no espresso tônica, não, porque a
@@ -143,8 +163,18 @@ DialInAdvice? dialInAdvice(Shot shot, {required bool ground}) {
   final sour = (a == high && b != high) || (a != null && b != null && a > b);
   final bitter = (b == high && a != high) || (a != null && b != null && b > a);
   if (!sour && !bitter) return null;
-  if (shot.method == BrewMethod.pourOver) {
+  if (shot.method.brewed) {
     final reason = sour ? DialInReason.sour : DialInReason.bitter;
+    if (shot.method == BrewMethod.frenchPress) {
+      final seconds = shot.timeSeconds;
+      const target = frenchPressTargetSeconds;
+      if (sour && seconds != null && seconds < target.min) {
+        return (tip: DialInTip.longerSteep, reason: DialInReason.sourFast);
+      }
+      if (bitter && seconds != null && seconds > target.max) {
+        return (tip: DialInTip.shorterSteep, reason: DialInReason.bitterSlow);
+      }
+    }
     final tip = switch ((sour, ground)) {
       (true, true) => DialInTip.hotterOrMoreCoffee,
       (true, false) => DialInTip.grindFiner,

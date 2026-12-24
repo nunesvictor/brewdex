@@ -15,6 +15,10 @@ enum CoffeeArt {
 
   /// O suporte cônico do coado, com as nervuras, sobre a jarra.
   pourOver,
+
+  /// A prensa francesa (#138): o copo de vidro com o café e a crema, o
+  /// êmbolo, a tampa e a alça.
+  frenchPress,
 }
 
 /// Uma [CoffeeArt] com [width] de largura (a altura é 4/5 dela). Com
@@ -107,6 +111,8 @@ class CoffeeArtPainter extends CustomPainter {
         _espresso(canvas);
       case CoffeeArt.pourOver:
         _pourOver(canvas);
+      case CoffeeArt.frenchPress:
+        _frenchPress(canvas);
     }
     canvas.restore();
   }
@@ -269,6 +275,45 @@ class CoffeeArtPainter extends CustomPainter {
         _fill(colors.coffee),
       )
       ..drawPath(server, _stroke(2));
+  }
+
+  void _frenchPress(Canvas canvas) {
+    // O êmbolo, com o botão em cima.
+    canvas.drawLine(const Offset(75, 4), const Offset(75, 30), _stroke(3));
+    _cup(canvas, _oval(75, 6, 5, 5));
+    // A tampa.
+    _cup(
+      canvas,
+      Path()
+        ..moveTo(48, 28)
+        ..lineTo(102, 28)
+        ..lineTo(98, 34)
+        ..lineTo(52, 34)
+        ..close(),
+    );
+    // O copo de vidro, com o café, a crema e o filtro do êmbolo.
+    final glass = RRect.fromLTRBR(50, 34, 100, 110, const Radius.circular(4));
+    canvas
+      ..drawRRect(glass, _fill(colors.cup.withValues(alpha: 0.6)))
+      ..drawRect(const Rect.fromLTWH(52, 58, 46, 50), _fill(colors.coffee))
+      ..drawRect(
+        const Rect.fromLTWH(52, 52, 46, 7),
+        _fill(colors.crema.withValues(alpha: 0.85)),
+      )
+      ..drawLine(const Offset(53, 46), const Offset(97, 46), _stroke(2))
+      ..drawRRect(glass, _stroke(2))
+      // A alça e a base.
+      ..drawPath(
+        Path()
+          ..moveTo(100, 44)
+          ..lineTo(110, 44)
+          ..arcToPoint(const Offset(116, 50), radius: const Radius.circular(6))
+          ..lineTo(116, 86)
+          ..arcToPoint(const Offset(110, 92), radius: const Radius.circular(6))
+          ..lineTo(100, 92),
+        _stroke(5),
+      )
+      ..drawLine(const Offset(44, 110), const Offset(106, 110), _stroke(3));
   }
 
   @override

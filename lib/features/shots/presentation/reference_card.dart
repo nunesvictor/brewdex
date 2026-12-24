@@ -8,7 +8,8 @@ import 'package:brewdex/features/shots/presentation/shot_text.dart';
 import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A receita de referência em uma linha: "18 g → 36 g em 28 s"; no coado,
+/// A receita de referência em uma linha: "18 g → 36 g em 28 s"; no coado
+/// e na prensa,
 /// "30 g → 480 g em 3:45" (ou sem o tempo).
 String referenceRecipe(AppLocalizations l10n, Shot shot) {
   final dose = formatGramsShort(l10n, shot.doseGrams);
@@ -19,12 +20,12 @@ String referenceRecipe(AppLocalizations l10n, Shot shot) {
       out,
       seconds ?? 0,
     ),
-    (BrewMethod.pourOver, final seconds?) => l10n.pourOverReferenceRecipe(
+    (_, final seconds?) => l10n.pourOverReferenceRecipe(
       dose,
       out,
       formatMinSec(seconds),
     ),
-    (BrewMethod.pourOver, null) => l10n.pourOverRecipe(dose, out),
+    (_, null) => l10n.pourOverRecipe(dose, out),
   };
 }
 

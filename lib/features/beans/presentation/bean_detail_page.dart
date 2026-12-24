@@ -71,6 +71,7 @@ Future<void> _chooseMethod(BuildContext context, String beanId) async {
           for (final (method, hint) in [
             (BrewMethod.espresso, l10n.methodEspressoHint),
             (BrewMethod.pourOver, l10n.methodPourOverHint),
+            (BrewMethod.frenchPress, l10n.methodFrenchPressHint),
           ])
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),

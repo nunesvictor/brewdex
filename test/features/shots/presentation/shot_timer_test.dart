@@ -1,3 +1,5 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
@@ -221,6 +223,43 @@ void main() {
     expect((shot.timeSeconds, shot.yieldGrams), (200, 250));
   });
 
+  testWidgets('prensa: 1:15, infusão de 4 a 5 min, o mesmo cronômetro', (
+    tester,
+  ) async {
+    final store = await open(
+      tester,
+      Routes.newShot('b2', method: BrewMethod.frenchPress),
+    );
+    expect(find.text(ptText.frenchPressNew), findsOneWidget);
+    await setRecipe(tester, ptText.pourOverDoseLabel, '30');
+    // O ponto de partida é 1:15, e não 1:16.
+    expect(find.text(ptText.frenchPressSuggestion('450')), findsOneWidget);
+    expect(find.text(ptText.frenchPressSuggestionHint), findsOneWidget);
+    await tapOn(tester, find.text(ptText.pourOverUseSuggestion('450')));
+
+    await tapText(tester, ptText.frenchPressStart);
+    expect(
+      timeShown('0:00 · ${ptText.timerTarget('4:00–5:00')}'),
+      findsOneWidget,
+    );
+    expect(find.text(ptText.timerFrenchPressHint('30', '450')), findsOneWidget);
+    await tester.tap(find.text(ptText.timerStart));
+    await wait(tester, 250);
+    expect(
+      find.text(ptText.timerFrenchPressRunning.toUpperCase()),
+      findsOneWidget,
+    );
+
+    await tapText(tester, ptText.timerStop);
+    expect(find.text(ptText.timerFrenchPressDone), findsOneWidget);
+    await tapText(tester, ptText.timerSaveTasteLater);
+
+    final shot = shotById(savedData(store), 'novo')!;
+    expect(shot.method, BrewMethod.frenchPress);
+    expect((shot.timeSeconds, shot.yieldGrams), (250, 450));
+    expect(shot.basketSize, isNull);
+  });
+
   testWidgets('em inglês', (tester) async {
     await open(tester, Routes.newShot('b1'), locales: const [english]);
 
@@ -249,17 +288,27 @@ void main() {
       crema: Colors.orange,
       bean: Colors.brown,
     );
-    TimerArtPainter painter({double progress = .5, bool pourOver = false}) =>
-        TimerArtPainter(
-          progress: progress,
-          target: (start: .6, end: .9),
-          fill: .5,
-          pourOver: pourOver,
-          colors: colors,
-          gold: Colors.amber,
-        );
+    TimerArtPainter painter({
+      double progress = .5,
+      BrewMethod method = BrewMethod.espresso,
+    }) => TimerArtPainter(
+      progress: progress,
+      target: (start: .6, end: .9),
+      fill: .5,
+      method: method,
+      colors: colors,
+      gold: Colors.amber,
+    );
     expect(painter().shouldRepaint(painter()), isFalse);
     expect(painter().shouldRepaint(painter(progress: .6)), isTrue);
-    expect(painter().shouldRepaint(painter(pourOver: true)), isTrue);
+    expect(
+      painter().shouldRepaint(painter(method: BrewMethod.pourOver)),
+      isTrue,
+    );
+    // Cada método com o seu desenho, com e sem café.
+    for (final method in BrewMethod.values) {
+      painter(method: method)
+          .paint(Canvas(PictureRecorder()), const Size(300, 300));
+    }
   });
 }
