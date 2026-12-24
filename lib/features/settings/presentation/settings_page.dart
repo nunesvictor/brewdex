@@ -118,7 +118,11 @@ class _SettingsList extends ConsumerWidget {
           Column(
             spacing: 6,
             children: [
-              BeanIcon(size: 22, color: theme.colorScheme.primary),
+              BeanIcon(
+                size: 22,
+                filled: true,
+                color: theme.colorScheme.primary,
+              ),
               Text(
                 l10n.appVersion(appVersion),
                 textAlign: TextAlign.center,

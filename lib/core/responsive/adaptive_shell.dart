@@ -1,7 +1,6 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
-import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,9 +24,11 @@ class AdaptiveShell extends StatelessWidget {
     final destinations = [
       (
         label: l10n.navBeans,
-        icon: const BeanIcon(),
-        // Escolhida, a aba ganha o grão pintado (#141).
-        selected: const CoffeeBeans(count: 1),
+        // Um pouco maior que a engrenagem, como no mock: o grão é mais
+        // estreito e pareceria menor no mesmo quadrado.
+        icon: const BeanIcon(size: 26),
+        // Escolhida, o mesmo grão cheio, como a engrenagem (#170).
+        selected: const BeanIcon(size: 26, filled: true),
       ),
       (
         label: l10n.navSettings,
@@ -71,6 +72,7 @@ class AdaptiveShell extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   child: BeanIcon(
                     size: 28,
+                    filled: true,
                     color: scheme.onPrimary,
                     semanticLabel: l10n.appTitle,
                   ),

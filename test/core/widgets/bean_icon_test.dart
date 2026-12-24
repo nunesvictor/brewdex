@@ -45,10 +45,36 @@ void main() {
     expect(tester.getSize(find.byType(BeanIcon)), const Size.square(24));
   });
 
-  test('só redesenha quando a cor muda', () {
+  testWidgets('cheio: o grão pintado, com o sulco vazado (#170)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const Center(
+        child: RepaintBoundary(
+          child: BeanIcon(size: 48, filled: true, color: Colors.black),
+        ),
+      ),
+    );
+
+    final paint = tester.widget<CustomPaint>(
+      find.descendant(
+        of: find.byType(BeanIcon),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect((paint.painter! as BeanPainter).filled, isTrue);
+    // O desenho passa sem erro pela camada do recorte.
+    expect(tester.takeException(), isNull);
+  });
+
+  test('só redesenha quando a cor ou o preenchimento mudam', () {
     const brown = BeanPainter(Color(0xFF6F4E37));
 
     expect(brown.shouldRepaint(const BeanPainter(Color(0xFF6F4E37))), isFalse);
     expect(brown.shouldRepaint(const BeanPainter(Colors.white)), isTrue);
+    expect(
+      brown.shouldRepaint(const BeanPainter(Color(0xFF6F4E37), filled: true)),
+      isTrue,
+    );
   });
 }

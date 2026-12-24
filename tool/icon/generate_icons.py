@@ -1,5 +1,6 @@
-"""Gera os ícones do app: o grão de café em creme sobre o marrom da paleta
-A · Creme (#4, mock aprovado em 2026-11-28).
+"""Gera os ícones do app: a opção A da v1.0.1 (#170). O aro duplo dos
+carimbos em creme e o grão na cor da crema, com o sulco na tinta, sobre a
+tinta.
 
 Uso (na raiz do repositório; precisa do Pillow: `pip install pillow`):
 
@@ -11,15 +12,13 @@ e reduzido (supersampling = bordas suaves). Adaptado do iShinyDex.
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 S = 4096
-BROWN = (111, 78, 55)  # #6F4E37, a ação da paleta e o theme_color
-CREAM = (243, 230, 214)  # #F3E6D6
-
-# O desenho do mock: viewBox 48×48 mostrado em 96 px num ícone de 160.
-CONTENT = 96 / 160
+INK = (59, 39, 27)  # #3B271B, a tinta da paleta
+CREAM = (246, 236, 221)  # #F6ECDD
+CREMA = (192, 128, 67)  # #C08043
 
 
 def cubic(p0, p1, p2, p3, steps=64):
@@ -35,43 +34,53 @@ def cubic(p0, p1, p2, p3, steps=64):
     return points
 
 
-def draw(scale=1.0, stroke=3.2):
-    """Desenha o ícone em S×S.
-
-    scale < 1 encolhe o desenho (zona segura do ícone maskable); o traço
-    mais grosso (stroke) é para os tamanhos pequenos (favicon).
-    """
-    unit = S * CONTENT * scale / 48  # 1 unidade do viewBox, em px
-    width = round(stroke * unit)
-    c = S / 2
-
-    def at(x, y):
-        return (c + (x - 24) * unit, c + (y - 24) * unit)
-
-    # O contorno do grão: a elipse (rx 12, ry 17) desenhada em pé numa
-    # camada própria e girada 32°, como o `rotate(32 24 24)` do SVG.
-    layer = Image.new("L", (S, S), 0)
-    rx, ry = 12 * unit, 17 * unit
-    ImageDraw.Draw(layer).ellipse([c - rx, c - ry, c + rx, c + ry], outline=255, width=width)
-    layer = layer.rotate(-32, resample=Image.BICUBIC, center=(c, c))
-
-    # O sulco: M17 11 c6 5 2 13 7 17 s4 7 6 10.
-    groove = cubic(at(17, 11), at(23, 16), at(19, 24), at(24, 28))
-    groove += cubic(at(24, 28), at(29, 32), at(28, 35), at(30, 38))[1:]
-    # Traço com pontas e juntas redondas: um disco a cada ponto da curva
-    # (o `line` do Pillow deixa falhas nas juntas de uma curva grossa).
+def stroke(layer, points, width):
+    """Traço com pontas e juntas redondas: um disco a cada ponto da curva
+    (o `line` do Pillow deixa falhas nas juntas de uma curva grossa)."""
     canvas = ImageDraw.Draw(layer)
     r = width / 2
-    for (x0, y0), (x1, y1) in zip(groove, groove[1:]):
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
         for i in range(8):
             t = i / 8
             x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
             canvas.ellipse([x - r, y - r, x + r, y + r], fill=255)
-    x, y = groove[-1]
+    x, y = points[-1]
     canvas.ellipse([x - r, y - r, x + r, y + r], fill=255)
 
-    image = Image.new("RGB", (S, S), BROWN)
-    image.paste(Image.new("RGB", (S, S), CREAM), mask=layer)
+
+def draw(scale=1.0):
+    """Desenha o ícone em S×S.
+
+    scale < 1 encolhe o desenho (zona segura do ícone maskable).
+    """
+    c = S / 2
+    image = Image.new("RGB", (S, S), INK)
+    canvas = ImageDraw.Draw(image)
+    for radius, width in ((0.38, 0.024), (0.345, 0.010)):
+        r = S * radius * scale
+        canvas.ellipse([c - r, c - r, c + r, c + r], outline=CREAM,
+                       width=round(S * width * scale))
+    # O grão: viewBox 48×48 em metade do ícone (o mock: 48 em 100).
+    unit = S * 0.48 * scale / 48
+
+    def at(x, y):
+        return (c + (x - 24) * unit, c + (y - 24) * unit)
+
+    # A elipse (rx 12, ry 17) em pé numa camada própria, girada 32°, como o
+    # `rotate(32 24 24)` do SVG.
+    body = Image.new("L", (S, S), 0)
+    rx, ry = 12 * unit, 17 * unit
+    ImageDraw.Draw(body).ellipse([c - rx, c - ry, c + rx, c + ry], fill=255)
+    body = body.rotate(-32, resample=Image.BICUBIC, center=(c, c))
+    image.paste(Image.new("RGB", (S, S), CREMA), mask=body)
+
+    # O sulco (M17 11 c6 5 2 13 7 17 s4 7 6 10), recortado dentro do grão.
+    groove = cubic(at(17, 11), at(23, 16), at(19, 24), at(24, 28))
+    groove += cubic(at(24, 28), at(29, 32), at(28, 35), at(30, 38))[1:]
+    cut = Image.new("L", (S, S), 0)
+    stroke(cut, groove, 3.2 * unit)
+    image.paste(Image.new("RGB", (S, S), INK),
+                mask=ImageChops.multiply(cut, body))
     return image
 
 
@@ -89,8 +98,8 @@ def main():
     safe = draw(scale=0.8)
     save(safe, 192, "web/icons/Icon-maskable-192.png")
     save(safe, 512, "web/icons/Icon-maskable-512.png")
-    # Favicon: traço mais grosso, para o grão não sumir em 32 px.
-    save(draw(stroke=4.5), 32, "web/favicon.png")
+    # Favicon: o mesmo ícone, como na prancha aprovada (16 e 48 px).
+    save(full, 32, "web/favicon.png")
 
 
 if __name__ == "__main__":
