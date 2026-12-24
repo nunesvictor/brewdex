@@ -54,7 +54,7 @@ class ShotList extends StatelessWidget {
         ),
       );
     }
-    // A dica de dial-in (#78) vai na mais recente de cada método.
+    // A dica de ajuste (#78) vai na mais recente de cada método.
     final latest = <BrewMethod>{};
     return Column(
       children: [
@@ -88,7 +88,7 @@ class ShotCard extends ConsumerWidget {
   final BrewData data;
   final bool isReference;
 
-  /// A mais recente do método: mostra a dica de dial-in, se houver (#78).
+  /// A mais recente do método: mostra a dica de ajuste, se houver (#78).
   final bool showTip;
 
   bool get _ground => beanById(data, shot.beanId)?.ground ?? false;

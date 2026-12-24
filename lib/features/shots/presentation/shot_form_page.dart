@@ -1239,7 +1239,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       ),
                     ),
                   ),
-                  // A dica de dial-in da extração de onde esta partiu (#78).
+                  // A dica de ajuste da extração de onde esta partiu (#78).
                   if (source != null)
                     if (dialInAdvice(source, ground: widget.bean.ground)
                         case final advice?) ...[

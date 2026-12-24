@@ -300,7 +300,7 @@ void main() {
       // Embaixo, o que o nome não diz (#123).
       expect(find.text('integral'), findsOneWidget);
       expect(find.text(ptText.foamThick), findsOneWidget);
-      expect(find.text(ptText.shotDrinkNoDialIn), findsOneWidget);
+      expect(find.text(ptText.shotDrinkNoTip), findsOneWidget);
       expect(
         find.text(ptText.dialInGrindFinerEspresso('25–32 s')),
         findsNothing,
@@ -331,7 +331,7 @@ void main() {
     testWidgets('o espresso puro não tem o bloco', (tester) async {
       await open(tester, Routes.shot('b1', 's1'));
 
-      expect(find.text(ptText.shotDrinkNoDialIn), findsNothing);
+      expect(find.text(ptText.shotDrinkNoTip), findsNothing);
     });
   });
 }
