@@ -98,8 +98,17 @@ void main() {
     await openBean(tester, 'b3');
 
     expect(find.text('Sítio Exemplo'), findsOneWidget);
-    // Sem torra, sem curva: o frescor pela abertura.
-    expect(find.byType(FreshnessCurve), findsNothing);
+    // Sem torra, a curva conta pela abertura (v1.0.1).
+    final curve = tester.widget<FreshnessCurve>(find.byType(FreshnessCurve));
+    expect(curve.days, 2);
+    expect(curve.band, (start: 0, end: 21));
+    expect(curve.warnBand, (start: 21, end: 35));
+    expect(curve.end, 52);
+    expect(
+      curve.label,
+      ptText.freshCurveOpenedLabel(ptText.freshOpenedRecently.toLowerCase(), 2),
+    );
+    expect(find.text(ptText.freshOpenedOn('26/11')), findsOneWidget);
     expect(
       find.text('${ptText.freshNoRoast} ${ptText.freshOpenedSentence(2)}'),
       findsOneWidget,

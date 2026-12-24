@@ -1,5 +1,6 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
@@ -182,6 +183,29 @@ void main() {
     expect(find.text('★'), findsOneWidget);
   });
 
+  testWidgets('o pó sem torra: a curva pela abertura, já no "acabe logo"', (
+    tester,
+  ) async {
+    final data = updateBean(
+      groundData(),
+      'b1',
+      (b) => b.copyWith(roastDate: null, openedDate: DateTime(2026, 11, 18)),
+    );
+    await open(tester, data, Routes.bean('b1'), locales: const [english]);
+
+    final curve = tester.widget<FreshnessCurve>(find.byType(FreshnessCurve));
+    expect(curve.band, (start: 0, end: 7));
+    expect(curve.warnBand, (start: 7, end: 14));
+    expect(
+      curve.point,
+      isNot(AppColors.of(tester.element(find.byType(FreshnessCurve))).label),
+    );
+    expect(
+      curve.label,
+      enText.freshCurveOpenedLabel(enText.freshFinishSoon.toLowerCase(), 10),
+    );
+  });
+
   test('a faixa do auge e a régua da curva', () {
     final bean = beansData().beans.first;
     expect(peakDays(bean), (start: 7, end: 35));
@@ -211,6 +235,8 @@ void main() {
     );
     expect(curve().shouldRepaint(curve()), isFalse);
     expect(curve().shouldRepaint(curve(days: 11)), isTrue);
+    expect(openedCurveEnd(14), 21);
+    expect(openedCurveEnd(35), 52);
     const bag = BagPainter(fraction: .5, ink: ink, coffee: ink);
     expect(bag.shouldRepaint(bag), isFalse);
     expect(
