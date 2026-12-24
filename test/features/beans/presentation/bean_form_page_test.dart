@@ -3,8 +3,10 @@ import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
+import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
+import 'package:brewdex/features/beans/presentation/freshness_dot.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/shots/presentation/recipe_row.dart';
@@ -298,7 +300,10 @@ void main() {
     // No rótulo do detalhe, "moído" embaixo do nome (#146).
     expect(find.text(ptText.labelGround), findsOneWidget);
     // E o pó aberto há 2 dias tem o frescor do pó.
-    expect(find.text(ptText.freshOpenedRecently.toUpperCase()), findsOneWidget);
+    expect(
+      tester.widget<FreshnessDot>(find.byType(FreshnessDot)).freshness,
+      Freshness.openedRecently,
+    );
   });
 
   testWidgets('a torra (#103): escolhe, aparece no grão e volta ao editar', (
@@ -316,7 +321,10 @@ void main() {
       RoastLevel.mediumLight,
     );
     expect(
-      find.text(ptText.beanRoastFact('média-clara'), findRichText: true),
+      find.textContaining(
+        ptText.beanRoastFact('média-clara'),
+        findRichText: true,
+      ),
       findsOneWidget,
     );
 

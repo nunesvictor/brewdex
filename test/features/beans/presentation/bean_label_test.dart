@@ -3,7 +3,9 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
+import 'package:brewdex/features/beans/presentation/bean_label.dart';
 import 'package:brewdex/features/beans/presentation/freshness_curve.dart';
+import 'package:brewdex/features/beans/presentation/freshness_dot.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,11 +41,11 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text(ptText.labelOpened(3), findRichText: true),
+      find.textContaining(ptText.labelOpened(3), findRichText: true),
       findsOneWidget,
     );
     expect(
-      find.text(ptText.labelLeft('232'), findRichText: true),
+      find.textContaining(ptText.labelLeft('232'), findRichText: true),
       findsOneWidget,
     );
   });
@@ -60,7 +62,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text(ptText.labelLeft('232'), findRichText: true),
+      find.textContaining(ptText.labelLeft('232'), findRichText: true),
       findsNothing,
     );
   });
@@ -89,6 +91,95 @@ void main() {
       tester.widget<FreshnessCurve>(find.byType(FreshnessCurve)).label,
       enText.freshCurveLabel(enText.freshPast.toLowerCase(), 110),
     );
+  });
+
+  testWidgets('o ponto do frescor: as cores e o nome para o leitor de tela', (
+    tester,
+  ) async {
+    const fact = (text: '40 dias', bold: '40', age: true);
+    final semantics = tester.ensureSemantics();
+    await pumpWidgetApp(
+      tester,
+      Scaffold(
+        body: Column(
+          children: [
+            for (final f in Freshness.values)
+              LabelFacts(
+                facts: const [fact],
+                freshness: f,
+                color: Colors.black,
+              ),
+          ],
+        ),
+      ),
+    );
+
+    BoxDecoration of(Freshness f) =>
+        tester
+                .widget<Container>(
+                  find.descendant(
+                    of: find.byWidgetPredicate(
+                      (w) => w is FreshnessDot && w.freshness == f,
+                    ),
+                    matching: find.byType(Container),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(of(Freshness.resting).color, isNull);
+    expect(of(Freshness.resting).border, isNotNull);
+    for (final f in Freshness.values.skip(1)) {
+      expect(of(f).color, isNotNull);
+    }
+    // A palavra só quando pede uma ação.
+    expect(
+      find.textContaining(
+        '· ${ptText.freshFinishSoon.toLowerCase()}',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '· ${ptText.freshPast.toLowerCase()}',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('·', findRichText: true), findsNWidgets(2));
+    expect(find.bySemanticsLabel(RegExp(ptText.freshResting)), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('o ponto em inglês', (tester) async {
+    await pumpWidgetApp(
+      tester,
+      const Scaffold(
+        body: LabelFacts(
+          facts: [
+            (text: 'Natural', bold: 'Natural', age: false),
+            (text: '40 days', bold: '40', age: true),
+          ],
+          freshness: Freshness.past,
+          reference: true,
+          color: Colors.black,
+        ),
+      ),
+      locale: english,
+    );
+    expect(
+      find.textContaining(
+        '40 days · ${enText.freshPast.toLowerCase()}',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    // A idade que pede uma ação vem antes da torra.
+    expect(
+      tester.widget<RichText>(find.byType(RichText).first).text.toPlainText(),
+      startsWith('\uFFFC\uFFFC40 days'),
+    );
+    expect(find.text('★'), findsOneWidget);
   });
 
   test('a faixa do auge e a régua da curva', () {
