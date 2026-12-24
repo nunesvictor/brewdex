@@ -245,9 +245,15 @@ String formatSecondsRange(({int min, int max}) range) =>
 
 /// O carimbo de uma extração (#143, #144), já com a cor: no alvo no tom de
 /// carimbo, o resto como aviso.
-Stamp stampFor(AppLocalizations l10n, ShotStamp stamp) => Stamp(switch (stamp) {
-  ShotStamp.onTarget => l10n.stampOnTarget,
-  ShotStamp.fast => l10n.stampFast,
-  ShotStamp.slow => l10n.stampSlow,
-  ShotStamp.offStyle => l10n.stampOffStyle,
-}, warning: stamp != ShotStamp.onTarget);
+/// [size] é o diâmetro: 70 no detalhe, pequeno no cartão da lista (#147).
+Stamp stampFor(AppLocalizations l10n, ShotStamp stamp, {double size = 70}) =>
+    Stamp(
+      switch (stamp) {
+        ShotStamp.onTarget => l10n.stampOnTarget,
+        ShotStamp.fast => l10n.stampFast,
+        ShotStamp.slow => l10n.stampSlow,
+        ShotStamp.offStyle => l10n.stampOffStyle,
+      },
+      warning: stamp != ShotStamp.onTarget,
+      size: size,
+    );

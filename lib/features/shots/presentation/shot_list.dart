@@ -132,17 +132,16 @@ class ShotCard extends ConsumerWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // O coado ganha a ilustração; o espresso é a maioria (#63,
-              // #141).
-              if (shot.method != BrewMethod.espresso)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12, top: 4),
-                  child: CoffeeArtView(
-                    methodArt(shot.method),
-                    width: 44,
-                    semanticLabel: methodLabel(l10n, shot.method),
-                  ),
+              // Cada extração com a ilustração do método, agora também o
+              // espresso (#147).
+              Padding(
+                padding: const EdgeInsets.only(right: 12, top: 4),
+                child: CoffeeArtView(
+                  methodArt(shot.method),
+                  width: 44,
+                  semanticLabel: methodLabel(l10n, shot.method),
                 ),
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,38 +167,32 @@ class ShotCard extends ConsumerWidget {
                         if (isReference) const ReferenceBadge(small: true),
                       ],
                     ),
-                    if (setup != null) Text(setup),
+                    // Quando e, na mesma linha, o preparo que mudou.
+                    Text(
+                      [when, ?setup].join(' · '),
+                      style: muted.copyWith(fontSize: 13),
+                    ),
+                    if (isTasted(shot))
+                      ShotStars(rating: shot.rating)
+                    else
+                      // Ainda sem avaliação (#88): o atalho até ela.
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 32),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => context.openInApp(
+                            Routes.tasteShot(shot.beanId, shot.id),
+                          ),
+                          child: Text('${l10n.shotTaste} →'),
+                        ),
+                      ),
                     if (flavors.isNotEmpty) Text(flavors),
                     if (taste.isNotEmpty)
                       Text(taste, style: muted.copyWith(fontSize: 13)),
-                    if (isTasted(shot))
-                      Row(
-                        children: [
-                          ShotStars(rating: shot.rating),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              when,
-                              style: muted.copyWith(fontSize: 13),
-                            ),
-                          ),
-                        ],
-                      )
-                    else ...[
-                      // Ainda sem avaliação (#88): o botão leva até ela.
-                      Text(
-                        '$when · ${l10n.shotUntasted}',
-                        style: muted.copyWith(fontSize: 13),
-                      ),
-                      const SizedBox(height: 4),
-                      FilledButton.tonalIcon(
-                        onPressed: () => context.openInApp(
-                          Routes.tasteShot(shot.beanId, shot.id),
-                        ),
-                        icon: const Icon(Icons.star_border, size: 18),
-                        label: Text(l10n.shotTaste),
-                      ),
-                    ],
                     // O comentário inteiro fica no detalhe.
                     if (shot.notes case final notes?)
                       Text(notes, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -211,6 +204,12 @@ class ShotCard extends ConsumerWidget {
                   ],
                 ),
               ),
+              // O carimbo pequeno no canto (#147).
+              if (shotStamp(shot) case final stamp?)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, top: 2),
+                  child: stampFor(l10n, stamp, size: 44),
+                ),
               ShotMenuButton(shot: shot, data: data, isReference: isReference),
             ],
           ),

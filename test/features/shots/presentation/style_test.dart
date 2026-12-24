@@ -108,8 +108,8 @@ void main() {
       Routes.shot('b1', 's1'),
       data: styled(EspressoStyle.lungo),
     );
-    // Ao lado da proporção e na linha do preparo.
-    expect(find.text(ptText.styleLungo), findsNWidgets(2));
+    // Na receita, numa linha própria (#147).
+    expect(find.text(ptText.styleLungo), findsOneWidget);
     expect(find.text(ptText.shotStyleLabel), findsOneWidget);
 
     appRouter(tester).go(Routes.bean('b1'));
