@@ -53,6 +53,23 @@ ShotStamp espressoStamp({
   return ShotStamp.onTarget;
 }
 
+/// O carimbo de uma extração salva (#144): o espresso pelo tempo e pela
+/// proporção do estilo; o coado só pelo tempo. Sem tempo, sem carimbo.
+ShotStamp? shotStamp(Shot shot) {
+  final seconds = shot.timeSeconds;
+  if (seconds == null) return null;
+  if (shot.method == BrewMethod.espresso) {
+    return espressoStamp(
+      seconds: seconds,
+      ratio: shot.ratio,
+      style: shot.espressoStyle,
+    );
+  }
+  if (seconds < pourOverTargetSeconds.min) return ShotStamp.fast;
+  if (seconds > pourOverTargetSeconds.max) return ShotStamp.slow;
+  return ShotStamp.onTarget;
+}
+
 /// O que mudar na próxima extração (#78).
 enum DialInTip {
   /// Mais fino: a extração ficou curta (ácido e rápido).

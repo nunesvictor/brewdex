@@ -26,7 +26,7 @@ Finder level(String attribute, String label) => find.descendant(
 );
 
 void main() {
-  testWidgets('marca a degustação, escolhe sabores e salva (#76, #88)', (
+  testWidgets('marca a degustação, escolhe sabores e salva (#76, #144)', (
     tester,
   ) async {
     final store = storeWith(shotsData());
@@ -38,41 +38,24 @@ void main() {
       overrides: [clockProvider.overrideWithValue(() => today)],
     );
 
-    expect(
-      find.textContaining(ptText.tastingTitle, findRichText: true),
-      findsOneWidget,
-    );
-    await tap(tester, level(ptText.tasteAcidity, ptText.tasteLevelHigh));
-    await tap(tester, level(ptText.tasteBody, ptText.tasteBodyMedium));
-    // Tocar de novo tira a escolha.
-    await tap(tester, level(ptText.tasteSweetness, ptText.tasteLevelLow));
-    await tap(tester, level(ptText.tasteSweetness, ptText.tasteLevelLow));
-
-    // A roda: os grupos primeiro; tocar num grupo abre os sabores.
-    await tap(tester, find.text(ptText.flavorsChoose));
-    expect(find.text(ptText.flavorGroupFruity), findsOneWidget);
-    await tap(tester, find.text(ptText.flavorGroupFruity));
+    await tap(tester, find.text(ptText.tasteBodyMedium));
+    // A roda: os grupos abertos, um embaixo do outro.
+    await tap(tester, find.text(ptText.flavorWheelOpen));
+    expect(find.text(ptText.flavorGroupFruity.toUpperCase()), findsOneWidget);
     await tap(tester, find.text(ptText.flavorCitrus));
     await tap(tester, find.text(ptText.flavorBerry));
-    expect(find.text(ptText.flavorsChosen(2)), findsOneWidget);
-    await tap(tester, find.text(ptText.flavorGroupChocolate));
     await tap(tester, find.text(ptText.flavorCocoa));
     await tap(tester, find.text(ptText.flavorsDone));
-    // Tira o cacau pelo ✕.
-    await tap(tester, find.byTooltip(ptText.flavorRemove(ptText.flavorCocoa)));
+    // Tocar na nota escolhida tira.
+    await tap(tester, find.text(ptText.flavorCocoa));
 
     await tap(tester, find.text(ptText.actionSave));
     final shot = shotById(savedData(store), 's2')!;
     expect(shot.flavors, ['berry', 'citrus']);
-    expect(shot.acidity, TasteLevel.high);
-    expect(shot.sweetness, isNull);
     expect(shot.body, TasteLevel.medium);
     // Na lista do grão e na referência (s2 é a referência do b1).
     expect(find.text('Frutas vermelhas · Cítrico'), findsNWidgets(2));
-    // No cartão, só o que foge do médio (#87).
-    expect(find.text('Muita acidez'), findsOneWidget);
-    expect(find.text('Muita acidez · Corpo médio'), findsNothing);
-    expect(tasteLine(ptText, shot), 'Muita acidez · Corpo médio');
+    expect(tasteLine(ptText, shot), 'Corpo médio');
   });
 
   testWidgets('desistir da roda não muda nada; um id novo não se perde', (
@@ -103,10 +86,10 @@ void main() {
 
     picked = ['durian', 'cocoa'];
     await tap(tester, find.text('abrir'));
-    await tap(tester, find.text(ptText.flavorGroupSweet));
+    // Sem notas do pacote, sem a linha delas.
+    expect(find.textContaining('Do pacote'), findsNothing);
     await tap(tester, find.text(ptText.flavorHoney));
     // Desmarca o cacau, que já vinha escolhido.
-    await tap(tester, find.text(ptText.flavorGroupChocolate));
     await tap(tester, find.text(ptText.flavorCocoa));
     await tap(tester, find.text(ptText.flavorsDone));
     expect(picked, ['honey', 'durian']);

@@ -1,25 +1,32 @@
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
+import 'package:brewdex/core/widgets/big_button.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:brewdex/features/tasting/presentation/flavor_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Abre a roda de sabores numa folha embaixo (#76) e devolve os ids
-/// escolhidos, ou `null` se a pessoa desistir. Os grupos vêm primeiro;
-/// tocar num grupo mostra os sabores dele. Serve à extração e às notas do
-/// pacote (#77).
-Future<List<String>?> pickFlavors(BuildContext context, List<String> chosen) =>
-    showModalBottomSheet<List<String>>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _FlavorPicker(initial: chosen),
-    );
+/// escolhidos, ou `null` se a pessoa desistir. Os grupos vêm abertos, um
+/// embaixo do outro (#144), e as notas do pacote ([pack]) aparecem no alto.
+/// Serve à extração e às notas do pacote (#77).
+Future<List<String>?> pickFlavors(
+  BuildContext context,
+  List<String> chosen, {
+  List<String> pack = const [],
+}) => showModalBottomSheet<List<String>>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => _FlavorPicker(initial: chosen, pack: pack),
+);
 
 class _FlavorPicker extends StatefulWidget {
-  const _FlavorPicker({required this.initial});
+  const _FlavorPicker({required this.initial, required this.pack});
 
   final List<String> initial;
+  final List<String> pack;
 
   @override
   State<_FlavorPicker> createState() => _FlavorPickerState();
@@ -41,67 +48,78 @@ class _FlavorPickerState extends State<_FlavorPicker> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final pack = Flavor.fromIds(widget.pack);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 12, 8),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
                 children: [
-                  Expanded(
-                    child: Text(
-                      l10n.flavorsLabel,
-                      style: theme.textTheme.titleMedium,
+                  Text(
+                    l10n.flavorWheelTitle,
+                    style: AppFonts.numbers(theme.textTheme.titleLarge),
+                  ),
+                  if (pack.isNotEmpty)
+                    Text(
+                      l10n.flavorWheelFromPack(
+                        pack.map((f) => flavorLabel(l10n, f)).join(', '),
+                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(_result),
-                    child: Text(l10n.flavorsDone),
-                  ),
                 ],
               ),
             ),
             Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                children: [
-                  for (final group in FlavorGroup.values)
-                    ExpansionTile(
-                      title: Text(flavorGroupLabel(l10n, group)),
-                      subtitle: switch (Flavor.of(group)
-                          .where(_chosen.contains)
-                          .length) {
-                        0 => null,
-                        final count => Text(l10n.flavorsChosen(count)),
-                      },
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      expandedAlignment: Alignment.centerLeft,
-                      children: [
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final flavor in Flavor.of(group))
-                              FilterChip(
-                                label: Text(flavorLabel(l10n, flavor)),
-                                selected: _chosen.contains(flavor),
-                                onSelected: (on) => setState(
-                                  () => on
-                                      ? _chosen.add(flavor)
-                                      : _chosen.remove(flavor),
-                                ),
+              // A roda é curta: tudo montado de uma vez, para rolar sem
+              // surpresas.
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final group in FlavorGroup.values) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 6),
+                        child: MenuLabel(flavorGroupLabel(l10n, group)),
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final flavor in Flavor.of(group))
+                            FilterChip(
+                              label: Text(flavorLabel(l10n, flavor)),
+                              showCheckmark: false,
+                              selected: _chosen.contains(flavor),
+                              onSelected: (on) => setState(
+                                () => on
+                                    ? _chosen.add(flavor)
+                                    : _chosen.remove(flavor),
                               ),
-                          ],
-                        ),
-                      ],
-                    ),
-                ],
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: BigButton(
+                label: l10n.flavorsDone,
+                onPressed: () => Navigator.of(context).pop(_result),
               ),
             ),
           ],

@@ -218,7 +218,7 @@ void main() {
     expect(find.text('hoje, 10:00 · ${ptText.shotUntasted}'), findsOneWidget);
     await tester.tap(find.widgetWithText(SnackBarAction, ptText.shotTaste));
     await tester.pumpAndSettle();
-    expect(find.text(ptText.tastingPageTitle), findsOneWidget);
+    expect(find.text(ptText.tastingHowWasIt), findsOneWidget);
   });
 
   testWidgets('o filtro vem da anterior; tocar de novo tira a escolha', (
