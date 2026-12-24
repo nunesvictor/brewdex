@@ -68,7 +68,7 @@ void main() {
     expect(find.text(ptText.methodFrenchPressHint), findsOneWidget);
     await tapOn(tester, find.text(ptText.methodFrenchPress));
     expect(find.text(ptText.frenchPressNew), findsOneWidget);
-    expect(find.text(ptText.frenchPressStart), findsOneWidget);
+    expect(find.text(ptText.guideStartWith), findsOneWidget);
   });
 
   testWidgets('a nova vem da última prensa; tempo, erro e moagem', (

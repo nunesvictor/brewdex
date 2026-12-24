@@ -8,7 +8,7 @@ import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
 import 'package:brewdex/features/local/local_providers.dart';
-
+import 'package:brewdex/features/shots/data/guide_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +94,7 @@ Future<void> pumpFullApp(
   LocalStore? store,
   ThemeModeStorage? themeStorage,
   ThemeMode initialTheme = ThemeMode.system,
+  GuideStorage? guideStorage,
   String? location,
   List<Override> overrides = const [],
 }) async {
@@ -109,6 +110,9 @@ Future<void> pumpFullApp(
           themeStorage ?? MemoryThemeModeStorage(),
         ),
         initialThemeModeProvider.overrideWithValue(initialTheme),
+        guideStorageProvider.overrideWithValue(
+          guideStorage ?? MemoryGuideStorage(),
+        ),
         ...overrides,
       ],
       child: const BrewDexApp(),

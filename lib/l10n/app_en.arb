@@ -2813,5 +2813,240 @@
   "dialInShorterSteep": "Bitter, and the steep was long: steep for less time next time (target 4–5 min).",
   "@dialInShorterSteep": {
     "description": "A prensa francesa (#138)."
+  },
+  "guideHeatWater": "Heat the water",
+  "@guideHeatWater": {
+    "description": "O guia do método (#145)."
+  },
+  "guideHeatWaterHint": "92 to 96 °C: just after it boils, wait 1 min.",
+  "@guideHeatWaterHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideHeatMachine": "Turn on and heat the machine",
+  "@guideHeatMachine": {
+    "description": "O guia do método (#145)."
+  },
+  "guideHeatMachineHint": "With the portafilter in place, about 15 min.",
+  "@guideHeatMachineHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideRinseFilter": "Rinse the filter",
+  "@guideRinseFilter": {
+    "description": "O guia do método (#145)."
+  },
+  "guideRinseFilterHint": "With hot water, and throw that water away.",
+  "@guideRinseFilterHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideGrind": "Grind {grams} g",
+  "@guideGrind": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guideGrindFine": "Fine, like sand.",
+  "@guideGrindFine": {
+    "description": "O guia do método (#145)."
+  },
+  "guideGrindMedium": "Medium, like table sugar.",
+  "@guideGrindMedium": {
+    "description": "O guia do método (#145)."
+  },
+  "guideGrindCoarse": "Coarse, like coarse salt.",
+  "@guideGrindCoarse": {
+    "description": "O guia do método (#145)."
+  },
+  "guideGrindOn": "On the {grinder}, {setting}.",
+  "@guideGrindOn": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "grinder": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "guideTamp": "Distribute and tamp",
+  "@guideTamp": {
+    "description": "O guia do método (#145)."
+  },
+  "guideTampHint": "Level and firm, without twisting.",
+  "@guideTampHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideStartPump": "Start with the pump",
+  "@guideStartPump": {
+    "description": "O guia do método (#145)."
+  },
+  "guideStartPumpHint": "Cup on the scale, tared to zero. Tap Start with the machine button.",
+  "@guideStartPumpHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideWatchScale": "Watch the scale",
+  "@guideWatchScale": {
+    "description": "O guia do método (#145)."
+  },
+  "guideWatchScaleHint": "Stop near {grams} g. If it goes past {seconds} s first, stop anyway.",
+  "@guideWatchScaleHint": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "guideBloom": "Pour {grams} g and wait",
+  "@guideBloom": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guideBloomHint": "The bloom: the coffee swells and lets out gas. Tap Start with the first pour.",
+  "@guideBloomHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guidePourCircles": "Pour in circles up to {grams} g",
+  "@guidePourCircles": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guidePourCirclesHint": "Slowly, from the center out, without hitting the paper.",
+  "@guidePourCirclesHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideDrain": "Let it drain",
+  "@guideDrain": {
+    "description": "O guia do método (#145)."
+  },
+  "guideDrainHint": "To the last drop. Target: {range}.",
+  "@guideDrainHint": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "guidePourAll": "Pour {grams} g of water",
+  "@guidePourAll": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "guidePourAllHint": "All at once. Tap Start with the water.",
+  "@guidePourAllHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideStir": "Stir with a spoon",
+  "@guideStir": {
+    "description": "O guia do método (#145)."
+  },
+  "guideStirHint": "Three turns, to wet all the coffee.",
+  "@guideStirHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideSteep": "Cover and wait until {time}",
+  "@guideSteep": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSteepHint": "The plunger stays up.",
+  "@guideSteepHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guidePlunge": "Press the plunger slowly",
+  "@guidePlunge": {
+    "description": "O guia do método (#145)."
+  },
+  "guidePlungeHint": "And serve right away, so it doesn't keep extracting.",
+  "@guidePlungeHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideBefore": "Before starting",
+  "@guideBefore": {
+    "description": "O guia do método (#145)."
+  },
+  "guideNow": "Now · {step} of {total}",
+  "@guideNow": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "guideNext": "Next, at {time}: {step}",
+  "@guideNext": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "guideFirstEspresso": "Your first espresso",
+  "@guideFirstEspresso": {
+    "description": "O guia do método (#145)."
+  },
+  "guideFirstPourOver": "Your first pour-over",
+  "@guideFirstPourOver": {
+    "description": "O guia do método (#145)."
+  },
+  "guideFirstFrenchPress": "Your first French press",
+  "@guideFirstFrenchPress": {
+    "description": "O guia do método (#145)."
+  },
+  "guideFirstHint": "The timer shows each step at the right time, with the values of this recipe.",
+  "@guideFirstHint": {
+    "description": "O guia do método (#145)."
+  },
+  "guideStartWith": "Start with the guide",
+  "@guideStartWith": {
+    "description": "O guia do método (#145)."
+  },
+  "guideHowTo": "How to make it",
+  "@guideHowTo": {
+    "description": "O guia do método (#145)."
+  },
+  "guideShowInTimer": "Show the steps on the timer",
+  "@guideShowInTimer": {
+    "description": "O guia do método (#145)."
+  },
+  "guideStepDone": "Done: {step}",
+  "@guideStepDone": {
+    "description": "O guia do método (#145).",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
   }
 }

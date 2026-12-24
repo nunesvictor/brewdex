@@ -195,14 +195,28 @@ void main() {
     await setRecipe(tester, ptText.pourOverDoseLabel, '15');
     await setRecipe(tester, ptText.pourOverWaterLabel, '250');
 
-    await tapText(tester, ptText.pourOverStart);
+    await tapText(tester, ptText.guideStartWith);
     expect(
       timeShown('0:00 · ${ptText.timerTarget('2:30–4:00')}'),
       findsOneWidget,
     );
-    expect(find.text(ptText.timerPourOverHint('15', '250')), findsOneWidget);
+    // A primeira vez do coado (#145): as etapas de antes, e a floração
+    // com o dobro do pó, a do "Começar".
+    expect(find.text(ptText.guideBefore.toUpperCase()), findsOneWidget);
+    expect(find.text(ptText.guideRinseFilter), findsOneWidget);
+    expect(find.text(ptText.guideBloom('30')), findsOneWidget);
+    expect(find.text(ptText.timerPourOverHint('15', '250')), findsNothing);
     await tester.tap(find.text(ptText.timerStart));
-    await wait(tester, 200);
+    await wait(tester, 40);
+    expect(find.text(ptText.guideNow(5, 6).toUpperCase()), findsOneWidget);
+    expect(find.text(ptText.guidePourCircles('250')), findsOneWidget);
+    expect(
+      find.text(ptText.guideNext('1:30', ptText.guideDrain)),
+      findsOneWidget,
+    );
+    await wait(tester, 160);
+    expect(find.text(ptText.guideNow(6, 6).toUpperCase()), findsOneWidget);
+    expect(find.text(ptText.guideDrainHint('2:30–4:00')), findsOneWidget);
     expect(
       find.text(ptText.timerPourOverRunning.toUpperCase()),
       findsOneWidget,
@@ -237,14 +251,21 @@ void main() {
     expect(find.text(ptText.frenchPressSuggestionHint), findsOneWidget);
     await tapOn(tester, find.text(ptText.pourOverUseSuggestion('450')));
 
-    await tapText(tester, ptText.frenchPressStart);
+    await tapText(tester, ptText.guideStartWith);
     expect(
       timeShown('0:00 · ${ptText.timerTarget('4:00–5:00')}'),
       findsOneWidget,
     );
-    expect(find.text(ptText.timerFrenchPressHint('30', '450')), findsOneWidget);
+    expect(find.text(ptText.guidePourAll('450')), findsOneWidget);
     await tester.tap(find.text(ptText.timerStart));
-    await wait(tester, 250);
+    await wait(tester, 50);
+    expect(find.text(ptText.guideSteep('4:00')), findsOneWidget);
+    expect(
+      find.text(ptText.guideNext('4:00', ptText.guidePlunge)),
+      findsOneWidget,
+    );
+    await wait(tester, 200);
+    expect(find.text(ptText.guidePlunge), findsOneWidget);
     expect(
       find.text(ptText.timerFrenchPressRunning.toUpperCase()),
       findsOneWidget,
