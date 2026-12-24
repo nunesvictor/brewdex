@@ -2378,7 +2378,7 @@
       }
     }
   },
-  "shotDialHint": "Turn it like the grinder: each click is a step. Or type the number below.",
+  "shotDialHint": "Drag the ruler sideways or use − and +. Or type the number below.",
   "@shotDialHint": {
     "description": "Preparo com a receita pronta (#142)"
   },
@@ -2570,7 +2570,7 @@
       }
     }
   },
-  "timerYieldHint": "Turn it to what the scale read.",
+  "timerYieldHint": "Slide the ruler to what the scale showed.",
   "@timerYieldHint": {
     "description": "O cronômetro da extração (#143)."
   },
@@ -3262,5 +3262,87 @@
         "type": "int"
       }
     }
+  },
+  "targetOn": "on target · {range}",
+  "@targetOn": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1).",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
+  },
+  "targetShorter": "shorter than the target · {range}",
+  "@targetShorter": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1).",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
+  },
+  "targetLonger": "longer than the target · {range}",
+  "@targetLonger": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1).",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
+  },
+  "targetLess": "less than the target · {range}",
+  "@targetLess": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1).",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
+  },
+  "targetMore": "more than the target · {range}",
+  "@targetMore": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1).",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
+  },
+  "targetColder": "colder than the target · {range}",
+  "@targetColder": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1).",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
+  },
+  "targetHotter": "hotter than the target · {range}",
+  "@targetHotter": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1).",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "25–32 s"
+      }
+    }
+  },
+  "stepLess": "One step less",
+  "@stepLess": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1)."
+  },
+  "stepMore": "One step more",
+  "@stepMore": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1)."
+  },
+  "bagNoWeight": "No weight",
+  "@bagNoWeight": {
+    "description": "Number sheet with the ruler and the recommended band (v1.0.1)."
   }
 }

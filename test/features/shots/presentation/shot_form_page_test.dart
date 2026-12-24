@@ -1,7 +1,6 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
-import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
@@ -93,14 +92,53 @@ void main() {
     await setRecipe(tester, ptText.shotDoseLabel, '20.0');
     expect(recipeValue(tester, ptText.shotDoseLabel), '20.0');
     expect(find.text('g · 1:1,8'), findsOneWidget);
-    // Girando no ajuste grande, o anel de números acompanha.
+    // Na régua do ajuste grande, o número acompanha.
     await openDial(tester, ptText.shotDoseLabel);
-    final big = find.byWidgetPredicate((w) => w is Dial && w.ring != null);
-    tester.widget<Dial>(big).onStep!(1);
+    ruler(tester).onStep!(1);
     await tester.pump();
-    expect(tester.widget<Dial>(big).value, '20,1');
-    expect(tester.widget<Dial>(big).ring, contains('20,4'));
+    expect(numberSheet(tester).display, '20,1');
+    expect(ruler(tester).format(20.4), '20,4');
+    // A dose não tem faixa.
+    expect(numberSheet(tester).band, isNull);
     expect(find.text(ptText.shotDialWas('18,0')), findsWidgets);
+  });
+
+  testWidgets('a faixa do alvo na régua: rendimento, tempo e temperatura', (
+    tester,
+  ) async {
+    await openForm(tester);
+
+    // O rendimento pela proporção do estilo normal, com 18 g de dose.
+    await openDial(tester, ptText.shotYieldLabel);
+    expect(numberSheet(tester).band, (min: 18 * 1.8, max: 18 * 2.5));
+    expect(find.text(ptText.targetOn('32,4–45,0 g')), findsOneWidget);
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
+
+    // O tempo vazio não tem frase; depois de um passo, tem.
+    await openDial(tester, ptText.shotTimeLabel);
+    expect(numberSheet(tester).status, isNull);
+    expect(numberSheet(tester).band, (min: 25.0, max: 32.0));
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
+    await setRecipe(tester, ptText.shotTimeLabel, '40');
+    await openDial(tester, ptText.shotTimeLabel);
+    expect(find.text(ptText.targetLonger('25–32 s')), findsOneWidget);
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
+
+    // A temperatura: 90 a 96 °C no espresso.
+    await openMoreDetails(tester);
+    await setRecipe(tester, ptText.shotTemperatureShort, '88');
+    await openDial(tester, ptText.shotTemperatureShort);
+    expect(find.text(ptText.targetColder('90–96 °C')), findsOneWidget);
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
+
+    // Sem dose, o rendimento fica sem faixa.
+    await setRecipe(tester, ptText.shotDoseLabel, '');
+    await openDial(tester, ptText.shotYieldLabel);
+    expect(numberSheet(tester).band, isNull);
   });
 
   testWidgets('os dials não deixam passar de zero', (tester) async {
@@ -112,7 +150,8 @@ void main() {
     await turnDial(tester, ptText.shotTimeLabel, -1);
 
     expect(recipeValue(tester, ptText.shotYieldLabel), '0,0');
-    expect(recipeValue(tester, ptText.shotTimeLabel), '0');
+    // Sem tempo de antes, a régua parte do começo do alvo (25 s).
+    expect(recipeValue(tester, ptText.shotTimeLabel), '24');
   });
 
   testWidgets('salvar sem o tempo pede o tempo, mesmo com a dica', (
@@ -282,19 +321,9 @@ void main() {
     await openForm(tester);
 
     await setRecipe(tester, ptText.shotGrindLabel, '1-2-0');
-    expect(tester.widget<Dial>(dialOf(ptText.shotGrindLabel)).onStep, isNull);
     await openDial(tester, ptText.shotGrindLabel);
-    expect(
-      tester
-          .widget<Dial>(
-            find.byWidgetPredicate(
-              (w) =>
-                  w is Dial && !w.showLabel && w.label == ptText.shotGrindLabel,
-            ),
-          )
-          .ring,
-      isNull,
-    );
+    expect(numberSheet(tester).onStep, isNull);
+    expect(ruler(tester).onStep, isNull);
   });
 
   testWidgets('edita a extração, sem aviso de preenchimento', (tester) async {

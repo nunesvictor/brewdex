@@ -1,16 +1,24 @@
 import 'dart:ui' show Tristate;
 
 import 'package:brewdex/core/widgets/dial.dart';
+import 'package:brewdex/core/widgets/number_sheet.dart';
 import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
-/// O dial da receita com o nome [label] (#142), fora do ajuste grande.
-Finder dialOf(String label) => find.byWidgetPredicate(
-  (w) => w is Dial && w.label == label && w.ring == null,
-);
+/// O mostrador da receita com o nome [label] (#142).
+Finder dialOf(String label) =>
+    find.byWidgetPredicate((w) => w is Dial && w.label == label);
+
+/// A folha do número aberta (v1.0.1).
+NumberSheet numberSheet(WidgetTester tester) =>
+    tester.widget<NumberSheet>(find.byType(NumberSheet));
+
+/// A régua da folha do número aberta.
+NumberRuler ruler(WidgetTester tester) =>
+    tester.widget<NumberRuler>(find.byType(NumberRuler));
 
 /// A linha do cartão da receita com o nome [label].
 Finder rowOf(String label) =>
@@ -82,14 +90,16 @@ Future<void> setRecipe(WidgetTester tester, String label, String text) async {
   await tester.pumpAndSettle();
 }
 
-/// Gira o dial de [label] [steps] cliques (negativo, para trás).
+/// Anda [steps] passos (negativo, para trás) na régua de [label] e fecha
+/// com "Pronto".
 Future<void> turnDial(WidgetTester tester, String label, int steps) async {
-  if (dialOf(label).evaluate().isEmpty) await untimed(tester);
-  final dial = tester.widget<Dial>(dialOf(label).first);
+  await openDial(tester, label);
   for (var i = 0; i < steps.abs(); i++) {
-    dial.onStep!(steps.sign);
+    ruler(tester).onStep!(steps.sign);
     await tester.pump();
   }
+  await tester.tap(find.text(ptText.actionDone));
+  await tester.pumpAndSettle();
 }
 
 /// Rola até [finder] e toca.

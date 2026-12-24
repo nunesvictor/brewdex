@@ -1,6 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/widgets/number_sheet.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
@@ -218,6 +219,64 @@ void main() {
       savedData(store).beans.firstWhere((b) => b.id == 'b1').bagGrams,
       340.5,
     );
+  });
+
+  testWidgets('o peso na régua: os atalhos, o + e o "Sem peso" (v1.0.1)', (
+    tester,
+  ) async {
+    final store = storeWith(beansData());
+    await openForm(tester, store: store, location: Routes.editBean('b1'));
+
+    await openMore(tester);
+    await openRow(tester, ptText.beanBagRow);
+    expect(find.text(ptText.beanBagHint), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '250 g'))
+          .selected,
+      isTrue,
+    );
+    await tester.tap(find.text('1 kg'));
+    await tester.pump();
+    expect(numberSheet(tester).display, '1000');
+    await tester.tap(find.byTooltip(ptText.stepMore));
+    await tester.pump();
+    expect(numberSheet(tester).display, '1010');
+    await tester.tap(find.text(ptText.actionDone));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(RecipeRow, '1010'), findsOneWidget);
+
+    await openRow(tester, ptText.beanBagRow);
+    await tester.tap(find.text(ptText.bagNoWeight));
+    await tester.pumpAndSettle();
+    expect(find.byType(NumberSheet), findsNothing);
+    await save(tester);
+    expect(
+      savedData(store).beans.firstWhere((b) => b.id == 'b1').bagGrams,
+      isNull,
+    );
+  });
+
+  testWidgets('o peso vazio parte de 250 g na régua', (tester) async {
+    await openForm(tester);
+
+    await openMore(tester);
+    await openRow(tester, ptText.beanBagRow);
+    expect(numberSheet(tester).value, 250);
+    await tester.tap(find.byTooltip(ptText.stepLess));
+    await tester.pump();
+    expect(numberSheet(tester).display, '240');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+      '0',
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip(ptText.stepLess));
+    await tester.pump();
+    expect(numberSheet(tester).display, '0');
   });
 
   testWidgets('edita o grão e volta ao detalhe', (tester) async {

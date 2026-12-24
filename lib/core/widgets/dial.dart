@@ -1,39 +1,27 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Quanto o dedo gira para andar um passo: 15°, como um clique de moedor.
-const double dialStepAngle = math.pi / 12;
-
-/// O dial da receita (#142): um botão redondo que gira com o dedo, em
-/// círculo, como o do moedor. Cada [dialStepAngle] de giro é um passo
-/// ([onStep] com +1 ou −1), com uma vibração leve. Tocar abre o ajuste
-/// grande ([onTap]).
+/// O mostrador da receita (#142): um botão redondo como o do moedor, com
+/// o número no meio e o risco apontando para o valor. Na v1.0.1 ele não
+/// gira mais (era difícil acertar o giro com uma mão só): tocar abre a
+/// folha do número, com a régua ([onTap]).
 ///
-/// O valor vem pronto em [value] (o dial não sabe de gramas nem de
+/// O valor vem pronto em [value] (o mostrador não sabe de gramas nem de
 /// segundos); [turns] diz para onde aponta o risco, em voltas.
-///
-/// No leitor de tela, é um controle deslizante: aumentar e diminuir andam um
-/// passo; tocar abre o ajuste.
-class Dial extends StatefulWidget {
+class Dial extends StatelessWidget {
   const Dial({
     required this.label,
     required this.value,
     this.turns = 0,
     this.footer,
-    this.onStep,
     this.onTap,
     this.size = 96,
     this.changed = false,
     this.error = false,
     this.showLabel = true,
-    this.ring,
-    this.increasedValue,
-    this.decreasedValue,
     super.key,
   });
 
@@ -48,7 +36,6 @@ class Dial extends StatefulWidget {
 
   /// Embaixo: a unidade, ou o valor de antes ("era 13").
   final String? footer;
-  final ValueChanged<int>? onStep;
   final VoidCallback? onTap;
   final double size;
 
@@ -59,91 +46,37 @@ class Dial extends StatefulWidget {
   final bool error;
   final bool showLabel;
 
-  /// O anel de números em volta, como o do moedor (o ajuste grande): o do
-  /// meio é o valor de agora, em cima, onde fica a marca; os outros, dos
-  /// lados. Com ele, o que gira são as ranhuras do botão.
-  final List<String>? ring;
-
-  /// O valor depois de um passo para a frente e para trás, para o leitor
-  /// de tela; sem eles, ele repete o de agora.
-  final String? increasedValue;
-  final String? decreasedValue;
-
-  @override
-  State<Dial> createState() => _DialState();
-}
-
-class _DialState extends State<Dial> {
-  double? _lastAngle;
-  double _pending = 0;
-
-  double _angleOf(Offset local) {
-    final center = Offset(widget.size / 2, widget.size / 2);
-    final d = local - center;
-    return math.atan2(d.dy, d.dx);
-  }
-
-  void _start(DragStartDetails details) {
-    _lastAngle = _angleOf(details.localPosition);
-    _pending = 0;
-  }
-
-  void _update(DragUpdateDetails details) {
-    final onStep = widget.onStep;
-    final last = _lastAngle;
-    if (onStep == null || last == null) return;
-    final angle = _angleOf(details.localPosition);
-    var delta = angle - last;
-    // Passar pelo lado esquerdo (−π a π) não é uma volta inteira.
-    if (delta > math.pi) delta -= 2 * math.pi;
-    if (delta < -math.pi) delta += 2 * math.pi;
-    _lastAngle = angle;
-    _pending += delta;
-    while (_pending.abs() >= dialStepAngle) {
-      final step = _pending.sign.toInt();
-      _pending -= step * dialStepAngle;
-      unawaited(HapticFeedback.selectionClick());
-      onStep(step);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = AppColors.of(context);
     final muted = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
-    final onStep = widget.onStep;
-    final value = widget.value.isEmpty ? '—' : widget.value;
+    final value = this.value.isEmpty ? '—' : this.value;
     return Semantics(
-      label: widget.label,
+      label: label,
       value: value,
-      increasedValue: onStep == null ? null : widget.increasedValue ?? value,
-      decreasedValue: onStep == null ? null : widget.decreasedValue ?? value,
-      slider: onStep != null,
-      button: widget.onTap != null,
-      onIncrease: onStep == null ? null : () => onStep(1),
-      onDecrease: onStep == null ? null : () => onStep(-1),
-      onTap: widget.onTap,
+      button: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: 2,
         children: [
-          if (widget.showLabel)
+          if (showLabel)
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    widget.label.toUpperCase(),
+                    label.toUpperCase(),
                     style: muted.copyWith(
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1,
                     ),
                   ),
-                  if (widget.changed) ...[
+                  if (changed) ...[
                     const SizedBox(width: 4),
                     ChangedDot(color: colors.highlight),
                   ],
@@ -151,36 +84,28 @@ class _DialState extends State<Dial> {
               ),
             ),
           GestureDetector(
-            onTap: widget.onTap,
-            onPanStart: onStep == null ? null : _start,
-            onPanUpdate: onStep == null ? null : _update,
+            onTap: onTap,
             child: SizedBox.square(
-              dimension: widget.size,
+              dimension: size,
               child: CustomPaint(
                 painter: DialPainter(
-                  turns: widget.turns,
-                  ring: widget.ring,
+                  turns: turns,
                   face: scheme.surfaceContainerLow,
-                  rim: widget.error ? scheme.error : scheme.outlineVariant,
-                  rimWidth: widget.error ? 2.5 : 1.5,
+                  rim: error ? scheme.error : scheme.outlineVariant,
+                  rimWidth: error ? 2.5 : 1.5,
                   ticks: scheme.onSurfaceVariant,
                   pointer: scheme.onSurface,
-                  marker: colors.highlight,
-                  ringStyle: theme.textTheme.bodySmall!.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
                 ),
                 child: Center(
                   child: Padding(
-                    padding: EdgeInsets.all(widget.size * .2),
+                    padding: EdgeInsets.all(size * .2),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         value,
                         style: AppFonts.numbers(
                           TextStyle(
-                            fontSize:
-                                widget.size * (widget.ring == null ? .22 : .2),
+                            fontSize: size * .22,
                             color: scheme.onSurface,
                           ),
                         ),
@@ -191,10 +116,10 @@ class _DialState extends State<Dial> {
               ),
             ),
           ),
-          if (widget.footer case final footer?)
+          if (footer case final footer?)
             Text(
               footer,
-              style: muted.copyWith(color: widget.error ? scheme.error : null),
+              style: muted.copyWith(color: error ? scheme.error : null),
               textAlign: TextAlign.center,
             ),
         ],
@@ -224,9 +149,6 @@ class DialPainter extends CustomPainter {
     required this.rimWidth,
     required this.ticks,
     required this.pointer,
-    required this.marker,
-    required this.ringStyle,
-    this.ring,
   });
 
   final double turns;
@@ -235,70 +157,23 @@ class DialPainter extends CustomPainter {
   final double rimWidth;
   final Color ticks;
   final Color pointer;
-  final Color marker;
-  final TextStyle ringStyle;
-  final List<String>? ring;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.shortestSide / 2;
-    final ring = this.ring;
-    // Com o anel de números, o botão fica menor, por dentro dele.
-    final knob = ring == null ? r - 14 : r * .66;
+    final knob = r - 14;
     final tick = Paint()
       ..color = ticks.withValues(alpha: .7)
       ..strokeWidth = 1.2;
-    if (ring == null) {
-      for (var i = 0; i < 24; i++) {
-        final a = i * dialStepAngle;
-        final dir = Offset(math.sin(a), -math.cos(a));
-        canvas.drawLine(
-          c + dir * (r - 1),
-          c + dir * (r - (i % 3 == 0 ? 10 : 6)),
-          tick,
-        );
-      }
-    } else {
-      // Os números em volta, de −90° a 90°, o de agora em cima.
-      final mid = ring.length ~/ 2;
-      for (var i = 0; i < ring.length; i++) {
-        final a = (i - mid) * math.pi / 6;
-        final dir = Offset(math.sin(a), -math.cos(a));
-        final text = TextPainter(
-          text: TextSpan(
-            text: ring[i],
-            style: i == mid
-                ? ringStyle.copyWith(
-                    color: pointer,
-                    fontWeight: FontWeight.w600,
-                  )
-                : ringStyle,
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        text.paint(
-          canvas,
-          c + dir * (r - 12) - Offset(text.width / 2, text.height / 2),
-        );
-      }
-      for (var i = -15; i <= 15; i++) {
-        final a = i * math.pi / 30;
-        final dir = Offset(math.sin(a), -math.cos(a));
-        canvas.drawLine(
-          c + dir * (r - 26),
-          c + dir * (r - (i % 5 == 0 ? 36 : 31)),
-          tick,
-        );
-      }
-      // A marca dourada, em cima.
-      canvas.drawPath(
-        Path()
-          ..moveTo(c.dx, c.dy - knob - 4)
-          ..lineTo(c.dx - 6, c.dy - knob - 14)
-          ..lineTo(c.dx + 6, c.dy - knob - 14)
-          ..close(),
-        Paint()..color = marker,
+    // As 24 marcas em volta, como os cliques de um moedor.
+    for (var i = 0; i < 24; i++) {
+      final a = i * math.pi / 12;
+      final dir = Offset(math.sin(a), -math.cos(a));
+      canvas.drawLine(
+        c + dir * (r - 1),
+        c + dir * (r - (i % 3 == 0 ? 10 : 6)),
+        tick,
       );
     }
     canvas
@@ -311,27 +186,17 @@ class DialPainter extends CustomPainter {
           ..strokeWidth = rimWidth
           ..color = rim,
       );
+    // O risco que aponta.
     final angle = turns * 2 * math.pi;
-    if (ring == null) {
-      // O risco que aponta.
-      final dir = Offset(math.sin(angle), -math.cos(angle));
-      canvas.drawLine(
-        c + dir * (knob - 4),
-        c + dir * (knob - 13),
-        Paint()
-          ..color = pointer
-          ..strokeWidth = 3.5
-          ..strokeCap = StrokeCap.round,
-      );
-    } else {
-      // As ranhuras do botão, que giram com ele.
-      final grip = Paint()..color = ticks.withValues(alpha: .35);
-      for (var i = 0; i < 18; i++) {
-        final a = angle + i * 2 * math.pi / 18;
-        final dir = Offset(math.sin(a), -math.cos(a));
-        canvas.drawCircle(c + dir * (knob - 7), 3.5, grip);
-      }
-    }
+    final dir = Offset(math.sin(angle), -math.cos(angle));
+    canvas.drawLine(
+      c + dir * (knob - 4),
+      c + dir * (knob - 13),
+      Paint()
+        ..color = pointer
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   @override
@@ -341,7 +206,5 @@ class DialPainter extends CustomPainter {
       oldDelegate.rim != rim ||
       oldDelegate.rimWidth != rimWidth ||
       oldDelegate.ticks != ticks ||
-      oldDelegate.pointer != pointer ||
-      oldDelegate.marker != marker ||
-      oldDelegate.ring != ring;
+      oldDelegate.pointer != pointer;
 }

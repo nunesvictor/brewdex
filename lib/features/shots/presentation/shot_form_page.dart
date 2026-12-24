@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
@@ -10,6 +8,7 @@ import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:brewdex/core/widgets/dial.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
+import 'package:brewdex/core/widgets/number_sheet.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
@@ -418,7 +417,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   /// Com o campo vazio, o primeiro toque parte do tempo de referência.
   void _stepSeconds(int delta) {
-    final current = int.tryParse(_time.text.trim()) ?? _timeReference ?? 0;
+    final current =
+        int.tryParse(_time.text.trim()) ?? _startOf(_Part.time).round();
     final next = current + delta;
     setState(() => _time.text = '${next < 0 ? 0 : next}');
   }
@@ -549,6 +549,16 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     _ => '${value.round()}',
   };
 
+  /// De onde a régua parte com o campo vazio: o tempo de referência (ou o
+  /// começo do alvo), 93 °C; o resto, do zero.
+  double _startOf(_Part part) => switch (part) {
+    _Part.time =>
+      _timeReference?.toDouble() ??
+          targetSeconds(_method, _style).min.toDouble(),
+    _Part.temperature => 93.0,
+    _ => 0.0,
+  };
+
   /// Um clique do dial: [delta] passos. Vazio, o primeiro clique parte de
   /// um valor que faz sentido (o tempo de referência, 93 °C).
   void _step(_Part part, int delta) {
@@ -558,26 +568,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
       case _Part.time when !_brewed:
         _stepSeconds(delta);
       case _:
-        final start = switch (part) {
-          _Part.time =>
-            _timeReference?.toDouble() ??
-                brewTargetSeconds(_method).min.toDouble(),
-          _Part.temperature => 93.0,
-          _ => 0.0,
-        };
-        final current = _number(part) ?? start;
+        final current = _number(part) ?? _startOf(part);
         final next = current + delta * _stepOf(part);
         setState(
           () => _controller(part).text = _text(part, next < 0 ? 0 : next),
         );
     }
   }
-
-  /// O valor depois de [delta] passos, para o leitor de tela.
-  String? _neighbor(_Part part, int delta) => switch (_number(part)) {
-    final value? => _text(part, max(0, value + delta * _stepOf(part))),
-    null => null,
-  };
 
   /// O valor da receita de onde veio, quando mudou (o "era 13"). O tempo
   /// é resultado e não vem preenchido: não tem "era".
@@ -601,15 +598,51 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// O número de voltas do risco: um clique é um passo de 15°.
   double _turns(_Part part) => (_number(part) ?? 0) / _stepOf(part) / 24;
 
-  /// O anel de números do ajuste grande, com o de agora no meio.
-  List<String>? _ring(_Part part) {
+  /// A faixa recomendada de [part] (v1.0.1), em dourado na régua: o tempo
+  /// do estilo ou do método, o rendimento pela proporção (com a dose já
+  /// escolhida) e a temperatura. A dose e a moagem não têm.
+  ({TargetBand band, TargetWords words})? _bandOf(_Part part) {
+    switch (part) {
+      case _Part.time:
+        final time = targetSeconds(_method, _style);
+        return (
+          band: (min: time.min.toDouble(), max: time.max.toDouble()),
+          words: TargetWords.time,
+        );
+      case _Part.yield:
+        final dose = _number(_Part.dose);
+        if (dose == null || dose <= 0) return null;
+        final ratio = _brewed
+            ? brewTargetRatio(_method)
+            : espressoTargetRatio(_style);
+        return (
+          band: (min: dose * ratio.min, max: dose * ratio.max),
+          words: TargetWords.amount,
+        );
+      case _Part.temperature:
+        final temperature = targetTemperature(_method);
+        return (
+          band: (
+            min: temperature.min.toDouble(),
+            max: temperature.max.toDouble(),
+          ),
+          words: TargetWords.temperature,
+        );
+      case _Part.dose || _Part.grind:
+        return null;
+    }
+  }
+
+  /// A frase da faixa embaixo do número, quando há número e faixa.
+  ({String text, bool onTarget})? _statusOf(AppLocalizations l10n, _Part part) {
     final value = _number(part);
-    if (value == null) return null;
-    final step = _stepOf(part);
-    return [
-      for (var i = -3; i <= 3; i++)
-        if (value + i * step < 0) '' else _text(part, value + i * step),
-    ];
+    final target = _bandOf(part);
+    if (value == null || target == null) return null;
+    final range = [
+      '${_text(part, target.band.min)}–${_text(part, target.band.max)}',
+      _unit(l10n, part),
+    ].where((s) => s.isNotEmpty).join(' ');
+    return targetStatus(l10n, value, target.band, target.words, range);
   }
 
   ShotFieldProblem? _problemOf(_Part part) => switch (part) {
@@ -678,168 +711,122 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
       changed: was != null,
       error: _hasError(part),
       footer: hint ?? (was == null ? _unit(l10n, part) : l10n.shotDialWas(was)),
-      increasedValue: _neighbor(part, 1),
-      decreasedValue: _neighbor(part, -1),
-      onStep:
-          part == _Part.grind &&
-              _number(part) == null &&
-              _grind.text.trim().isNotEmpty
-          ? null
-          : (delta) => _step(part, delta),
+      // Não gira (v1.0.1): o toque abre a régua.
       onTap: () => _openDial(part),
     );
   }
 
-  /// O ajuste grande (#142): o dial com o anel de números, como o do
-  /// moedor, e o campo para digitar.
+  /// O ajuste grande (#142): na v1.0.1, a folha do número, com a régua, o
+  /// − e o +, a faixa recomendada e o campo para digitar.
   Future<void> _openDial(_Part part) async {
     final l10n = context.l10n;
     final grinders = grindersByName(widget.data);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheet) {
-          void changed() {
-            setSheet(() {});
-            setState(() {});
-          }
+    await showNumberSheet(
+      context,
+      builder: (context, redraw) {
+        void changed() {
+          redraw();
+          setState(() {});
+        }
 
-          final theme = Theme.of(context);
-          final was = _was(part);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              24,
-              0,
-              24,
-              24 + MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
-                children: [
-                  Center(
-                    child: MenuLabel(switch (_unit(l10n, part)) {
-                      final grinder
-                          when part == _Part.grind && grinder.isNotEmpty =>
-                        '${_label(l10n, part)} · $grinder',
-                      _ => _label(l10n, part),
-                    }),
-                  ),
-                  // A moagem é de um moedor: escolher aqui, se houver mais
-                  // de um; sem nenhum, o caminho para cadastrar.
-                  if (part == _Part.grind)
-                    if (grinders.isEmpty)
-                      TextButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          this.context.go(Routes.grinders);
+        final was = _was(part);
+        final number = _number(part);
+        // A moagem pode ser um texto ("2.5.3"): aí só o campo vale.
+        final steps =
+            !(part == _Part.grind &&
+                number == null &&
+                _grind.text.trim().isNotEmpty);
+        return NumberSheet(
+          title: switch (_unit(l10n, part)) {
+            final grinder when part == _Part.grind && grinder.isNotEmpty =>
+              '${_label(l10n, part)} · $grinder',
+            _ => _label(l10n, part),
+          },
+          value: number ?? _startOf(part),
+          display: _controller(part).text.trim(),
+          unit: part == _Part.grind ? '' : _unit(l10n, part),
+          step: _stepOf(part),
+          format: (value) => _text(part, value),
+          labelEvery: part == _Part.time && _brewed ? 6 : 5,
+          band: _bandOf(part)?.band,
+          status: _statusOf(l10n, part),
+          onStep: steps
+              ? (delta) {
+                  _step(part, delta);
+                  changed();
+                }
+              : null,
+          header: [
+            // A moagem é de um moedor: escolher aqui, se houver mais de um;
+            // sem nenhum, o caminho para cadastrar.
+            if (part == _Part.grind)
+              if (grinders.isEmpty)
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    this.context.go(Routes.grinders);
+                  },
+                  child: Text(l10n.shotNoGrinder),
+                )
+              else if (grinders.length > 1)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  children: [
+                    for (final g in grinders)
+                      ChoiceChip(
+                        label: Text(g.name),
+                        selected: _grinderId == g.id,
+                        onSelected: (on) {
+                          _grinderId = on ? g.id : null;
+                          changed();
                         },
-                        child: Text(l10n.shotNoGrinder),
-                      )
-                    else if (grinders.length > 1)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        children: [
-                          for (final g in grinders)
-                            ChoiceChip(
-                              label: Text(g.name),
-                              selected: _grinderId == g.id,
-                              onSelected: (on) {
-                                _grinderId = on ? g.id : null;
-                                changed();
-                              },
-                            ),
-                        ],
                       ),
-                  Center(
-                    child: Dial(
-                      label: _label(l10n, part),
-                      value: _controller(part).text.trim(),
-                      turns: _turns(part),
-                      size: 240,
-                      showLabel: false,
-                      ring: _ring(part),
-                      increasedValue: _neighbor(part, 1),
-                      decreasedValue: _neighbor(part, -1),
-                      footer: was == null ? null : l10n.shotDialWas(was),
-                      onStep:
-                          part == _Part.grind &&
-                              _number(part) == null &&
-                              _grind.text.trim().isNotEmpty
-                          ? null
-                          : (delta) {
-                              _step(part, delta);
-                              changed();
-                            },
-                    ),
-                  ),
-                  Text(
-                    l10n.shotDialHint,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (part == _Part.grind && _brewed)
-                    Text(
-                      _press
-                          ? l10n.frenchPressGrindHint
-                          : l10n.pourOverGrindHint,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  TextField(
-                    controller: _controller(part),
-                    textAlign: TextAlign.center,
-                    keyboardType: switch (part) {
-                      _Part.time when _brewed => TextInputType.datetime,
-                      _Part.time || _Part.temperature => TextInputType.number,
-                      _Part.grind => TextInputType.text,
-                      _ => const TextInputType.numberWithOptions(decimal: true),
-                    },
-                    inputFormatters: switch (part) {
-                      _Part.dose || _Part.yield => [
-                        FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
-                      ],
-                      _Part.time when _brewed => [
-                        FilteringTextInputFormatter.allow(RegExp('[0-9:]')),
-                      ],
-                      _Part.time || _Part.temperature => [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      _Part.grind => null,
-                    },
-                    onChanged: (_) {
-                      if (part == _Part.dose || part == _Part.yield) {
-                        _edited(_controller(part));
-                      }
-                      changed();
-                    },
-                    decoration: InputDecoration(
-                      labelText: _label(l10n, part),
-                      hintText: part == _Part.time && _brewed ? 'm:ss' : null,
-                      suffixText: part == _Part.grind
-                          ? null
-                          : _unit(l10n, part),
-                    ),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(l10n.actionDone),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+          ],
+          hints: [
+            if (was != null) l10n.shotDialWas(was),
+            l10n.shotDialHint,
+            if (part == _Part.grind && _press)
+              l10n.frenchPressGrindHint
+            else if (part == _Part.grind && _brewed)
+              l10n.pourOverGrindHint,
+          ],
+          field: TextField(
+            controller: _controller(part),
+            textAlign: TextAlign.center,
+            keyboardType: switch (part) {
+              _Part.time when _brewed => TextInputType.datetime,
+              _Part.time || _Part.temperature => TextInputType.number,
+              _Part.grind => TextInputType.text,
+              _ => const TextInputType.numberWithOptions(decimal: true),
+            },
+            inputFormatters: switch (part) {
+              _Part.dose || _Part.yield => [
+                FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
+              ],
+              _Part.time when _brewed => [
+                FilteringTextInputFormatter.allow(RegExp('[0-9:]')),
+              ],
+              _Part.time ||
+              _Part.temperature => [FilteringTextInputFormatter.digitsOnly],
+              _Part.grind => null,
+            },
+            onChanged: (_) {
+              if (part == _Part.dose || part == _Part.yield) {
+                _edited(_controller(part));
+              }
+              changed();
+            },
+            decoration: InputDecoration(
+              labelText: _label(l10n, part),
+              hintText: part == _Part.time && _brewed ? 'm:ss' : null,
+              suffixText: part == _Part.grind ? null : _unit(l10n, part),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
     if (mounted) setState(() {});
   }
