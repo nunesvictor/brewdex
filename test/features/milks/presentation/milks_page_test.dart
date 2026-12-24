@@ -36,9 +36,7 @@ Future<void> openMenu(WidgetTester tester, String name) async {
 }
 
 Future<void> pickKind(WidgetTester tester, String label) async {
-  await tester.tap(find.byType(DropdownButtonFormField<MilkKind>));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(label).last);
+  await tester.tap(find.widgetWithText(ChoiceChip, label));
   await tester.pumpAndSettle();
 }
 
@@ -206,7 +204,7 @@ void main() {
       await tester.tap(find.text(ptText.actionEdit));
       await tester.pumpAndSettle();
 
-      expect(find.text(ptText.milkEditTitle), findsOneWidget);
+      expect(find.text(ptText.milkEditTitle.toUpperCase()), findsOneWidget);
       expect(
         find.widgetWithText(TextField, 'Piracanjuba zero lactose'),
         findsOneWidget,
@@ -254,7 +252,7 @@ void main() {
       await openMenu(tester, 'Piracanjuba zero lactose');
       await tester.tap(find.text(ptText.actionDelete));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, ptText.actionDelete));
+      await tester.tap(find.widgetWithText(FilledButton, ptText.actionDelete));
       await tester.pumpAndSettle();
 
       expect(find.text('Piracanjuba zero lactose'), findsNothing);
@@ -271,7 +269,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(ptText.milkDeleteInUse(2)), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, ptText.actionDelete));
+      await tester.tap(find.widgetWithText(FilledButton, ptText.actionDelete));
       await tester.pumpAndSettle();
 
       expect(savedData(store).milks.map((m) => m.id), ['m2']);

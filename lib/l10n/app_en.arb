@@ -3344,5 +3344,18 @@
   "bagNoWeight": "No weight",
   "@bagNoWeight": {
     "description": "Number sheet with the ruler and the recommended band (v1.0.1)."
+  },
+  "shotDeleteBody": "The rating and the comment go with it. This can't be undone.",
+  "@shotDeleteBody": {
+    "description": "A folha de apagar a extração (v1.0.1, #171)."
+  },
+  "labelFinished": "finished on {date}",
+  "@labelFinished": {
+    "description": "O fim do pacote arquivado: o dia da última extração (v1.0.1, #171).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

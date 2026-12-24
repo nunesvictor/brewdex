@@ -1,13 +1,15 @@
+import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
-import 'package:brewdex/features/beans/presentation/bean_title.dart';
-import 'package:brewdex/features/beans/presentation/process_label.dart';
+import 'package:brewdex/features/beans/presentation/bean_label.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Grãos → Arquivados: os pacotes que acabaram, para desarquivar.
@@ -19,6 +21,7 @@ class ArchivedBeansPage extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final today = ref.watch(clockProvider)();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.beansArchivedTitle)),
       body: BrewDataView(
@@ -36,24 +39,31 @@ class ArchivedBeansPage extends ConsumerWidget {
                   style: muted,
                 ),
               ),
+              // O cartão novo do grão (v1.0.1), apagado: o pacote acabou.
+              // Em vez da idade, quando acabou (a última extração).
               for (final bean in beans)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                      title: BeanTitleText(bean),
-                      subtitle: Text(
-                        [
-                          bean.roaster,
-                          if (bean.process case final process?)
-                            process.label(l10n),
-                          l10n.beanShotCount(shotsOfBean(data, bean.id)),
-                        ].join(' · '),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Opacity(
+                        opacity: .7,
+                        child: BeanLabel(
+                          bean: bean,
+                          facts: [
+                            for (final fact in labelFacts(l10n, bean, today))
+                              if (!fact.age) fact,
+                            if (shotsOfBeanNewestFirst(data, bean.id) case [
+                              final last,
+                              ...,
+                            ])
+                              _finished(l10n, last.createdAt),
+                          ],
+                        ),
                       ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           // Acabou e comprou de novo (#106).
                           IconButton(
@@ -73,7 +83,7 @@ class ArchivedBeansPage extends ConsumerWidget {
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ),
                 ),
             ],
@@ -82,4 +92,10 @@ class ArchivedBeansPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// "acabou em 02/12": o dia da última extração do pacote arquivado.
+LabelFact _finished(AppLocalizations l10n, DateTime when) {
+  final day = DateFormat.Md(l10n.localeName).format(when.toLocal());
+  return (text: l10n.labelFinished(day), bold: day, age: false);
 }

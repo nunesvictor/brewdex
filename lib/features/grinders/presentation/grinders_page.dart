@@ -1,5 +1,7 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
+import 'package:brewdex/core/widgets/confirm_sheet.dart';
+import 'package:brewdex/core/widgets/empty_state.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
@@ -74,31 +76,11 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.coffee_maker_outlined,
-              size: 56,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(l10n.grindersEmptyTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              l10n.grindersEmptyBody,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onCreate, child: Text(l10n.grinderNew)),
-          ],
-        ),
-      ),
+    return EmptyState(
+      title: l10n.grindersEmptyTitle,
+      body: l10n.grindersEmptyBody,
+      action: l10n.grinderNew,
+      onAction: onCreate,
     );
   }
 }
@@ -111,29 +93,40 @@ class _List extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grinders = grindersByName(data);
-    return ListView.separated(
+    return ListView(
       // Espaço embaixo para o botão flutuante não cobrir o último.
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-      itemCount: grinders.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, i) => Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: _GrinderCard(
-            grinder: grinders[i],
-            shots: shotsWithGrinder(data, grinders[i].id),
+      children: [
+        // Um cartão só, com uma linha por item, como em Ajustes (v1.0.1).
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var i = 0; i < grinders.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    _GrinderTile(
+                      grinder: grinders[i],
+                      shots: shotsWithGrinder(data, grinders[i].id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
 enum _Action { rename, delete }
 
-class _GrinderCard extends ConsumerWidget {
-  const _GrinderCard({required this.grinder, required this.shots});
+class _GrinderTile extends ConsumerWidget {
+  const _GrinderTile({required this.grinder, required this.shots});
 
   final Grinder grinder;
   final int shots;
@@ -174,23 +167,12 @@ class _GrinderCard extends ConsumerWidget {
       );
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.grinderDeleteTitle(grinder.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.actionDelete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmSheet(
+      context,
+      title: l10n.grinderDeleteTitle(grinder.name),
+      action: l10n.actionDelete,
     );
-    if ((confirmed ?? false) && context.mounted) {
+    if (confirmed && context.mounted) {
       await runSave(
         context,
         () => ref.read(grinderActionsProvider).delete(grinder.id),
@@ -201,35 +183,33 @@ class _GrinderCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        contentPadding: const EdgeInsets.only(left: 16, right: 4),
-        title: Text(grinder.name),
-        subtitle: Text(l10n.grinderShotCount(shots)),
-        trailing: PopupMenuButton<_Action>(
-          tooltip: l10n.grinderActions(grinder.name),
-          onSelected: (action) => switch (action) {
-            _Action.rename => _rename(context, ref),
-            _Action.delete => _delete(context, ref),
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: _Action.rename,
-              child: ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(l10n.actionRename),
-              ),
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 16, right: 4),
+      leading: const Icon(Icons.coffee_maker_outlined),
+      title: Text(grinder.name),
+      subtitle: Text(l10n.grinderShotCount(shots)),
+      trailing: PopupMenuButton<_Action>(
+        tooltip: l10n.grinderActions(grinder.name),
+        onSelected: (action) => switch (action) {
+          _Action.rename => _rename(context, ref),
+          _Action.delete => _delete(context, ref),
+        },
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: _Action.rename,
+            child: ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l10n.actionRename),
             ),
-            PopupMenuItem(
-              value: _Action.delete,
-              child: ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: Text(l10n.actionDelete),
-              ),
+          ),
+          PopupMenuItem(
+            value: _Action.delete,
+            child: ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: Text(l10n.actionDelete),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

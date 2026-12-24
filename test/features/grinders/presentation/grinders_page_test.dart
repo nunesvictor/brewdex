@@ -1,5 +1,6 @@
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/grinders/presentation/grinder_name_dialog.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
@@ -84,7 +85,7 @@ void main() {
 
       await typeName(tester, 'kingrinder k6');
       expect(find.text(ptText.grinderNameDuplicate), findsOneWidget);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(GrinderNameDialog), findsOneWidget);
       expect(store.writes, 0);
 
       // Enter no teclado também salva.
@@ -116,7 +117,10 @@ void main() {
       await tester.tap(find.text(ptText.actionRename));
       await tester.pumpAndSettle();
 
-      expect(find.text(ptText.grinderRenameTitle), findsOneWidget);
+      expect(
+        find.text(ptText.grinderRenameTitle.toUpperCase()),
+        findsOneWidget,
+      );
       expect(
         find.widgetWithText(TextField, 'Moedor do trabalho'),
         findsOneWidget,
@@ -152,7 +156,7 @@ void main() {
       await openMenu(tester, 'Moedor do trabalho');
       await tester.tap(find.text(ptText.actionDelete));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, ptText.actionDelete));
+      await tester.tap(find.widgetWithText(FilledButton, ptText.actionDelete));
       await tester.pumpAndSettle();
 
       expect(find.text('Moedor do trabalho'), findsNothing);

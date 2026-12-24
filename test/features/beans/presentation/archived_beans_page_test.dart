@@ -1,6 +1,9 @@
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/features/beans/presentation/bean_label.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
@@ -28,8 +31,17 @@ void main() {
 
       expect(find.text(ptText.beansArchivedHint), findsOneWidget);
       expect(find.text('Bourbon Amarelo'), findsOneWidget);
+      // O cartão novo, com quando acabou no lugar da idade (v1.0.1).
+      expect(find.byType(BeanLabel), findsOneWidget);
       expect(
-        find.text('Torrefação Exemplo · Natural · 1 extração'),
+        find.textContaining('Natural', findRichText: true),
+        findsOneWidget,
+      );
+      final finished = DateFormat.Md('pt').format(
+        shotsOfBeanNewestFirst(beansData(), 'b4').first.createdAt.toLocal(),
+      );
+      expect(
+        find.textContaining(ptText.labelFinished(finished), findRichText: true),
         findsOneWidget,
       );
 

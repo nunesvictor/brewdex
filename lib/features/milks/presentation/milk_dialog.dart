@@ -1,4 +1,5 @@
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/widgets/form_sheet.dart';
 import 'package:brewdex/features/milks/domain/milk.dart';
 import 'package:brewdex/features/milks/domain/milk_rules.dart';
 import 'package:brewdex/features/milks/presentation/milk_text.dart';
@@ -13,8 +14,8 @@ Future<MilkDraft?> showMilkDialog(
   required String title,
   required MilkNameProblem? Function(String name) check,
   MilkDraft initial = (name: '', kind: MilkKind.whole, lactoseFree: false),
-}) => showDialog<MilkDraft>(
-  context: context,
+}) => showFormSheet<MilkDraft>(
+  context,
   builder: (_) => MilkDialog(title: title, check: check, initial: initial),
 );
 
@@ -59,63 +60,56 @@ class _MilkDialogState extends State<MilkDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _name,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-            // Ao digitar de novo, o erro some até o próximo "Salvar".
-            onChanged: (_) {
-              if (_problem != null) setState(() => _problem = null);
+    return FormSheet(
+      title: widget.title,
+      onSave: _save,
+      children: [
+        TextField(
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+          // Ao digitar de novo, o erro some até o próximo "Salvar".
+          onChanged: (_) {
+            if (_problem != null) setState(() => _problem = null);
+          },
+          decoration: InputDecoration(
+            labelText: l10n.grinderNameLabel,
+            errorText: switch (_problem) {
+              MilkNameProblem.empty => l10n.grinderNameEmpty,
+              MilkNameProblem.duplicate => l10n.milkNameDuplicate,
+              null => null,
             },
-            decoration: InputDecoration(
-              labelText: l10n.grinderNameLabel,
-              errorText: switch (_problem) {
-                MilkNameProblem.empty => l10n.grinderNameEmpty,
-                MilkNameProblem.duplicate => l10n.milkNameDuplicate,
-                null => null,
-              },
-            ),
           ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<MilkKind>(
-            initialValue: _kind,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.milkKindLabel),
-            items: [
-              for (final kind in MilkKind.values)
-                DropdownMenuItem(
-                  value: kind,
-                  child: Text(milkKindLabel(l10n, kind)),
-                ),
-            ],
-            onChanged: (kind) => setState(() => _kind = kind),
-          ),
-          // De qualquer tipo, menos o vegetal, que não tem lactose (#118).
-          if (_kind != MilkKind.plant) ...[
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.milkLactoseFreeLabel),
-              subtitle: Text(l10n.milkLactoseFreeHint),
-              value: _lactoseFree,
-              onChanged: (value) => setState(() => _lactoseFree = value),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.actionCancel),
         ),
-        TextButton(onPressed: _save, child: Text(l10n.actionSave)),
+        const SizedBox(height: 16),
+        // O tipo: cinco opções à vista, sem abrir outra folha por cima.
+        Text(l10n.milkKindLabel, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final kind in MilkKind.values)
+              ChoiceChip(
+                label: Text(milkKindLabel(l10n, kind)),
+                selected: kind == _kind,
+                onSelected: (_) => setState(() => _kind = kind),
+              ),
+          ],
+        ),
+        // De qualquer tipo, menos o vegetal, que não tem lactose (#118).
+        if (_kind != MilkKind.plant) ...[
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.milkLactoseFreeLabel),
+            subtitle: Text(l10n.milkLactoseFreeHint),
+            value: _lactoseFree,
+            onChanged: (value) => setState(() => _lactoseFree = value),
+          ),
+        ],
       ],
     );
   }

@@ -627,5 +627,7 @@
   "targetHotter": "mais quente que o alvo · {range}",
   "stepLess": "Um passo a menos",
   "stepMore": "Um passo a mais",
-  "bagNoWeight": "Sem peso"
+  "bagNoWeight": "Sem peso",
+  "shotDeleteBody": "A avaliação e o comentário vão junto. Não dá para desfazer.",
+  "labelFinished": "acabou em {date}"
 }

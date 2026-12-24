@@ -2,6 +2,7 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
+import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
@@ -138,14 +139,11 @@ class ReferenceCard extends StatelessWidget {
                 style: TextStyle(color: colors.onHighlightContainer),
               ),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.icon(
-                onPressed: () =>
-                    context.openInApp(Routes.newShot(beanId, from: shot.id)),
-                icon: const Icon(Icons.replay),
-                label: Text(l10n.referenceRepeat),
-              ),
+            BigButton(
+              icon: Icons.replay,
+              label: l10n.referenceRepeat,
+              onPressed: () =>
+                  context.openInApp(Routes.newShot(beanId, from: shot.id)),
             ),
           ],
         ),

@@ -1482,9 +1482,9 @@ class _PourOverSuggestionCard extends StatelessWidget {
                   color: colors.onHighlightContainer,
                 ),
               ),
-            FilledButton(
+            BigButton(
+              label: l10n.pourOverUseSuggestion(grams),
               onPressed: onUse,
-              child: Text(l10n.pourOverUseSuggestion(grams)),
             ),
           ],
         ),

@@ -5,6 +5,7 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
+import 'package:brewdex/core/widgets/confirm_sheet.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/core/widgets/stamp.dart';
 import 'package:brewdex/features/local/local_providers.dart';
@@ -72,24 +73,13 @@ class _SyncPageState extends ConsumerState<SyncPage> {
 
   Future<void> _disconnect() async {
     final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.syncDisconnectQuestion),
-        content: Text(l10n.syncDisconnectMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.syncDisconnect),
-          ),
-        ],
-      ),
+    final confirmed = await confirmSheet(
+      context,
+      title: l10n.syncDisconnectQuestion,
+      body: l10n.syncDisconnectMessage,
+      action: l10n.syncDisconnect,
     );
-    if (confirmed ?? false) {
+    if (confirmed) {
       await ref.read(syncControllerProvider.notifier).disconnect();
     }
   }
