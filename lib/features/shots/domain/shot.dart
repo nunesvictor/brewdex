@@ -5,13 +5,21 @@ part 'shot.freezed.dart';
 part 'shot.g.dart';
 
 /// O método de preparo. O campo existe desde a v0.1 (só espresso); o coado
-/// entrou na v0.4 (#62).
+/// entrou na v0.4 (#62) e a prensa francesa, na v1.0 (#138).
 enum BrewMethod {
   espresso,
 
   /// Coado no suporte (tipo Melitta), com filtro de papel. A dose é o pó e o
   /// rendimento é a água despejada.
   pourOver,
+
+  /// Prensa francesa, em infusão: o pó fica na água e o êmbolo desce no
+  /// fim. Como no coado, a dose é o pó e o rendimento é a água; o tempo é
+  /// o da infusão.
+  frenchPress;
+
+  /// Pó e água, sem porta-filtro nem bebida: o coado e a prensa.
+  bool get brewed => this != espresso;
 }
 
 /// O tamanho do filtro (a cesta do porta-filtro): de 1 ou de 2 xícaras

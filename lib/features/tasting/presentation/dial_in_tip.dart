@@ -32,6 +32,8 @@ String dialInText(AppLocalizations l10n, DialInAdvice advice, Shot shot) {
     (DialInTip.lessYield, _) => l10n.dialInLessYield,
     (DialInTip.hotterOrMoreCoffee, _) => l10n.dialInHotterOrMoreCoffee,
     (DialInTip.moreWater, _) => l10n.dialInMoreWater,
+    (DialInTip.longerSteep, _) => l10n.dialInLongerSteep,
+    (DialInTip.shorterSteep, _) => l10n.dialInShorterSteep,
     (DialInTip.moreDose, _) =>
       atRatio
           ? l10n.dialInMoreDoseAtRatio(ratio)

@@ -53,10 +53,13 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   DateTime? _stoppedAt;
   Timer? _ticker;
 
-  bool get _pourOver => widget.setup.method == BrewMethod.pourOver;
+  /// Coado ou prensa: o tempo em m:ss, sem perguntar o rendimento.
+  bool get _brewed => widget.setup.method.brewed;
 
-  ({int min, int max}) get _target => _pourOver
-      ? pourOverTargetSeconds
+  bool get _press => widget.setup.method == BrewMethod.frenchPress;
+
+  ({int min, int max}) get _target => _brewed
+      ? brewTargetSeconds(widget.setup.method)
       : espressoTargetSeconds(widget.setup.style);
 
   /// Uma volta do anel: um pouco mais que o fim do alvo.
@@ -114,7 +117,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, changed) => _pourOver
+        builder: (context, changed) => _brewed
             ? _PourOverDone(setup: setup, seconds: seconds)
             : _YieldSheet(
                 setup: setup,
@@ -130,7 +133,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     if (!mounted || tasteNow == null) return;
     Navigator.of(context).pop<ShotTimerResult>((
       seconds: seconds,
-      yieldGrams: _pourOver ? null : grams,
+      yieldGrams: _brewed ? null : grams,
       tasteNow: tasteNow,
     ));
   }
@@ -150,11 +153,12 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     final seconds = _seconds;
     final target = _target;
     final grams = formatGramsShort(l10n, setup.dose);
-    final hint = switch ((_pourOver, _startedAt == null)) {
-      (true, _) => l10n.timerPourOverHint(
-        grams,
-        formatGramsShort(l10n, setup.yieldGrams),
-      ),
+    final hint = switch ((_brewed, _startedAt == null)) {
+      (true, _) =>
+        (_press ? l10n.timerFrenchPressHint : l10n.timerPourOverHint)(
+          grams,
+          formatGramsShort(l10n, setup.yieldGrams),
+        ),
       (false, true) => l10n.timerReadyHint(
         [
           l10n.timerBasket(grams),
@@ -171,10 +175,14 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     };
     final status = switch ((_startedAt, _stoppedAt)) {
       (null, _) => l10n.timerReady,
-      (_, null) => _pourOver ? l10n.timerPourOverRunning : l10n.timerRunning,
+      (_, null) => switch (setup.method) {
+        BrewMethod.espresso => l10n.timerRunning,
+        BrewMethod.pourOver => l10n.timerPourOverRunning,
+        BrewMethod.frenchPress => l10n.timerFrenchPressRunning,
+      },
       _ => l10n.timerStopped,
     };
-    final range = _pourOver
+    final range = _brewed
         ? '${formatMinSec(target.min)}–${formatMinSec(target.max)}'
         : formatSecondsRange(target);
     return Scaffold(
@@ -207,7 +215,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
                       MediaQuery.sizeOf(context).height * .4,
                       300.0,
                     ].reduce((a, b) => a < b ? a : b),
-                    pourOver: _pourOver,
+                    method: setup.method,
                     progress: seconds / _lap,
                     target: (start: target.min / _lap, end: target.max / _lap),
                     fill: _startedAt == null ? 0 : (seconds + 1) / target.min,
@@ -219,15 +227,13 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: _pourOver
-                                ? formatMinSec(seconds)
-                                : '$seconds',
+                            text: _brewed ? formatMinSec(seconds) : '$seconds',
                             style: AppFonts.numbers(
                               theme.textTheme.displayLarge,
                             )?.copyWith(fontSize: 80, height: 1),
                           ),
                           TextSpan(
-                            text: _pourOver
+                            text: _brewed
                                 ? ' · ${l10n.timerTarget(range)}'
                                 : ' s · ${l10n.timerTarget(range)}',
                             style: theme.textTheme.bodyLarge?.copyWith(
@@ -437,7 +443,8 @@ class _YieldSheet extends StatelessWidget {
   }
 }
 
-/// O fim do coado (#143): o tempo fica gravado; a água já está na receita.
+/// O fim do coado (#143) e da prensa (#138): o tempo fica gravado; a água
+/// já está na receita.
 class _PourOverDone extends StatelessWidget {
   const _PourOverDone({required this.setup, required this.seconds});
 
@@ -464,7 +471,9 @@ class _PourOverDone extends StatelessWidget {
               ),
             ),
             Text(
-              l10n.timerPourOverDone,
+              setup.method == BrewMethod.frenchPress
+                  ? l10n.timerFrenchPressDone
+                  : l10n.timerPourOverDone,
               style: AppFonts.numbers(theme.textTheme.titleLarge),
             ),
             const SizedBox(height: 16),

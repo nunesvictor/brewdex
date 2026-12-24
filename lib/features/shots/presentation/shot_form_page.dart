@@ -144,7 +144,10 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
       widget.method ??
       BrewMethod.espresso;
 
-  bool get _pourOver => _method == BrewMethod.pourOver;
+  /// Coado ou prensa: pó e água em gramas, o tempo em m:ss.
+  bool get _brewed => _method.brewed;
+
+  bool get _press => _method == BrewMethod.frenchPress;
 
   Shot? get _requestedSource => switch (widget.fromShotId) {
     final id? => switch (shotById(widget.data, id)) {
@@ -174,7 +177,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   late final _yield = TextEditingController(text: _grams(_initial.yieldGrams));
   late final _time = TextEditingController(
     text: switch (_initial.timeSeconds) {
-      final seconds? when _pourOver => formatMinSec(seconds),
+      final seconds? when _brewed => formatMinSec(seconds),
       final seconds => seconds?.toString(),
     },
   );
@@ -233,7 +236,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   String? _grams(double? grams) => grams == null ? null : _format(grams);
 
   /// No coado, gramas inteiras costumam bastar: "30", não "30,0".
-  String _format(double grams) => _pourOver
+  String _format(double grams) => _brewed
       ? formatGramsShort(context.l10n, grams)
       : formatGrams(context.l10n, grams);
 
@@ -259,7 +262,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     doseGrams: parseDecimal(_dose.text),
     yieldGrams: parseDecimal(_yield.text),
     // No coado, m:ss e opcional (#63).
-    timeSeconds: _pourOver
+    timeSeconds: _brewed
         ? parseMinSec(_time.text)
         : int.tryParse(_time.text.trim()),
     grinderId: _grinderId,
@@ -323,9 +326,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     );
     if (result == null || !mounted) return;
     setState(() {
-      _time.text = _pourOver
-          ? formatMinSec(result.seconds)
-          : '${result.seconds}';
+      _time.text = _brewed ? formatMinSec(result.seconds) : '${result.seconds}';
       if (result.yieldGrams case final grams?) _yield.text = _format(grams);
     });
     await _save(tasteNow: result.tasteNow);
@@ -402,27 +403,28 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     setState(() => _time.text = '${next < 0 ? 0 : next}');
   }
 
-  double get _doseStep => _pourOver ? pourOverDoseStep : gramsStep;
-  double get _yieldStep => _pourOver ? pourOverWaterStep : gramsStep;
+  double get _doseStep => _brewed ? pourOverDoseStep : gramsStep;
+  double get _yieldStep => _brewed ? pourOverWaterStep : gramsStep;
 
   /// A proporção da receita que veio preenchida (o último coado, a
   /// referência ou a editada): a que a sugestão mantém (#70).
   late final double? _baseRatio = _initial.ratio;
 
   /// A sugestão do coado (#63, #70); `null` no espresso ou sem o que sugerir.
-  PourOverSuggestion? get _suggestion => _pourOver
+  PourOverSuggestion? get _suggestion => _brewed
       ? pourOverSuggestion(
           coffee: parseDecimal(_dose.text),
           water: parseDecimal(_yield.text),
           baseRatio: _baseRatio,
           lastEdited: _lastEdited,
+          start: startRatio(_method),
         )
       : null;
 
   /// A dica pela torra (#104): só numa nova de espresso sem extração de
   /// onde partir.
   RoastHint? get _roastHint =>
-      widget.shot == null && _source == null && !_pourOver
+      widget.shot == null && _source == null && !_brewed
       ? roastHint(widget.data, widget.bean, grinderId: _grinderId)
       : null;
 
@@ -430,7 +432,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
       _problems.contains(problem) ? message : null;
 
   /// O método no alto do formulário (#141): "Espresso · Normal", "Coado".
-  String _methodTitle(AppLocalizations l10n) => _pourOver
+  String _methodTitle(AppLocalizations l10n) => _brewed
       ? methodLabel(l10n, _method)
       : '${methodLabel(l10n, _method)} · ${styleLabel(l10n, _style)}';
 
@@ -457,9 +459,11 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                 formatDayMonth(l10n, packOpenedOn(pack)),
               ),
             null when _fromReference => l10n.shotPrefilledReference,
-            null => (_pourOver ? l10n.pourOverPrefilled : l10n.shotPrefilled)(
-              shotWhen(l10n, source.createdAt, ref.read(clockProvider)()),
-            ),
+            null => switch (_method) {
+              BrewMethod.espresso => l10n.shotPrefilled,
+              BrewMethod.pourOver => l10n.pourOverPrefilled,
+              BrewMethod.frenchPress => l10n.frenchPressPrefilled,
+            }(shotWhen(l10n, source.createdAt, ref.read(clockProvider)())),
           }, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
         ),
       ],
@@ -478,16 +482,20 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   /// O nome do dial e do campo de digitar.
   String _label(AppLocalizations l10n, _Part part) => switch (part) {
-    _Part.dose => _pourOver ? l10n.pourOverDoseLabel : l10n.shotDoseLabel,
-    _Part.yield => _pourOver ? l10n.pourOverWaterLabel : l10n.shotYieldLabel,
-    _Part.time => _pourOver ? l10n.pourOverTimeShort : l10n.shotTimeLabel,
+    _Part.dose => _brewed ? l10n.pourOverDoseLabel : l10n.shotDoseLabel,
+    _Part.yield => _brewed ? l10n.pourOverWaterLabel : l10n.shotYieldLabel,
+    _Part.time => switch (_method) {
+      BrewMethod.espresso => l10n.shotTimeLabel,
+      BrewMethod.pourOver => l10n.pourOverTimeShort,
+      BrewMethod.frenchPress => l10n.frenchPressTimeShort,
+    },
     _Part.grind => l10n.shotGrindLabel,
     _Part.temperature => l10n.shotTemperatureShort,
   };
 
   String _unit(AppLocalizations l10n, _Part part) => switch (part) {
     _Part.dose || _Part.yield => l10n.unitGrams,
-    _Part.time => _pourOver ? '' : l10n.unitSeconds,
+    _Part.time => _brewed ? '' : l10n.unitSeconds,
     _Part.grind => switch (grinderById(widget.data, _grinderId)) {
       final grinder? => grinder.name,
       null => '',
@@ -499,8 +507,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   double _stepOf(_Part part) => switch (part) {
     _Part.dose => _doseStep,
     _Part.yield => _yieldStep,
-    // O coado anda de 5 em 5 segundos.
-    _Part.time => _pourOver ? 5 : 1,
+    // O coado e a prensa andam de 5 em 5 segundos.
+    _Part.time => _brewed ? 5 : 1,
     _Part.grind || _Part.temperature => 1,
   };
 
@@ -508,7 +516,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   double? _number(_Part part) {
     final text = _controller(part).text;
     return switch (part) {
-      _Part.time when _pourOver => parseMinSec(text)?.toDouble(),
+      _Part.time when _brewed => parseMinSec(text)?.toDouble(),
       _ => parseDecimal(text),
     };
   }
@@ -516,7 +524,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// O texto de [value] no formato do campo.
   String _text(_Part part, double value) => switch (part) {
     _Part.dose || _Part.yield => _format(value),
-    _Part.time when _pourOver => formatMinSec(value.round()),
+    _Part.time when _brewed => formatMinSec(value.round()),
     _Part.grind => formatGramsShort(context.l10n, value),
     _ => '${value.round()}',
   };
@@ -527,11 +535,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     switch (part) {
       case _Part.dose || _Part.yield:
         _stepGrams(_controller(part), delta * _stepOf(part));
-      case _Part.time when !_pourOver:
+      case _Part.time when !_brewed:
         _stepSeconds(delta);
       case _:
         final start = switch (part) {
-          _Part.time => _timeReference?.toDouble() ?? 180,
+          _Part.time =>
+            _timeReference?.toDouble() ??
+                brewTargetSeconds(_method).min.toDouble(),
           _Part.temperature => 93.0,
           _ => 0.0,
         };
@@ -597,11 +607,14 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     for (final problem in _problems)
       switch (problem) {
         ShotFieldProblem.dose =>
-          _pourOver ? l10n.pourOverDoseError : l10n.shotDoseError,
+          _brewed ? l10n.pourOverDoseError : l10n.shotDoseError,
         ShotFieldProblem.yield =>
-          _pourOver ? l10n.pourOverWaterError : l10n.shotYieldError,
-        ShotFieldProblem.time =>
-          _pourOver ? l10n.pourOverTimeError : l10n.shotTimeError,
+          _brewed ? l10n.pourOverWaterError : l10n.shotYieldError,
+        ShotFieldProblem.time => switch (_method) {
+          BrewMethod.espresso => l10n.shotTimeError,
+          BrewMethod.pourOver => l10n.pourOverTimeError,
+          BrewMethod.frenchPress => l10n.frenchPressTimeError,
+        },
         ShotFieldProblem.temperature => l10n.shotTemperatureError(
           minTemperatureC,
           maxTemperatureC,
@@ -630,9 +643,9 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     final was = _was(part);
     final hint = part == _Part.time && _time.text.trim().isEmpty
         ? switch (_timeReference) {
-            final s? when !_pourOver && _startsFromReference =>
+            final s? when !_brewed && _startsFromReference =>
               l10n.shotTimeReference(s),
-            final s? when !_pourOver => l10n.shotTimeLast(s),
+            final s? when !_brewed => l10n.shotTimeLast(s),
             _ => null,
           }
         : null;
@@ -752,9 +765,11 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (part == _Part.grind && _pourOver)
+                  if (part == _Part.grind && _brewed)
                     Text(
-                      l10n.pourOverGrindHint,
+                      _press
+                          ? l10n.frenchPressGrindHint
+                          : l10n.pourOverGrindHint,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -764,7 +779,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                     controller: _controller(part),
                     textAlign: TextAlign.center,
                     keyboardType: switch (part) {
-                      _Part.time when _pourOver => TextInputType.datetime,
+                      _Part.time when _brewed => TextInputType.datetime,
                       _Part.time || _Part.temperature => TextInputType.number,
                       _Part.grind => TextInputType.text,
                       _ => const TextInputType.numberWithOptions(decimal: true),
@@ -773,7 +788,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                       _Part.dose || _Part.yield => [
                         FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
                       ],
-                      _Part.time when _pourOver => [
+                      _Part.time when _brewed => [
                         FilteringTextInputFormatter.allow(RegExp('[0-9:]')),
                       ],
                       _Part.time || _Part.temperature => [
@@ -789,7 +804,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                     },
                     decoration: InputDecoration(
                       labelText: _label(l10n, part),
-                      hintText: part == _Part.time && _pourOver ? 'm:ss' : null,
+                      hintText: part == _Part.time && _brewed ? 'm:ss' : null,
                       suffixText: part == _Part.grind
                           ? null
                           : _unit(l10n, part),
@@ -827,15 +842,15 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// O resumo de "Mais detalhes", fechado: o que vale, ou o que tem lá.
   String _moreSummary(AppLocalizations l10n) {
     final parts = [
-      if (!_pourOver) ...[
+      if (!_brewed) ...[
         if (_basketSize case final size?) basketSizeLabel(l10n, size),
         if (_basketWall case final wall?) basketWallShort(l10n, wall),
       ],
       if (_temperature.text.trim().isNotEmpty) '${_temperature.text.trim()} °C',
-      if (!_pourOver && _drink != null) drinkLabel(l10n, _drink!),
+      if (!_brewed && _drink != null) drinkLabel(l10n, _drink!),
     ];
     if (parts.isNotEmpty) return parts.join(' · ');
-    return _pourOver ? l10n.pourOverMoreDetailsHint : l10n.shotMoreDetailsHint;
+    return _brewed ? l10n.pourOverMoreDetailsHint : l10n.shotMoreDetailsHint;
   }
 
   Widget _option({
@@ -957,7 +972,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   // O filtro do porta-filtro é só do espresso (#63), como ele
                   // é: a cesta rasa ou funda e o fundo da cesta. Tocar de novo
                   // na escolhida tira a escolha (#33).
-                  if (!_pourOver) ...[
+                  if (!_brewed) ...[
                     MenuLabel(l10n.shotBasketTitle),
                     Row(
                       spacing: 8,
@@ -1023,7 +1038,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                     ],
                   ),
                   // A bebida é só do espresso (#94), cada uma no seu copo.
-                  if (!_pourOver) ...[
+                  if (!_brewed) ...[
                     MenuLabel(l10n.shotDrinkLabel),
                     Row(
                       spacing: 6,
@@ -1119,11 +1134,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(switch ((_pourOver, widget.shot == null)) {
-              (false, true) => l10n.shotNew,
-              (false, false) => l10n.shotEditTitle,
-              (true, true) => l10n.pourOverNew,
-              (true, false) => l10n.pourOverEditTitle,
+            Text(switch ((_method, widget.shot == null)) {
+              (BrewMethod.espresso, true) => l10n.shotNew,
+              (BrewMethod.espresso, false) => l10n.shotEditTitle,
+              (BrewMethod.pourOver, true) => l10n.pourOverNew,
+              (BrewMethod.pourOver, false) => l10n.pourOverEditTitle,
+              (BrewMethod.frenchPress, true) => l10n.frenchPressNew,
+              (BrewMethod.frenchPress, false) => l10n.frenchPressEditTitle,
             }),
             Text(
               beanTitle(widget.bean),
@@ -1148,7 +1165,11 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                 children: [
                   if (_timed)
                     BigButton(
-                      label: _pourOver ? l10n.pourOverStart : l10n.shotStart,
+                      label: switch (_method) {
+                        BrewMethod.espresso => l10n.shotStart,
+                        BrewMethod.pourOver => l10n.pourOverStart,
+                        BrewMethod.frenchPress => l10n.frenchPressStart,
+                      },
                       icon: Icons.play_arrow,
                       onPressed: _start,
                     )
@@ -1228,7 +1249,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   gap,
                   // O estilo no topo da receita do espresso (#131), com o
                   // alvo dele embaixo.
-                  if (!_pourOver) ...[
+                  if (!_brewed) ...[
                     Semantics(
                       label: l10n.shotStyleLabel,
                       container: true,
@@ -1285,13 +1306,13 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                             // cronômetro (#143).
                             RecipeRow(
                               label: l10n.shotTargetTime,
-                              value: _pourOver
-                                  ? '${formatMinSec(pourOverTargetSeconds.min)}'
-                                        '–${formatMinSec(pourOverTargetSeconds.max)}'
+                              value: _brewed
+                                  ? '${formatMinSec(brewTargetSeconds(_method).min)}'
+                                        '–${formatMinSec(brewTargetSeconds(_method).max)}'
                                   : formatSecondsRange(
                                       espressoTargetSeconds(_style),
                                     ),
-                              detail: _pourOver ? '' : 's',
+                              detail: _brewed ? '' : 's',
                             )
                           else
                             _row(l10n, _Part.time),
@@ -1323,6 +1344,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                   if (_suggestion case final suggestion?) ...[
                     const SizedBox(height: 12),
                     _PourOverSuggestionCard(
+                      press: _press,
                       suggestion: suggestion,
                       grams: _format(suggestion.grams),
                       onUse: () => setState(
@@ -1354,17 +1376,21 @@ enum _Part { dose, yield, time, grind, temperature }
 /// Os copos da bebida (#142): só o espresso, com água, com leite, tônica.
 enum _DrinkGroup { pure, water, milk, tonic }
 
-/// O ponto de partida do coado: a água sugerida, com o botão para usar.
-/// A sugestão do coado (#63, #70): o ponto de partida (1:16) ou a
-/// proporção de antes, com o botão para usar.
+/// A sugestão do coado e da prensa (#63, #70, #138): o ponto de partida
+/// (1:16 no coado, 1:15 na prensa) ou a proporção de antes, com o botão
+/// para usar.
 class _PourOverSuggestionCard extends StatelessWidget {
   const _PourOverSuggestionCard({
     required this.suggestion,
     required this.grams,
     required this.onUse,
+    required this.press,
   });
 
   final PourOverSuggestion suggestion;
+
+  /// Na prensa, o ponto de partida é outro.
+  final bool press;
   final String grams;
   final VoidCallback onUse;
 
@@ -1385,10 +1411,14 @@ class _PourOverSuggestionCard extends StatelessWidget {
           children: [
             Text(
               switch ((suggestion.field, suggestion.keptRatio)) {
-                (PourOverField.water, null) => l10n.pourOverSuggestion(grams),
-                (PourOverField.coffee, null) => l10n.pourOverSuggestionCoffee(
-                  grams,
-                ),
+                (PourOverField.water, null) =>
+                  press
+                      ? l10n.frenchPressSuggestion(grams)
+                      : l10n.pourOverSuggestion(grams),
+                (PourOverField.coffee, null) =>
+                  press
+                      ? l10n.frenchPressSuggestionCoffee(grams)
+                      : l10n.pourOverSuggestionCoffee(grams),
                 (PourOverField.water, final ratio?) => l10n.pourOverKeepWater(
                   formatRatio(l10n, ratio),
                   grams,
@@ -1403,10 +1433,12 @@ class _PourOverSuggestionCard extends StatelessWidget {
                 color: colors.onHighlightContainer,
               ),
             ),
-            // A explicação do 1:16, só no ponto de partida.
+            // A explicação do ponto de partida, só nele.
             if (suggestion.keptRatio == null)
               Text(
-                l10n.pourOverSuggestionHint,
+                press
+                    ? l10n.frenchPressSuggestionHint
+                    : l10n.pourOverSuggestionHint,
                 style: TextStyle(
                   fontSize: 13,
                   color: colors.onHighlightContainer,

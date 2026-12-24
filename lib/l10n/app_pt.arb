@@ -523,5 +523,22 @@
   "tastingNotesTitle": "Notas",
   "flavorWheelOpen": "roda de sabores",
   "flavorWheelTitle": "Roda de sabores",
-  "flavorWheelFromPack": "Do pacote: {notes}"
+  "flavorWheelFromPack": "Do pacote: {notes}",
+  "methodFrenchPress": "Prensa francesa",
+  "methodFrenchPressHint": "Na prensa, em infusão",
+  "frenchPressNew": "Nova prensa",
+  "frenchPressEditTitle": "Editar prensa",
+  "frenchPressSuggestion": "Ponto de partida: {water} g de água (1:15)",
+  "frenchPressSuggestionCoffee": "Ponto de partida: {coffee} g de pó (1:15)",
+  "frenchPressSuggestionHint": "A proporção mais comum na prensa: uns 65 g de pó por litro. Mais água deixa o café mais suave; menos, mais forte.",
+  "frenchPressGrindHint": "Para a prensa, moagem grossa, como sal grosso.",
+  "frenchPressPrefilled": "Preenchido com a última prensa ({when}). Mude só o que mexeu.",
+  "frenchPressTimeShort": "Infusão",
+  "frenchPressTimeError": "Use m:ss, como 4:00",
+  "frenchPressStart": "Começar a infusão",
+  "timerFrenchPressRunning": "Em infusão",
+  "timerFrenchPressHint": "Da água no pó até descer o êmbolo. {coffee} g de pó, {water} g de água.",
+  "timerFrenchPressDone": "Prensa pronta",
+  "dialInLongerSteep": "Ácido, e a infusão foi curta: deixe mais tempo na próxima (alvo 4–5 min).",
+  "dialInShorterSteep": "Amargo, e a infusão foi longa: menos tempo na próxima (alvo 4–5 min)."
 }

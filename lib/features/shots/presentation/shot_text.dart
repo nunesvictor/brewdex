@@ -121,15 +121,17 @@ String methodLabel(AppLocalizations l10n, BrewMethod method) =>
     switch (method) {
       BrewMethod.espresso => l10n.methodEspresso,
       BrewMethod.pourOver => l10n.methodPourOver,
+      BrewMethod.frenchPress => l10n.methodFrenchPress,
     };
 
 /// A ilustração do método (#141).
 CoffeeArt methodArt(BrewMethod method) => switch (method) {
   BrewMethod.espresso => CoffeeArt.espresso,
   BrewMethod.pourOver => CoffeeArt.pourOver,
+  BrewMethod.frenchPress => CoffeeArt.frenchPress,
 };
 
-/// Segundos como m:ss ("3:45"), o tempo do coado.
+/// Segundos como m:ss ("3:45"), o tempo do coado e da prensa.
 String formatMinSec(int seconds) =>
     '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
@@ -144,7 +146,7 @@ int? parseMinSec(String text) {
 }
 
 /// A receita da extração na lista: "18,0 g → 36,0 g · 28 s" no espresso;
-/// "30 g → 480 g · 3:45" no coado (o tempo, se houver).
+/// "30 g → 480 g · 3:45" no coado e na prensa (o tempo, se houver).
 String shotRecipeText(AppLocalizations l10n, Shot shot) =>
     switch ((shot.method, shot.timeSeconds)) {
       (BrewMethod.espresso, final seconds) => l10n.shotRecipe(
@@ -152,12 +154,12 @@ String shotRecipeText(AppLocalizations l10n, Shot shot) =>
         formatGrams(l10n, shot.yieldGrams),
         seconds ?? 0,
       ),
-      (BrewMethod.pourOver, final seconds?) => l10n.pourOverRecipeTime(
+      (_, final seconds?) => l10n.pourOverRecipeTime(
         formatGramsShort(l10n, shot.doseGrams),
         formatGramsShort(l10n, shot.yieldGrams),
         formatMinSec(seconds),
       ),
-      (BrewMethod.pourOver, null) => l10n.pourOverRecipe(
+      (_, null) => l10n.pourOverRecipe(
         formatGramsShort(l10n, shot.doseGrams),
         formatGramsShort(l10n, shot.yieldGrams),
       ),

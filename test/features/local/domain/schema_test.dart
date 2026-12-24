@@ -64,7 +64,7 @@ void main() {
   });
 
   test('migra passo a passo um documento antigo', () {
-    // Uma v10 de mentira: a v1→2 renomeia `mills` para `grinders`; as
+    // Uma v11 de mentira: a v1→2 renomeia `mills` para `grinders`; as
     // seguintes não mudam nada.
     final steps = <int, Migration>{
       1: (json) => {...json, 'grinders': json['mills']}..remove('mills'),
@@ -76,6 +76,7 @@ void main() {
       7: (json) => json,
       8: (json) => json,
       9: (json) => json,
+      10: (json) => json,
     };
 
     final migrated = decodeBrewData(
@@ -83,7 +84,7 @@ void main() {
         'schemaVersion': 1,
         'mills': [data.grinders.single.toJson()],
       },
-      current: 10,
+      current: 11,
       steps: steps,
     );
 
@@ -116,13 +117,13 @@ void main() {
 
     final file = decodeBrewFile(v1);
 
-    expect(currentSchemaVersion, 9);
+    expect(currentSchemaVersion, 10);
     expect(file.data.beans.single.name, 'Catucaí');
     expect(file.data.beans.single.openedDate, isNull);
     // Sem histórico, o grão "mudou" quando foi criado (#43).
     expect(file.updatedAt['beans'], {'b1': '2026-11-28T09:00:00.000Z'});
     expect(file.deleted, isEmpty);
-    expect(encodeBrewFile(file)['schemaVersion'], 9);
+    expect(encodeBrewFile(file)['schemaVersion'], 10);
   });
 
   test('um documento da v0.2 (formato 2) ganha os campos do sync', () {
@@ -428,5 +429,26 @@ void main() {
       expect(data.shots.single.waterMl, 120);
       expect(decodeBrewData(encodeBrewData(data)), data);
     });
+  });
+
+  test('formato 10: grava e lê a prensa (#138)', () {
+    final data = decodeBrewData({
+      'schemaVersion': 9,
+      'shots': [
+        {
+          'id': 's1',
+          'beanId': 'b1',
+          'method': 'frenchPress',
+          'doseGrams': 30.0,
+          'yieldGrams': 450.0,
+          'timeSeconds': 240,
+          'createdAt': '2026-12-24T09:00:00.000Z',
+        },
+      ],
+    });
+
+    expect(data.shots.single.method, BrewMethod.frenchPress);
+    expect(encodeBrewData(data)['schemaVersion'], 10);
+    expect(decodeBrewData(encodeBrewData(data)), data);
   });
 }

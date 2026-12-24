@@ -11,6 +11,13 @@ const gramsStep = 0.1;
 /// A proporção de partida do coado (#63): 1:16, uns 60 g de pó por litro.
 const pourOverRatio = 16;
 
+/// A proporção de partida da prensa (#138): 1:15, uns 65 g de pó por litro.
+const frenchPressRatio = 15;
+
+/// A proporção de partida de [method]: a do coado ou a da prensa.
+int startRatio(BrewMethod method) =>
+    method == BrewMethod.frenchPress ? frenchPressRatio : pourOverRatio;
+
 /// O passo dos botões −/+ no coado: 1 g de pó e 10 g de água.
 const pourOverDoseStep = 1.0;
 const pourOverWaterStep = 10.0;
@@ -26,10 +33,12 @@ typedef PourOverSuggestion = ({
   double? keptRatio,
 });
 
-/// A sugestão do coado (#63, #70), ou `null` quando não há o que sugerir.
+/// A sugestão do coado e da prensa (#63, #70, #138), ou `null` quando não
+/// há o que sugerir.
 ///
 /// - Com um campo só, sugere o outro: pela [baseRatio] (a da receita que
-///   veio preenchida) ou, sem ela, pelo ponto de partida, 1:16.
+///   veio preenchida) ou, sem ela, pelo ponto de partida ([start]: 1:16 no
+///   coado, 1:15 na prensa).
 /// - Com os dois, só com a [baseRatio]: o campo que não foi mexido por
 ///   último ([lastEdited]) segue o que foi, para manter a proporção (trocar
 ///   de garrafa: a água muda, e o pó acompanha).
@@ -43,6 +52,7 @@ PourOverSuggestion? pourOverSuggestion({
   double? water,
   double? baseRatio,
   PourOverField? lastEdited,
+  int start = pourOverRatio,
 }) {
   final c = coffee != null && coffee > 0 ? coffee : null;
   final w = water != null && water > 0 ? water : null;
@@ -56,7 +66,7 @@ PourOverSuggestion? pourOverSuggestion({
     _ => null,
   };
   if (target == null) return null;
-  final ratio = baseRatio ?? pourOverRatio.toDouble();
+  final ratio = baseRatio ?? start.toDouble();
   final grams = switch (target) {
     PourOverField.coffee => (w! / ratio).roundToDouble(),
     PourOverField.water when baseRatio != null =>
@@ -231,7 +241,8 @@ enum ShotFieldProblem { dose, yield, time, temperature, milk, water }
 Set<ShotFieldProblem> checkShot(ShotDraft draft) => {
   if ((draft.doseGrams ?? 0) <= 0) ShotFieldProblem.dose,
   if ((draft.yieldGrams ?? 0) <= 0) ShotFieldProblem.yield,
-  // O tempo é obrigatório no espresso; no coado, se vier, tem de valer.
+  // O tempo é obrigatório no espresso; no coado e na prensa, se vier, tem
+  // de valer.
   if (switch (draft.timeSeconds) {
     final t? => t <= 0,
     null => draft.method == BrewMethod.espresso,

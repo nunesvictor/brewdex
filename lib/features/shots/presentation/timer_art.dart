@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
+import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O desenho do cronômetro (#143): a xícara vista de cima, num pires, com a
@@ -12,7 +13,7 @@ class TimerArt extends StatelessWidget {
     required this.progress,
     required this.target,
     required this.fill,
-    required this.pourOver,
+    required this.method,
     required this.size,
     super.key,
   });
@@ -25,7 +26,9 @@ class TimerArt extends StatelessWidget {
 
   /// Quanto de café já tem na xícara (ou na jarra): 0 a 1.
   final double fill;
-  final bool pourOver;
+
+  /// O desenho do meio: a xícara, a jarra do coado ou a prensa.
+  final BrewMethod method;
   final double size;
 
   @override
@@ -37,7 +40,7 @@ class TimerArt extends StatelessWidget {
           progress: progress,
           target: target,
           fill: fill,
-          pourOver: pourOver,
+          method: method,
           colors: ArtColors.of(context),
           gold: AppColors.of(context).highlight,
         ),
@@ -51,7 +54,7 @@ class TimerArtPainter extends CustomPainter {
     required this.progress,
     required this.target,
     required this.fill,
-    required this.pourOver,
+    required this.method,
     required this.colors,
     required this.gold,
   });
@@ -59,7 +62,9 @@ class TimerArtPainter extends CustomPainter {
   final double progress;
   final ({double start, double end}) target;
   final double fill;
-  final bool pourOver;
+
+  /// O desenho do meio: a xícara, a jarra do coado ou a prensa.
+  final BrewMethod method;
   final ArtColors colors;
   final Color gold;
 
@@ -110,7 +115,37 @@ class TimerArtPainter extends CustomPainter {
     }
 
     final cup = Paint()..color = colors.cup;
-    if (pourOver) {
+    if (method == BrewMethod.frenchPress) {
+      // A prensa vista de cima (#138): o copo de vidro com a alça, a tampa
+      // e o êmbolo no meio. O café escurece com a infusão.
+      final glass = r * .58;
+      canvas
+        ..drawLine(
+          c + Offset(glass, 0),
+          c + Offset(glass + r * .16, 0),
+          Paint()
+            ..color = ink
+            ..strokeWidth = 8
+            ..strokeCap = StrokeCap.round,
+        )
+        ..drawCircle(c, glass, cup)
+        ..drawCircle(
+          c,
+          glass * .9,
+          Paint()
+            ..color = Color.lerp(
+              colors.crema,
+              colors.coffee,
+              fill.clamp(0, 1),
+            )!.withValues(alpha: fill > 0 ? 1 : 0),
+        )
+        ..drawCircle(c, glass, line..strokeWidth = 2.2)
+        ..drawCircle(c, glass * .9, line..strokeWidth = 1)
+        ..drawCircle(c, r * .1, cup)
+        ..drawCircle(c, r * .1, line..strokeWidth = 2);
+      return;
+    }
+    if (method == BrewMethod.pourOver) {
       // A jarra vista de cima: a boca, a alça e o café subindo.
       final mouth = r * .62;
       canvas
@@ -189,7 +224,7 @@ class TimerArtPainter extends CustomPainter {
       old.progress != progress ||
       old.target != target ||
       old.fill != fill ||
-      old.pourOver != pourOver ||
+      old.method != method ||
       old.colors != colors ||
       old.gold != gold;
 }

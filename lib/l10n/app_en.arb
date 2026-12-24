@@ -2722,5 +2722,96 @@
         "type": "String"
       }
     }
+  },
+  "methodFrenchPress": "French press",
+  "@methodFrenchPress": {
+    "description": "A prensa francesa (#138)."
+  },
+  "methodFrenchPressHint": "In the press, steeped",
+  "@methodFrenchPressHint": {
+    "description": "A prensa francesa (#138)."
+  },
+  "frenchPressNew": "New French press",
+  "@frenchPressNew": {
+    "description": "A prensa francesa (#138)."
+  },
+  "frenchPressEditTitle": "Edit French press",
+  "@frenchPressEditTitle": {
+    "description": "A prensa francesa (#138)."
+  },
+  "frenchPressSuggestion": "Starting point: {water} g of water (1:15)",
+  "@frenchPressSuggestion": {
+    "description": "A prensa francesa (#138).",
+    "placeholders": {
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "frenchPressSuggestionCoffee": "Starting point: {coffee} g of coffee (1:15)",
+  "@frenchPressSuggestionCoffee": {
+    "description": "A prensa francesa (#138).",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      }
+    }
+  },
+  "frenchPressSuggestionHint": "The most common ratio in the press: about 65 g of coffee per liter. More water makes it milder; less, stronger.",
+  "@frenchPressSuggestionHint": {
+    "description": "A prensa francesa (#138)."
+  },
+  "frenchPressGrindHint": "For the press, a coarse grind, like coarse salt.",
+  "@frenchPressGrindHint": {
+    "description": "A prensa francesa (#138)."
+  },
+  "frenchPressPrefilled": "Filled in from the last French press ({when}). Change only what you adjusted.",
+  "@frenchPressPrefilled": {
+    "description": "A prensa francesa (#138).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "frenchPressTimeShort": "Steep",
+  "@frenchPressTimeShort": {
+    "description": "A prensa francesa (#138)."
+  },
+  "frenchPressTimeError": "Use m:ss, like 4:00",
+  "@frenchPressTimeError": {
+    "description": "A prensa francesa (#138)."
+  },
+  "frenchPressStart": "Start steeping",
+  "@frenchPressStart": {
+    "description": "A prensa francesa (#138)."
+  },
+  "timerFrenchPressRunning": "Steeping",
+  "@timerFrenchPressRunning": {
+    "description": "A prensa francesa (#138)."
+  },
+  "timerFrenchPressHint": "From the water on the coffee until the plunger goes down. {coffee} g of coffee, {water} g of water.",
+  "@timerFrenchPressHint": {
+    "description": "A prensa francesa (#138).",
+    "placeholders": {
+      "coffee": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      }
+    }
+  },
+  "timerFrenchPressDone": "Press ready",
+  "@timerFrenchPressDone": {
+    "description": "A prensa francesa (#138)."
+  },
+  "dialInLongerSteep": "Sour, and the steep was short: let it steep longer next time (target 4–5 min).",
+  "@dialInLongerSteep": {
+    "description": "A prensa francesa (#138)."
+  },
+  "dialInShorterSteep": "Bitter, and the steep was long: steep for less time next time (target 4–5 min).",
+  "@dialInShorterSteep": {
+    "description": "A prensa francesa (#138)."
   }
 }
