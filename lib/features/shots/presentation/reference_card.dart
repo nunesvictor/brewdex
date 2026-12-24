@@ -154,39 +154,30 @@ class ReferenceCard extends StatelessWidget {
   }
 }
 
-/// A dica de como marcar a referência, num grão com extrações e sem
-/// referência.
+/// A dica de como marcar a referência (#9): uma linha pequena embaixo de
+/// "Extrações" (v1.0.1), terminada no ícone do menu da extração, que muda
+/// com o aparelho (••• no iPhone, ⋮ no Android).
 class ReferenceHint extends StatelessWidget {
   const ReferenceHint({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outline),
-        borderRadius: BorderRadius.circular(16),
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '★  ',
+            style: TextStyle(color: AppColors.of(context).highlight),
+          ),
+          TextSpan(text: '${context.l10n.referenceHint} '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Icon(Icons.adaptive.more, size: 16, color: muted),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.star_border,
-              size: 20,
-              color: AppColors.of(context).highlight,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                context.l10n.referenceHint,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-      ),
+      style: TextStyle(fontSize: 13, color: muted),
     );
   }
 }

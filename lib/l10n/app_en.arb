@@ -628,9 +628,9 @@
   "@referenceRepeat": {
     "description": "Reference recipe (#9)."
   },
-  "referenceHint": "When you nail it, mark the shot as the reference in its ⋮ menu. It shows up here, with a Repeat button.",
+  "referenceHint": "Liked one? Mark it as the reference in",
   "@referenceHint": {
-    "description": "Reference recipe (#9)."
+    "description": "Reference recipe (#9). A small line under \"Shots\" (v1.0.1), followed by the shot menu icon."
   },
   "shotPrefilledReference": "Filled in from the reference recipe.",
   "@shotPrefilledReference": {
@@ -3241,5 +3241,26 @@
   "labelHasReference": "Has a reference recipe",
   "@labelHasReference": {
     "description": "Screen-reader name of the gold star at the end of a bean card's facts line (v1.0.1)."
+  },
+  "freshOpenedOn": "opened on {date}",
+  "@freshOpenedOn": {
+    "description": "Freshness by opening date in the bean detail (v1.0.1).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "freshCurveOpenedLabel": "Freshness curve: {state}, {days} days after opening.",
+  "@freshCurveOpenedLabel": {
+    "description": "Freshness by opening date in the bean detail (v1.0.1).",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -57,7 +57,10 @@ void main() {
     expect(find.text('18,5 g → 38 g em 24 s'), findsOneWidget);
     expect(find.text('Comandante · 1:2,1'), findsOneWidget);
     expect(find.text(ptText.referenceBadge), findsOneWidget);
-    expect(find.text(ptText.referenceHint), findsNothing);
+    expect(
+      find.textContaining(ptText.referenceHint, findRichText: true),
+      findsNothing,
+    );
   });
 
   testWidgets('Repetir abre a nova preenchida com a referência', (
@@ -130,7 +133,10 @@ void main() {
     expect(find.text(ptText.referenceRemoved), findsOneWidget);
     expect(referenceOf(store, 'b1'), isNull);
     expect(find.byType(ReferenceCard), findsNothing);
-    expect(find.text(ptText.referenceHint), findsOneWidget);
+    expect(
+      find.textContaining(ptText.referenceHint, findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('marcar que falha: avisa e não troca', (tester) async {
@@ -152,7 +158,10 @@ void main() {
     await open(tester, Routes.bean('b2'));
 
     expect(find.byType(ReferenceCard), findsNothing);
-    expect(find.text(ptText.referenceHint), findsNothing);
+    expect(
+      find.textContaining(ptText.referenceHint, findRichText: true),
+      findsNothing,
+    );
   });
 
   testWidgets('a lista de grãos marca a referência com a estrela', (

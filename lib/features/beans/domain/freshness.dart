@@ -49,11 +49,19 @@ Freshness? freshnessOf(Bean bean, DateTime today) {
 /// abertura (#112): passados 3 meses, está passado do ponto mesmo fechado.
 const _sealedRoastDays = 90;
 
+/// As faixas da abertura (#31, #64): até `recent` dias, aberto há pouco;
+/// até `finish`, acabe logo; depois, passando do ponto. No pó, bem menos.
+({int recent, int finish}) openedDays(Bean bean) =>
+    bean.ground ? (recent: 7, finish: 14) : (recent: 21, finish: 35);
+
 /// O frescor pela abertura (#31): aberto há até 21 dias, há pouco; até 35,
 /// acabe logo; depois, passando do ponto.
-Freshness _byOpening(int days) {
-  if (days <= 21) return Freshness.openedRecently;
-  if (days <= 35) return Freshness.finishSoon;
+Freshness _byOpening(int days) =>
+    _inOpenedBands(days, (recent: 21, finish: 35));
+
+Freshness _inOpenedBands(int days, ({int recent, int finish}) bands) {
+  if (days <= bands.recent) return Freshness.openedRecently;
+  if (days <= bands.finish) return Freshness.finishSoon;
   return Freshness.past;
 }
 
@@ -63,10 +71,7 @@ Freshness _byOpening(int days) {
 /// dias no auge, depois passando do ponto.
 Freshness? _groundFreshness(Bean bean, DateTime today) {
   if (bean.openedDate case final date?) {
-    final days = daysSince(date, today);
-    if (days <= 7) return Freshness.openedRecently;
-    if (days <= 14) return Freshness.finishSoon;
-    return Freshness.past;
+    return _inOpenedBands(daysSince(date, today), openedDays(bean));
   }
   if (bean.roastDate case final date?) {
     return daysSince(date, today) <= 30 ? Freshness.peak : Freshness.past;

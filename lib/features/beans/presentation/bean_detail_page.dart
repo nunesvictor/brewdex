@@ -274,11 +274,7 @@ class _Details extends ConsumerWidget {
                   const SizedBox(height: 12),
                 ],
                 if (referenceShots(data, bean).isNotEmpty)
-                  const SizedBox(height: 8)
-                else if (shots > 0) ...[
-                  const ReferenceHint(),
-                  const SizedBox(height: 20),
-                ],
+                  const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
@@ -288,6 +284,11 @@ class _Details extends ConsumerWidget {
                       Text(l10n.beanShotCount(shots), style: muted),
                   ],
                 ),
+                // Sem referência, a dica numa linha só (v1.0.1).
+                if (referenceShots(data, bean).isEmpty && shots > 0) ...[
+                  const SizedBox(height: 2),
+                  const ReferenceHint(),
+                ],
                 const SizedBox(height: 8),
                 ShotList(
                   beanId: bean.id,
