@@ -4,6 +4,7 @@ import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/milks/domain/milk.dart';
+import 'package:brewdex/features/milks/presentation/milk_dialog.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/shots/presentation/shot_detail_page.dart';
@@ -200,7 +201,7 @@ void main() {
       // Cancelar volta para o que estava.
       await tapOn(tester, rowOf(ptText.shotMilkWhich));
       await tapOn(tester, find.text(ptText.shotMilkNew));
-      expect(find.text(ptText.milkNew), findsOneWidget);
+      expect(find.text(ptText.milkNew.toUpperCase()), findsOneWidget);
       await tester.tap(find.text(ptText.actionCancel));
       await tester.pumpAndSettle();
       expect(find.text(ptText.shotMilkNone), findsOneWidget);
@@ -209,14 +210,14 @@ void main() {
       await tapOn(tester, find.text(ptText.shotMilkNew));
       await tester.enterText(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(MilkDialog),
           matching: find.byType(TextField),
         ),
         'Aveia barista',
       );
       await tester.tap(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(MilkDialog),
           matching: find.text(ptText.actionSave),
         ),
       );

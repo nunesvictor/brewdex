@@ -3,7 +3,7 @@ import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
-import 'package:brewdex/core/widgets/bean_icon.dart';
+import 'package:brewdex/core/widgets/empty_state.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
@@ -139,30 +139,11 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            BeanIcon(size: 56, color: theme.colorScheme.primary),
-            const SizedBox(height: 12),
-            Text(l10n.beansEmptyTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              l10n.beansEmptyBody,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => context.openInApp(Routes.newBean),
-              child: Text(l10n.beanNew),
-            ),
-          ],
-        ),
-      ),
+    return EmptyState(
+      title: l10n.beansEmptyTitle,
+      body: l10n.beansEmptyBody,
+      action: l10n.beanNew,
+      onAction: () => context.openInApp(Routes.newBean),
     );
   }
 }

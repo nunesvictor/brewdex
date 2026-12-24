@@ -150,6 +150,8 @@ void main() {
     await tester.tap(find.text(ptText.actionDelete));
     await tester.pumpAndSettle();
     expect(find.text(ptText.shotDeleteTitle), findsOneWidget);
+    // Numa folha, com o aviso e o botão na cor de alerta (v1.0.1).
+    expect(find.text(ptText.shotDeleteBody), findsOneWidget);
     await tester.tap(find.text(ptText.actionCancel));
     await tester.pumpAndSettle();
     expect(store.writes, 0);
@@ -157,7 +159,7 @@ void main() {
     await openMenu(tester, 0);
     await tester.tap(find.text(ptText.actionDelete));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, ptText.actionDelete));
+    await tester.tap(find.widgetWithText(FilledButton, ptText.actionDelete));
     await tester.pumpAndSettle();
 
     expect(find.text('18,0 g → 36,0 g · 28 s'), findsNothing);
