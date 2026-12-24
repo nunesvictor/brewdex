@@ -15,8 +15,8 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
-| v1.0.1 | em andamento (ajustes do teste da v1.0 no aparelho: cartão do grão, régua dos números, regra dos campos, ícone novo) | [v1.0.1.md](v1.0.1.md) |
-| v1.0.0 | lançada em 2026-12-24 (visual novo "Cafeteria artesanal", ritual do preparo, prensa francesa, guia do método, formato 10); falta o teste no aparelho | [v1.0.0.md](v1.0.0.md) |
+| v1.0.1 | lançada em 2026-12-24 (ajustes do teste da v1.0 no aparelho: cartão do grão, régua dos números com a faixa do alvo, regra dos campos, ícone novo); falta o teste no aparelho | [v1.0.1.md](v1.0.1.md) |
+| v1.0.0 | lançada em 2026-12-24 (visual novo "Cafeteria artesanal", ritual do preparo, prensa francesa, guia do método, formato 10); testada no aparelho (os ajustes saíram na v1.0.1) | [v1.0.0.md](v1.0.0.md) |
 | v0.9.0 | lançada em 2026-12-22 (estilo do espresso e bebidas com água, formato 9); falta o teste no aparelho | [v0.9.0.md](v0.9.0.md) |
 | v0.8.4 | lançada em 2026-12-15 (a origem que já está no nome não se repete no detalhe); falta o teste no aparelho | [v0.8.4.md](v0.8.4.md) |
 | v0.8.3 | lançada em 2026-12-12 (o tipo do leite e o "sem lactose" na extração); falta o teste no aparelho | [v0.8.3.md](v0.8.3.md) |
