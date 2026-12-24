@@ -656,7 +656,7 @@
   "@referenceRemoved": {
     "description": "Reference recipe (#9)."
   },
-  "settingsData": "Data",
+  "settingsData": "Your data",
   "@settingsData": {
     "description": "Backup (#10)."
   },
@@ -705,18 +705,6 @@
   "@backupNewerVersion": {
     "description": "Backup (#10)."
   },
-  "backupConfirmTitle": "Replace your data?",
-  "@backupConfirmTitle": {
-    "description": "Backup (#10)."
-  },
-  "backupNow": "Now",
-  "@backupNow": {
-    "description": "Backup (#10)."
-  },
-  "backupFile": "File",
-  "@backupFile": {
-    "description": "Backup (#10)."
-  },
   "backupConfirmBody": "Everything on this device is replaced by the file {name}. This can't be undone.",
   "@backupConfirmBody": {
     "description": "Backup (#10).",
@@ -726,7 +714,7 @@
       }
     }
   },
-  "backupReplace": "Replace",
+  "backupReplace": "Replace with the backup's data",
   "@backupReplace": {
     "description": "Backup (#10)."
   },
@@ -973,14 +961,6 @@
   },
   "syncLocalOnly": "Your data is only on this device. Back it up with \"Export backup\", or turn on sync.",
   "@syncLocalOnly": {
-    "description": "Sync (#44)."
-  },
-  "syncWithDropbox": "Sync with Dropbox",
-  "@syncWithDropbox": {
-    "description": "Sync (#44)."
-  },
-  "syncOptional": "optional",
-  "@syncOptional": {
     "description": "Sync (#44)."
   },
   "syncBenefitDevices": "The same data on your iPhone and your computer.",
@@ -3228,5 +3208,38 @@
   "compareChangedHint": "The gold dot marks what changed from one to the other.",
   "@compareChangedHint": {
     "description": "A comparação no visual novo (#147)."
+  },
+  "backupToday": "now: {count}",
+  "@backupToday": {
+    "description": "Ajustes no visual novo (#148).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPitchTitle": "The same diary on your phone and computer",
+  "@syncPitchTitle": {
+    "description": "Ajustes no visual novo (#148)."
+  },
+  "syncStampOk": "Up to date",
+  "@syncStampOk": {
+    "description": "Ajustes no visual novo (#148)."
+  },
+  "syncStampBusy": "Syncing",
+  "@syncStampBusy": {
+    "description": "Ajustes no visual novo (#148)."
+  },
+  "syncStampOffline": "Offline",
+  "@syncStampOffline": {
+    "description": "Ajustes no visual novo (#148)."
+  },
+  "syncStampError": "Error",
+  "@syncStampError": {
+    "description": "Ajustes no visual novo (#148)."
+  },
+  "syncSavedHere": "What's in your Dropbox",
+  "@syncSavedHere": {
+    "description": "Ajustes no visual novo (#148)."
   }
 }

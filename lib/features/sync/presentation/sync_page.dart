@@ -3,6 +3,13 @@ import 'dart:async';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
+import 'package:brewdex/core/widgets/big_button.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
+import 'package:brewdex/core/widgets/stamp.dart';
+import 'package:brewdex/features/local/local_providers.dart';
+import 'package:brewdex/features/settings/presentation/settings_page.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/sync/domain/sync_engine.dart';
 import 'package:brewdex/features/sync/presentation/sync_text.dart';
 import 'package:brewdex/features/sync/sync_providers.dart';
@@ -19,12 +26,10 @@ class SyncTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final state = ref.watch(syncControllerProvider);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-      leading: const Icon(Icons.sync),
-      title: Text(l10n.syncTitle),
-      subtitle: Text(syncStatus(l10n, state, ref.watch(clockProvider)())),
-      trailing: const Icon(Icons.chevron_right),
+    return SettingsTile(
+      icon: state.connected ? Icons.cloud_done_outlined : Icons.cloud_outlined,
+      title: l10n.syncTitle,
+      subtitle: syncStatus(l10n, state, ref.watch(clockProvider)()),
       onTap: () => context.go(Routes.sync),
     );
   }
@@ -99,15 +104,20 @@ class _SyncPageState extends ConsumerState<SyncPage> {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: ListView(
+          // Uma coluna, não uma lista preguiçosa: a tela é curta, e o botão
+          // de baixo existe mesmo fora da vista.
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              if (state.error case final problem?) ...[
-                _ErrorCard(text: syncProblemText(l10n, problem)),
-                const SizedBox(height: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.error case final problem?) ...[
+                  _ErrorCard(text: syncProblemText(l10n, problem)),
+                  const SizedBox(height: 16),
+                ],
+                if (state.connected) ..._connected(state) else ..._off(),
               ],
-              if (state.connected) ..._connected(state) else ..._off(),
-            ],
+            ),
           ),
         ),
       ),
@@ -117,28 +127,26 @@ class _SyncPageState extends ConsumerState<SyncPage> {
   List<Widget> _off() {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final muted = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+      color: scheme.onSurfaceVariant,
     );
     return [
-      Text(l10n.syncLocalOnly, style: muted),
+      // O convite (#148): o celular e o computador ligados pela nuvem.
+      Center(
+        child: SyncArt(color: scheme.onSurface, accent: scheme.primary),
+      ),
       const SizedBox(height: 16),
+      Text(
+        l10n.syncPitchTitle,
+        textAlign: TextAlign.center,
+        style: AppFonts.numbers(theme.textTheme.titleLarge),
+      ),
+      const SizedBox(height: 8),
+      Text(l10n.syncLocalOnly, textAlign: TextAlign.center, style: muted),
+      const SizedBox(height: 20),
       _Panel(
         children: [
-          Text.rich(
-            TextSpan(
-              text: l10n.syncWithDropbox,
-              style: theme.textTheme.titleMedium,
-              children: [
-                TextSpan(
-                  text: '  ${l10n.syncOptional}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
           for (final benefit in [
             l10n.syncBenefitDevices,
             l10n.syncBenefitBackup,
@@ -147,24 +155,31 @@ class _SyncPageState extends ConsumerState<SyncPage> {
           ])
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
               children: [
-                Icon(Icons.check, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: 10),
+                Icon(
+                  Icons.check_circle_outline,
+                  size: 20,
+                  color: scheme.primary,
+                ),
                 Expanded(child: Text(benefit)),
               ],
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton(
-              onPressed: () =>
-                  ref.read(syncControllerProvider.notifier).connect(),
-              child: Text(l10n.syncConnect),
-            ),
-          ),
         ],
       ),
-      const SizedBox(height: 16),
-      Text(l10n.syncTurnOffAnytime, style: muted),
+      const SizedBox(height: 24),
+      BigButton(
+        label: l10n.syncConnect,
+        onPressed: () => ref.read(syncControllerProvider.notifier).connect(),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        l10n.syncTurnOffAnytime,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
     ];
   }
 
@@ -176,65 +191,177 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       color: scheme.onSurfaceVariant,
     );
     final syncing = state.phase == SyncPhase.syncing;
+    final data = ref.watch(brewDataProvider).value;
+    // O carimbo do estado (#148): em dia, indo, sem rede ou o erro.
+    final (stamp, warning) = switch (state.phase) {
+      SyncPhase.syncing => (l10n.syncStampBusy, false),
+      SyncPhase.offline => (l10n.syncStampOffline, true),
+      SyncPhase.error => (l10n.syncStampError, true),
+      _ => (l10n.syncStampOk, false),
+    };
     return [
       _Panel(
         children: [
           Row(
+            spacing: 14,
             children: [
-              Icon(Icons.cloud_done_outlined, color: scheme.primary),
-              const SizedBox(width: 10),
+              Stamp(stamp, warning: warning, size: 58),
               Expanded(
-                child: Text(switch (state.account) {
-                  final account? => l10n.syncDropboxOf(account),
-                  null => l10n.syncDropbox,
-                }, style: theme.textTheme.titleMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      syncStatus(l10n, state, ref.watch(clockProvider)()),
+                      style: AppFonts.numbers(theme.textTheme.titleMedium),
+                    ),
+                    Text(switch (state.account) {
+                      final account? => l10n.syncDropboxOf(account),
+                      null => l10n.syncDropbox,
+                    }, style: muted),
+                  ],
+                ),
               ),
             ],
           ),
-          Text(
-            syncStatus(l10n, state, ref.watch(clockProvider)()),
-            style: muted,
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: syncing
-                  ? null
-                  : () => ref.read(syncControllerProvider.notifier).sync(),
-              icon: const Icon(Icons.sync),
-              label: Text(l10n.syncNow),
-            ),
-          ),
-          Text(l10n.syncWhen, style: theme.textTheme.bodySmall),
         ],
       ),
-      const SizedBox(height: 20),
-      Text(
-        l10n.syncInDropbox,
-        style: theme.textTheme.titleSmall?.copyWith(color: scheme.primary),
+      // O que foi sincronizado, em linhas pontilhadas.
+      if (data != null) ...[
+        const SizedBox(height: 12),
+        _Panel(
+          spacing: 0,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: MenuLabel(l10n.syncSavedHere),
+            ),
+            RecipeRow(label: l10n.beansTitle, value: '${data.beans.length}'),
+            RecipeRow(label: l10n.shotsTitle, value: '${data.shots.length}'),
+            RecipeRow(
+              label: l10n.grindersTitle,
+              value: '${data.grinders.length}',
+            ),
+            RecipeRow(label: l10n.milksTitle, value: '${data.milks.length}'),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(l10n.syncFile, style: theme.textTheme.bodySmall),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 16),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        onPressed: syncing
+            ? null
+            : () => ref.read(syncControllerProvider.notifier).sync(),
+        icon: const Icon(Icons.sync),
+        label: Text(l10n.syncNow),
       ),
-      const SizedBox(height: 4),
-      Text(l10n.syncFile, style: muted),
-      const Divider(height: 32),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
+      const SizedBox(height: 8),
+      Text(
+        l10n.syncWhen,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 16),
+      Center(
+        child: TextButton(
+          style: TextButton.styleFrom(foregroundColor: scheme.error),
           onPressed: _disconnect,
           child: Text(l10n.syncDisconnect),
         ),
       ),
-      const SizedBox(height: 8),
-      Text(l10n.syncDisconnectNote, style: muted),
+      Text(l10n.syncDisconnectNote, textAlign: TextAlign.center, style: muted),
     ];
   }
 }
 
+/// O desenho do convite (#148): o celular e o computador, ligados por uma
+/// nuvem com traços.
+class SyncArt extends StatelessWidget {
+  const SyncArt({required this.color, required this.accent, super.key});
+
+  final Color color;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: const Size(200, 84),
+      painter: SyncArtPainter(color: color, accent: accent),
+    ),
+  );
+}
+
+class SyncArtPainter extends CustomPainter {
+  const SyncArtPainter({required this.color, required this.accent});
+
+  final Color color;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    // O celular, à esquerda.
+    canvas
+      ..drawRRect(RRect.fromLTRBR(4, 4, 40, 80, const Radius.circular(6)), line)
+      ..drawLine(const Offset(18, 72), const Offset(26, 72), line)
+      // O computador, à direita: a tela e a base.
+      ..drawRRect(
+        RRect.fromLTRBR(124, 20, 188, 66, const Radius.circular(4)),
+        line,
+      )
+      ..drawLine(const Offset(114, 76), const Offset(198, 76), line);
+    // A nuvem, no meio.
+    final cloud = Path()
+      ..moveTo(76, 44)
+      ..arcToPoint(const Offset(82, 30), radius: const Radius.circular(8))
+      ..arcToPoint(const Offset(100, 26), radius: const Radius.circular(11))
+      ..arcToPoint(const Offset(112, 44), radius: const Radius.circular(9))
+      ..close();
+    canvas.drawPath(cloud, line..color = accent);
+    // Os traços que ligam os dois à nuvem.
+    final dash = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (final (from, to) in [
+      (const Offset(44, 52), const Offset(74, 42)),
+      (const Offset(114, 42), const Offset(122, 46)),
+    ]) {
+      const steps = 4;
+      for (var i = 0; i < steps; i++) {
+        final a = Offset.lerp(from, to, i / steps)!;
+        final b = Offset.lerp(from, to, (i + .5) / steps)!;
+        canvas.drawLine(a, b, dash);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(SyncArtPainter old) =>
+      old.color != color || old.accent != accent;
+}
+
 /// O quadro de fundo creme, com os itens espaçados.
 class _Panel extends StatelessWidget {
-  const _Panel({required this.children});
+  const _Panel({required this.children, this.spacing = 12});
 
   final List<Widget> children;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -246,7 +373,7 @@ class _Panel extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: spacing,
         children: children,
       ),
     ),

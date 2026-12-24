@@ -8,6 +8,7 @@ class BigButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.danger = false,
     super.key,
   });
 
@@ -17,9 +18,15 @@ class BigButton extends StatelessWidget {
   /// Antes do texto (o ▶ do "Começar", #143).
   final IconData? icon;
 
+  /// Na cor de alerta: o que não dá para desfazer (trocar pelo backup, #148).
+  final bool danger;
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final style = FilledButton.styleFrom(
+      backgroundColor: danger ? scheme.error : null,
+      foregroundColor: danger ? scheme.onError : null,
       minimumSize: const Size.fromHeight(58),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       textStyle: AppFonts.numbers(const TextStyle(fontSize: 19)),

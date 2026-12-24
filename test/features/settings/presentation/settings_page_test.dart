@@ -67,6 +67,17 @@ void main() {
     final context = tester.element(find.byType(SettingsPage));
     expect(Theme.of(context).brightness, Brightness.dark);
     expect(storage.mode, ThemeMode.dark);
+
+    // As miniaturas (#148): a escolhida aparece marcada.
+    bool picked(String label) => tester
+        .widget<ThemeSwatch>(find.widgetWithText(ThemeSwatch, label))
+        .selected;
+    expect(picked(ptText.themeDark), isTrue);
+    expect(picked(ptText.themeSystem), isFalse);
+    await tester.tap(find.text(ptText.themeSystem));
+    await tester.pumpAndSettle();
+    expect(storage.mode, ThemeMode.system);
+    expect(picked(ptText.themeSystem), isTrue);
   });
 
   testWidgets('abre no tema guardado', (tester) async {
@@ -116,7 +127,7 @@ void main() {
       location: Routes.settings,
     );
 
-    expect(find.text(enText.settingsEquipment), findsOneWidget);
+    expect(find.text(enText.settingsEquipment.toUpperCase()), findsOneWidget);
     expect(find.text(enText.grinderCount(0)), findsOneWidget);
     expect(find.text(enText.themeSystem), findsOneWidget);
   });

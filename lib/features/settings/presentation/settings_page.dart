@@ -2,7 +2,10 @@ import 'package:brewdex/core/config/app_version.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
 import 'package:brewdex/core/router/app_router.dart';
+import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/theme/app_theme_mode.dart';
+import 'package:brewdex/core/widgets/bean_icon.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
 import 'package:brewdex/features/local/local_providers.dart';
 import 'package:brewdex/features/local/presentation/backup_section.dart';
@@ -55,13 +58,8 @@ class _SettingsList extends ConsumerWidget {
     final theme = Theme.of(context);
     final data = ref.watch(brewDataProvider).value;
     Widget header(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: MenuLabel(text),
     );
     Widget tile({
       required SettingsPane pane,
@@ -69,63 +67,66 @@ class _SettingsList extends ConsumerWidget {
       required String title,
       required String? count,
       required String route,
-    }) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        selected: selected == pane,
-        selectedTileColor: theme.colorScheme.secondaryContainer,
-        selectedColor: theme.colorScheme.onSecondaryContainer,
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: count == null ? null : Text(count),
-        // Em tela larga, o cadastro abre ao lado: sem a seta.
-        trailing: selected == null ? const Icon(Icons.chevron_right) : null,
-        onTap: () => context.go(route),
-      ),
+    }) => SettingsTile(
+      icon: icon,
+      title: title,
+      subtitle: count,
+      selected: selected == pane,
+      // Em tela larga, o cadastro abre ao lado: sem a seta.
+      chevron: selected == null,
+      onTap: () => context.go(route),
     );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           header(l10n.settingsEquipment),
-          tile(
-            pane: SettingsPane.grinders,
-            icon: Icons.coffee_maker_outlined,
-            title: l10n.grindersTitle,
-            count: data == null
-                ? null
-                : l10n.grinderCount(data.grinders.length),
-            route: Routes.grinders,
+          SettingsGroup(
+            children: [
+              tile(
+                pane: SettingsPane.grinders,
+                icon: Icons.coffee_maker_outlined,
+                title: l10n.grindersTitle,
+                count: data == null
+                    ? null
+                    : l10n.grinderCount(data.grinders.length),
+                route: Routes.grinders,
+              ),
+              tile(
+                pane: SettingsPane.milks,
+                icon: Icons.water_drop_outlined,
+                title: l10n.milksTitle,
+                count: data == null ? null : l10n.milkCount(data.milks.length),
+                route: Routes.milks,
+              ),
+            ],
           ),
-          tile(
-            pane: SettingsPane.milks,
-            icon: Icons.water_drop_outlined,
-            title: l10n.milksTitle,
-            count: data == null ? null : l10n.milkCount(data.milks.length),
-            route: Routes.milks,
-          ),
-          const Divider(indent: 24, endIndent: 24, height: 24),
           header(l10n.settingsAppearance),
           const _ThemeChoice(),
-          const Divider(indent: 24, endIndent: 24, height: 24),
           header(l10n.settingsData),
-          // Só num build com a App key do Dropbox (#44).
-          if (ref.watch(syncAvailableProvider)) const SyncTile(),
+          // A sincronização (só num build com a App key do Dropbox, #44) e o
+          // backup no mesmo cartão (#148).
           BackupSection(
             synced: ref.watch(
               syncControllerProvider.select((s) => s.connected),
             ),
+            leading: [if (ref.watch(syncAvailableProvider)) const SyncTile()],
           ),
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              l10n.appVersion(appVersion),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(height: 24),
+          // No pé, o grão e a versão.
+          Column(
+            spacing: 6,
+            children: [
+              BeanIcon(size: 22, color: theme.colorScheme.primary),
+              Text(
+                l10n.appVersion(appVersion),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -133,6 +134,75 @@ class _SettingsList extends ConsumerWidget {
   }
 }
 
+/// Um cartão de Ajustes: as linhas, separadas por um fio (#148).
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const Divider(height: 1, indent: 68, endIndent: 16),
+          child,
+        ],
+      ],
+    ),
+  );
+}
+
+/// Uma linha de Ajustes: o ícone num quadrado, o título, o que tem e a seta.
+class SettingsTile extends StatelessWidget {
+  const SettingsTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.selected = false,
+    this.chevron = true,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final bool chevron;
+
+  /// Sem ele, a linha aparece apagada.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
+      selected: selected,
+      selectedTileColor: scheme.secondaryContainer,
+      selectedColor: scheme.onSecondaryContainer,
+      enabled: onTap != null,
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: scheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 20, color: scheme.onSecondaryContainer),
+      ),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: chevron ? const Icon(Icons.chevron_right) : null,
+      onTap: onTap,
+    );
+  }
+}
+
+/// O tema por três miniaturas (#148): Automático, Claro e Escuro.
 class _ThemeChoice extends ConsumerWidget {
   const _ThemeChoice();
 
@@ -140,40 +210,134 @@ class _ThemeChoice extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.themeLabel, style: theme.textTheme.bodyLarge),
-          const SizedBox(height: 12),
-          SegmentedButton<ThemeMode>(
-            // Sem o ✓: com ele, "Automático" quebra a linha no celular; o
-            // fundo preenchido já mostra a escolha.
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: ThemeMode.system,
-                label: Text(l10n.themeSystem),
+    final current = ref.watch(appThemeModeProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          spacing: 10,
+          children: [
+            for (final (mode, label) in [
+              (ThemeMode.system, l10n.themeSystem),
+              (ThemeMode.light, l10n.themeLight),
+              (ThemeMode.dark, l10n.themeDark),
+            ])
+              Expanded(
+                child: ThemeSwatch(
+                  mode: mode,
+                  label: label,
+                  selected: mode == current,
+                  onTap: () =>
+                      ref.read(appThemeModeProvider.notifier).select(mode),
+                ),
               ),
-              ButtonSegment(
-                value: ThemeMode.light,
-                label: Text(l10n.themeLight),
-              ),
-              ButtonSegment(value: ThemeMode.dark, label: Text(l10n.themeDark)),
-            ],
-            selected: {ref.watch(appThemeModeProvider)},
-            onSelectionChanged: (modes) =>
-                ref.read(appThemeModeProvider.notifier).select(modes.single),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.themeSystemHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.themeSystemHint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ],
+    );
+  }
+}
+
+/// Uma miniatura de tema: um pedaço de tela clara, escura ou metade de cada
+/// (o automático), com o nome embaixo. A escolhida tem a borda grossa.
+class ThemeSwatch extends StatelessWidget {
+  const ThemeSwatch({
+    required this.mode,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final ThemeMode mode;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // As cores dos dois temas da paleta do app: a miniatura mostra também o
+    // tema que não está em uso.
+    final light = AppPalette.cafeteria.light;
+    final dark = AppPalette.cafeteria.dark;
+    Widget screen(PaletteColors palette) => ColoredBox(
+      color: palette.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 5,
+          children: [
+            for (final (width, alpha) in [(.7, 1.0), (1.0, .45), (.5, .45)])
+              FractionallySizedBox(
+                widthFactor: width,
+                child: Container(
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: palette.onSurface.withValues(alpha: alpha),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+            child: Column(
+              spacing: 6,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    height: 44,
+                    child: switch (mode) {
+                      ThemeMode.light => screen(light),
+                      ThemeMode.dark => screen(dark),
+                      // O automático: metade de cada.
+                      ThemeMode.system => Row(
+                        children: [
+                          Expanded(child: screen(light)),
+                          Expanded(child: screen(dark)),
+                        ],
+                      ),
+                    },
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

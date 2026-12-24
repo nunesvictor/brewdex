@@ -1,18 +1,31 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
+import 'package:brewdex/core/widgets/big_button.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/features/local/domain/backup.dart';
 import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/domain/schema.dart';
 import 'package:brewdex/features/local/local_providers.dart';
+import 'package:brewdex/features/settings/presentation/settings_page.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Ajustes → Dados: o lembrete, exportar e importar o backup.
+/// Ajustes → Seus dados: o cartão com exportar e importar o backup, e o
+/// lembrete embaixo.
 class BackupSection extends ConsumerWidget {
-  const BackupSection({this.synced = false, super.key});
+  const BackupSection({
+    this.synced = false,
+    this.leading = const [],
+    super.key,
+  });
 
   /// O sync pelo Dropbox está ligado: o lembrete muda (#52).
   final bool synced;
+
+  /// As linhas antes das do backup, no mesmo cartão: a sincronização (#148).
+  final List<Widget> leading;
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
@@ -56,9 +69,11 @@ class BackupSection extends ConsumerWidget {
     final current = ref.read(brewDataProvider).value;
     final fileName = file.name;
     if (!context.mounted) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => _ConfirmImport(
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => ConfirmImport(
         fileName: fileName,
         synced: synced,
         current: current == null ? null : countData(current),
@@ -97,8 +112,31 @@ class BackupSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SettingsGroup(
+          children: [
+            ...leading,
+            SettingsTile(
+              icon: Icons.download_outlined,
+              title: l10n.backupExport,
+              subtitle: l10n.backupExportHint,
+              chevron: false,
+              // Sem dados lidos não há o que exportar (e importar continua
+              // funcionando, para sair desse estado).
+              onTap: data == null ? null : () => _export(context, ref),
+            ),
+            SettingsTile(
+              icon: Icons.upload_outlined,
+              title: l10n.backupImport,
+              subtitle: synced
+                  ? l10n.backupImportHintSynced
+                  : l10n.backupImportHint,
+              chevron: false,
+              onTap: () => _import(context, ref),
+            ),
+          ],
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
           child: Text(
             synced ? l10n.backupHintSynced : l10n.backupHint,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -106,37 +144,20 @@ class BackupSection extends ConsumerWidget {
             ),
           ),
         ),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-          leading: const Icon(Icons.download_outlined),
-          title: Text(l10n.backupExport),
-          subtitle: Text(l10n.backupExportHint),
-          // Sem dados lidos não há o que exportar (e importar continua
-          // funcionando, para sair desse estado).
-          enabled: data != null,
-          onTap: data == null ? null : () => _export(context, ref),
-        ),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-          leading: const Icon(Icons.upload_outlined),
-          title: Text(l10n.backupImport),
-          subtitle: Text(
-            synced ? l10n.backupImportHintSynced : l10n.backupImportHint,
-          ),
-          onTap: () => _import(context, ref),
-        ),
       ],
     );
   }
 }
 
-/// "Substituir os dados?": o que tem agora e o que vem no arquivo.
-class _ConfirmImport extends StatelessWidget {
-  const _ConfirmImport({
+/// Antes de trocar os dados (#148): o arquivo, o que ele traz ao lado do
+/// que há hoje, o aviso e o botão na cor de alerta.
+class ConfirmImport extends StatelessWidget {
+  const ConfirmImport({
     required this.fileName,
     required this.synced,
     required this.current,
     required this.incoming,
+    super.key,
   });
 
   final String fileName;
@@ -150,60 +171,93 @@ class _ConfirmImport extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    const bold = TextStyle(fontWeight: FontWeight.w700);
-    TableRow row(String label, int? now, int next) => TableRow(
-      children: [
-        Text(label),
-        Text(now?.toString() ?? '—', textAlign: TextAlign.end),
-        Text('$next', textAlign: TextAlign.end, style: bold),
-      ],
+    final scheme = theme.colorScheme;
+    RecipeRow row(String label, int? now, int next) => RecipeRow(
+      label: label,
+      value: '$next',
+      detail: now == null ? '' : l10n.backupToday(now),
     );
-    return AlertDialog(
-      title: Text(l10n.backupConfirmTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Table(
-            columnWidths: const {
-              0: FlexColumnWidth(),
-              1: FixedColumnWidth(72),
-              2: FixedColumnWidth(72),
-            },
-            children: [
-              TableRow(
-                children: [
-                  const SizedBox.shrink(),
-                  Text(l10n.backupNow, textAlign: TextAlign.end, style: muted),
-                  Text(l10n.backupFile, textAlign: TextAlign.end, style: muted),
-                ],
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              spacing: 12,
+              children: [
+                Icon(
+                  Icons.description_outlined,
+                  size: 32,
+                  color: scheme.onSurfaceVariant,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      MenuLabel(l10n.backupImport),
+                      Text(
+                        fileName,
+                        style: AppFonts.numbers(theme.textTheme.titleLarge),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Column(
+                  children: [
+                    row(l10n.beansTitle, current?.beans, incoming.beans),
+                    row(l10n.shotsTitle, current?.shots, incoming.shots),
+                    row(
+                      l10n.grindersTitle,
+                      current?.grinders,
+                      incoming.grinders,
+                    ),
+                    row(l10n.milksTitle, current?.milks, incoming.milks),
+                  ],
+                ),
               ),
-              row(l10n.beansTitle, current?.beans, incoming.beans),
-              row(l10n.grindersTitle, current?.grinders, incoming.grinders),
-              row(l10n.shotsTitle, current?.shots, incoming.shots),
-              row(l10n.milksTitle, current?.milks, incoming.milks),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            synced
-                ? l10n.backupConfirmBodySynced(fileName)
-                : l10n.backupConfirmBody(fileName),
-            style: muted,
-          ),
-        ],
+            ),
+            const SizedBox(height: 12),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.error),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  synced
+                      ? l10n.backupConfirmBodySynced(fileName)
+                      : l10n.backupConfirmBody(fileName),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            BigButton(
+              label: l10n.backupReplace,
+              danger: true,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.actionCancel),
+            ),
+          ],
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.actionCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.backupReplace),
-        ),
-      ],
     );
   }
 }

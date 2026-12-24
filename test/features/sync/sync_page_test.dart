@@ -626,4 +626,26 @@ void main() {
       expect(enText.backupConfirmBodySynced('a.json'), contains('a.json'));
     });
   });
+
+  test('o desenho do convite só repinta quando as cores mudam (#148)', () {
+    const art = SyncArtPainter(color: Colors.black, accent: Colors.brown);
+    expect(
+      art.shouldRepaint(
+        const SyncArtPainter(color: Colors.black, accent: Colors.brown),
+      ),
+      isFalse,
+    );
+    expect(
+      art.shouldRepaint(
+        const SyncArtPainter(color: Colors.white, accent: Colors.brown),
+      ),
+      isTrue,
+    );
+    expect(
+      art.shouldRepaint(
+        const SyncArtPainter(color: Colors.black, accent: Colors.white),
+      ),
+      isTrue,
+    );
+  });
 }
