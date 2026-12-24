@@ -1,23 +1,15 @@
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/shots/presentation/shot_compare.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:brewdex/features/tasting/presentation/dial_in_tip.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/helpers.dart';
 import '../../../helpers/recipe.dart';
 import 'drink_test.dart'
-    show
-        DrinkChoice,
-        drinkData,
-        hint,
-        milkDropdown,
-        open,
-        pickCup,
-        save,
-        savedShot;
+    show drinkData, hint, open, pick, pickCup, save, savedShot, type;
 
 /// Uma bebida com água do grão b1, a extração mais recente: ácida e
 /// rápida, com dica de ajuste quando a bebida a deixa.
@@ -33,8 +25,6 @@ Shot withWater(Drink drink, {int? water = 120}) => Shot(
   waterMl: water,
 );
 
-Finder waterField(String label) => find.widgetWithText(TextField, label);
-
 void main() {
   group('no preparo (#132)', () {
     testWidgets('o copo com água: só as com água; o americano pede a água', (
@@ -44,19 +34,31 @@ void main() {
       await setRecipe(tester, ptText.shotTimeLabel, '27');
 
       await pickCup(tester, ptText.drinkGroupWaterShort);
-      await tester.tap(find.byType(DrinkChoice));
-      await tester.pumpAndSettle();
+      await tapOn(tester, rowOf(ptText.shotDrinkLabel));
       expect(find.text(ptText.drinkCappuccino), findsNothing);
       expect(find.text(ptText.drinkEspressoTonic), findsNothing);
-      await tester.tap(find.text(ptText.drinkAmericano).last);
-      await tester.pumpAndSettle();
+      await tapOn(tester, find.text(ptText.drinkLongBlack).last);
+      await tapOn(tester, find.text(ptText.choiceDone));
 
+      // A água do long black: 60–100 ml, em dourado; parte do começo.
+      await tapOn(tester, rowOf(ptText.shotWaterLabel));
+      expect(numberSheet(tester).band, (min: 60.0, max: 100.0));
+      expect(numberSheet(tester).value, 60);
+      await tester.tap(find.byTooltip(ptText.stepMore));
+      await tester.pump();
+      expect(find.text(ptText.targetOn('60–100 ml')), findsOneWidget);
+      await tapOn(tester, find.text(ptText.actionDone));
+      expect(
+        tester.widget<RecipeRow>(rowOf(ptText.shotWaterLabel)).value,
+        '70',
+      );
+
+      await pick(tester, ptText.shotDrinkLabel, ptText.drinkAmericano);
       expect(hint(ptText.drinkHintAmericano('100–150 ml')), findsOneWidget);
-      expect(waterField(ptText.shotWaterLabel), findsOneWidget);
-      expect(milkDropdown, findsNothing);
+      expect(rowOf(ptText.shotMilkWhich), findsNothing);
       expect(find.text(ptText.shotFoamLabel), findsNothing);
 
-      await tester.enterText(waterField(ptText.shotWaterLabel), '120');
+      await type(tester, ptText.shotWaterLabel, '120');
       await save(tester);
 
       final shot = savedShot(store, 'novo');
@@ -71,13 +73,12 @@ void main() {
       await setRecipe(tester, ptText.shotTimeLabel, '27');
       await pickCup(tester, ptText.drinkGroupTonic);
 
-      expect(find.byType(DrinkChoice), findsNothing);
-      expect(waterField(ptText.shotTonicLabel), findsOneWidget);
-      await tester.enterText(waterField(ptText.shotTonicLabel), '0');
+      expect(rowOf(ptText.shotDrinkLabel), findsNothing);
+      await type(tester, ptText.shotTonicLabel, '0');
       await save(tester);
       expect(find.text(ptText.shotWaterError), findsOneWidget);
 
-      await tester.enterText(waterField(ptText.shotTonicLabel), '');
+      await type(tester, ptText.shotTonicLabel, '');
       await save(tester);
       expect(savedShot(store, 'novo').drink, Drink.espressoTonic);
       expect(savedShot(store, 'novo').waterMl, isNull);
@@ -93,10 +94,7 @@ void main() {
 
       expect(isChosen(tester, ptText.drinkGroupWaterShort), isTrue);
       expect(
-        tester
-            .widget<TextField>(waterField(ptText.shotWaterLabel))
-            .controller!
-            .text,
+        tester.widget<RecipeRow>(rowOf(ptText.shotWaterLabel)).value,
         '80',
       );
     });

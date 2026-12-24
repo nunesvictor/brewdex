@@ -224,7 +224,6 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
   /// Um leite apagado vira "sem leite cadastrado".
   late String? _milkId = milkById(widget.data, _initial.milkId)?.id;
   late Foam? _foam = _initial.foam;
-  int _milkPicks = 0;
 
   /// Os erros aparecem só depois da primeira tentativa de salvar.
   Set<ShotFieldProblem> _problems = const {};
@@ -312,14 +311,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
 
   /// "Novo leite…" (#94): cadastra sem sair do formulário e já escolhe.
   Future<void> _newMilk() async {
-    setState(() => _milkPicks++);
     final id = await createMilk(context, ref);
-    if (id != null && mounted) {
-      setState(() {
-        _milkId = id;
-        _milkPicks++;
-      });
-    }
+    if (id != null && mounted) setState(() => _milkId = id);
   }
 
   /// Fechar ou salvar volta ao grão, sem deixar o formulário no histórico
@@ -1087,7 +1080,6 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         milkId: _milkId,
                         foam: _foam,
                         milks: milksByName(widget.data),
-                        milkPicks: _milkPicks,
                         amountError: _error(
                           ShotFieldProblem.milk,
                           l10n.shotMilkError,
@@ -1097,6 +1089,7 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
                         onMilk: (id) => setState(() => _milkId = id),
                         onNewMilk: _newMilk,
                         onFoam: (foam) => setState(() => _foam = foam),
+                        onAmount: () => setState(() {}),
                         water: _water,
                         waterError: _error(
                           ShotFieldProblem.water,
