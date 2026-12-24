@@ -5,6 +5,8 @@ import 'package:brewdex/features/local/domain/backup.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/domain/brew_file.dart';
 import 'package:brewdex/features/local/local_providers.dart';
+import 'package:brewdex/features/local/presentation/backup_section.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,19 +80,20 @@ void main() {
 
     await tapImport(tester);
 
-    expect(find.text(ptText.backupConfirmTitle), findsOneWidget);
+    // A folha (#148): o arquivo, o que ele traz e o que há hoje.
+    expect(find.byType(ConfirmImport), findsOneWidget);
+    expect(find.text('antigo.json'), findsOneWidget);
     expect(find.text(ptText.backupConfirmBody('antigo.json')), findsOneWidget);
-    // Agora: 0 grãos, 2 moedores, 2 extrações, 0 leites; arquivo: 2, 2,
-    // 3, 0.
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text(ptText.milksTitle),
-      ),
-      findsOneWidget,
+    // Hoje: 0 grãos, 2 moedores, 2 extrações, 0 leites; arquivo: 2, 2, 3, 0.
+    Finder row(String label, String text) => find.descendant(
+      of: find.widgetWithText(RecipeRow, label),
+      matching: find.text(text),
     );
-    expect(find.text('0'), findsNWidgets(3));
-    expect(find.text('3'), findsOneWidget);
+    expect(row(ptText.beansTitle, '2'), findsOneWidget);
+    expect(row(ptText.beansTitle, ptText.backupToday(0)), findsOneWidget);
+    expect(row(ptText.shotsTitle, '3'), findsOneWidget);
+    expect(row(ptText.shotsTitle, ptText.backupToday(2)), findsOneWidget);
+    expect(row(ptText.milksTitle, '0'), findsOneWidget);
     await tester.tap(find.text(ptText.backupReplace));
     await tester.pumpAndSettle();
 
@@ -114,7 +117,7 @@ void main() {
 
     await tapImport(tester);
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ConfirmImport), findsNothing);
   });
 
   for (final (name, files, message) in [
@@ -159,8 +162,9 @@ void main() {
     );
     expect(export.enabled, isFalse);
     await tapImport(tester);
-    // Agora: nada a comparar.
-    expect(find.text('—'), findsNWidgets(4));
+    // Hoje: nada a comparar, só o que vem no arquivo.
+    expect(find.textContaining(ptText.backupToday(0)), findsNothing);
+    expect(find.textContaining(ptText.backupToday(2)), findsNothing);
     await tester.tap(find.text(ptText.backupReplace));
     await tester.pumpAndSettle();
 
@@ -191,7 +195,7 @@ void main() {
       size: expandedSize,
     );
 
-    expect(find.text(enText.settingsData), findsOneWidget);
+    expect(find.text(enText.settingsData.toUpperCase()), findsOneWidget);
     expect(find.text(enText.backupExport), findsOneWidget);
     expect(find.text(enText.backupImport), findsOneWidget);
   });
