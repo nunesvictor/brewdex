@@ -127,7 +127,7 @@ void main() {
       location: Routes.settings,
     );
 
-    expect(find.text(enText.settingsEquipment.toUpperCase()), findsOneWidget);
+    expect(find.text(enText.settingsBrewing.toUpperCase()), findsOneWidget);
     expect(find.text(enText.grinderCount(0)), findsOneWidget);
     expect(find.text(enText.themeSystem), findsOneWidget);
   });

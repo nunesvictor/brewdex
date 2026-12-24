@@ -9,7 +9,7 @@
   "navBeans": "Grãos",
   "navSettings": "Ajustes",
   "settingsTitle": "Ajustes",
-  "settingsEquipment": "Equipamento",
+  "settingsBrewing": "No preparo",
   "settingsAppearance": "Aparência",
   "grindersTitle": "Moedores",
   "milksTitle": "Leites",
@@ -629,5 +629,6 @@
   "stepMore": "Um passo a mais",
   "bagNoWeight": "Sem peso",
   "shotDeleteBody": "A avaliação e o comentário vão junto. Não dá para desfazer.",
-  "labelFinished": "acabou em {date}"
+  "labelFinished": "acabou em {date}",
+  "freshTodayOnly": "hoje"
 }

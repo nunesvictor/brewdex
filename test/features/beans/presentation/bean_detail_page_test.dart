@@ -104,6 +104,9 @@ void main() {
     expect(curve.band, (start: 0, end: 21));
     expect(curve.warnBand, (start: 21, end: 35));
     expect(curve.end, 52);
+    // Em cima do ponto, só "hoje": a frase embaixo diz os dias.
+    expect(curve.todayText, ptText.freshTodayOnly);
+    expect(enText.freshTodayOnly, 'today');
     expect(
       curve.label,
       ptText.freshCurveOpenedLabel(ptText.freshOpenedRecently.toLowerCase(), 2),

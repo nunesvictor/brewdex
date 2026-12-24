@@ -81,7 +81,7 @@ class _SettingsList extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          header(l10n.settingsEquipment),
+          header(l10n.settingsBrewing),
           SettingsGroup(
             children: [
               tile(
