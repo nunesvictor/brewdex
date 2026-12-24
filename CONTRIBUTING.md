@@ -27,6 +27,7 @@ flutter test --coverage && dart run tool/check_coverage.dart
 
 ## Versões e releases
 - SemVer com `v` (`v0.1.0`, `v0.2.0-beta.1`). As mudanças acumulam na `main` e saem juntas na release da versão; um bug que atrapalha o uso sai sozinho como patch.
+- Antes de publicar, escreva no plano da versão (`docs/roadmap/vX.Y.Z.md`) a seção `## Notas da release`: o resumo da versão e os avisos (um formato de dados novo, por exemplo). O `tool/release.py` põe esse texto no topo das notas; sem a seção, as notas são só os PRs.
 - Para publicar: **Actions → Release → Run workflow** com a tag, primeiro com `dry_run` (mostra as notas no log) e depois sem. O workflow roda o `tool/release.py`, que cria a tag na `main` e a release com as notas agrupadas pelos títulos dos PRs, e em seguida chama o **Pages**, que publica a tag.
 - Para republicar uma versão: **Actions → Pages → Run workflow** com a tag.
 

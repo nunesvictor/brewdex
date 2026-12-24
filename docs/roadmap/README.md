@@ -9,6 +9,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 - **Mocks:** um canvas por versão, com uma página de índice (o status de cada item) e uma página por issue. O plano da versão e cada issue apontam para ele.
   - v0.1.0: https://claude.ai/artifact/6ym7VFjhzbCY7k2af48VCF
 - **Execução:** issue → branch `<n>-<resumo>` → PR com `Closes #n` e título `tipo: descrição` → CI verde → **o Claude faz o squash merge** (autorizado pelo usuário) e segue para a próxima. Se a implementação precisar fugir do que foi aprovado, para e pergunta antes.
+- **Release:** o plano da versão ganha a seção `## Notas da release` (o resumo e os avisos), que o `tool/release.py` põe no topo das notas da release do GitHub (#164). Confira no log do `dry_run`.
 - **Ritmo:** enquanto um PR roda na CI, o Claude já prepara o roteiro ou o mock da próxima issue; implementar continua dependendo da aprovação.
 - **Só o usuário:** aprovar a criação ou a mudança do ambiente de nuvem. O workflow Release usa o token do próprio Actions (decidido na #2), sem secret para cadastrar.
 
