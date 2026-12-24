@@ -8,11 +8,13 @@ import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 /// O Mantiqueira (b1) com a torra, o pó e as notas do pacote.
 BrewData packData() => updateBean(
@@ -65,13 +67,15 @@ void main() {
     expect(find.text(ptText.beanNewPackCopied('25/11')), findsOneWidget);
     expect(field('Torrefação Exemplo'), findsOneWidget);
     expect(field('Mantiqueira'), findsOneWidget);
-    expect(field('Sul de Minas'), findsOneWidget);
-    expect(field('Catuaí Amarelo'), findsOneWidget);
-    expect(field('250'), findsOneWidget);
-    expect(find.text(ptText.roastMedium), findsOneWidget);
+    // O rótulo em linhas (#146); o raro em "Mais detalhes".
+    expect(find.widgetWithText(RecipeRow, 'Sul de Minas'), findsOneWidget);
+    expect(find.widgetWithText(RecipeRow, ptText.roastMedium), findsOneWidget);
+    await tapOn(tester, find.text(ptText.shotMoreDetails));
+    expect(find.widgetWithText(RecipeRow, 'Catuaí Amarelo'), findsOneWidget);
+    expect(find.widgetWithText(RecipeRow, '250'), findsOneWidget);
     // As datas e as anotações são do pacote: vazias.
-    expect(find.text('25/11/2026'), findsNothing);
-    expect(find.text('20/11/2026'), findsNothing);
+    expect(find.widgetWithText(RecipeRow, '25/11'), findsNothing);
+    expect(find.widgetWithText(RecipeRow, '20/11'), findsNothing);
     expect(find.text('Doce, chocolate ao leite.'), findsNothing);
 
     await tester.scrollUntilVisible(

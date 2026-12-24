@@ -40,7 +40,7 @@ void main() {
     );
     await openBeans(tester, store: storeWith(data));
 
-    expect(find.text('Natural · torrado há 36 dias'), findsOneWidget);
+    expect(find.text(ptText.labelDays(36), findRichText: true), findsOneWidget);
     expect(find.text(ptText.freshPast.toUpperCase()), findsNothing);
     expect(
       find.text(ptText.freshOpenedRecently.toUpperCase()),
@@ -62,10 +62,19 @@ void main() {
       final tops = [for (final n in names) tester.getTopLeft(find.text(n)).dy];
       expect(tops, orderedEquals([...tops]..sort()));
       expect(find.text('Bourbon Amarelo'), findsNothing);
-      expect(find.text('Natural · torrado há 8 dias'), findsOneWidget);
-      expect(find.text('Lavado · torrado há 15 dias'), findsOneWidget);
+      expect(
+        find.text(ptText.labelDays(8), findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.text(ptText.labelDays(15), findRichText: true),
+        findsOneWidget,
+      );
       // Sem data de torra, a idade vem da abertura (#30).
-      expect(find.text('aberto há 2 dias'), findsOneWidget);
+      expect(
+        find.text(ptText.labelOpened(2), findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text(ptText.beanNoReference), findsNWidgets(3));
       // O selo de frescor (#31): torrados há 8 e 15 dias, aberto há 2.
       expect(find.text(ptText.freshPeak.toUpperCase()), findsNWidgets(2));
@@ -85,7 +94,7 @@ void main() {
 
       expect(find.byType(BeanDetailPane), findsOneWidget);
       expect(find.byType(BeansPage), findsNothing);
-      expect(find.text('Sul de Minas · Natural'), findsOneWidget);
+      expect(find.text('Sul de Minas'), findsOneWidget);
     });
 
     testWidgets('sem grãos: o convite abre o formulário', (tester) async {
@@ -129,7 +138,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Natural · roasted 8 days ago'), findsOneWidget);
+      expect(
+        find.text(enText.labelDays(8), findRichText: true),
+        findsOneWidget,
+      );
     });
   });
 

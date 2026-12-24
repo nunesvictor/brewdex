@@ -50,7 +50,7 @@ class RecipeRow extends StatelessWidget {
               children: [
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * .38,
+                    maxWidth: constraints.maxWidth * .34,
                   ),
                   child: Text(
                     label,
@@ -76,15 +76,24 @@ class RecipeRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  shown,
-                  style: AppFonts.numbers(theme.textTheme.titleMedium),
+                // Cada parte tem um teto: com fonte grande, a linha encolhe
+                // com reticências em vez de estourar.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * .32,
+                  ),
+                  child: Text(
+                    shown,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.numbers(theme.textTheme.titleMedium),
+                  ),
                 ),
                 if (detail.isNotEmpty) ...[
                   const SizedBox(width: 6),
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: constraints.maxWidth * .25,
+                      maxWidth: constraints.maxWidth * .22,
                     ),
                     child: Text(
                       detail,

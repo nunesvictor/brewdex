@@ -12,12 +12,10 @@ import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
 import 'package:brewdex/features/beans/presentation/bag_left_card.dart';
-import 'package:brewdex/features/beans/presentation/bean_text.dart';
-import 'package:brewdex/features/beans/presentation/bean_title.dart';
+import 'package:brewdex/features/beans/presentation/bean_label.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
-import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
+import 'package:brewdex/features/beans/presentation/freshness_curve.dart';
 import 'package:brewdex/features/beans/presentation/pack_notes_card.dart';
-import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
@@ -225,79 +223,48 @@ class _Details extends ConsumerWidget {
     final theme = Theme.of(context);
     final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final today = ref.watch(clockProvider)();
-    final facts = [
-      if (bean.ground) l10n.beanGround,
-      // A origem que já está no nome não se repete (#127).
-      ?shownOrigin(bean),
-      if (bean.process case final process?) process.label(l10n),
-      if (bean.roastLevel case final level?)
-        l10n.beanRoastFact(level.label(l10n).toLowerCase()),
-      // A variedade vai no título, junto do nome (#111).
-    ].join(' · ');
     final shots = shotsOfBean(data, bean.id);
+    final left = bagLeftOf(data, bean);
     return ListView(
       // Espaço embaixo para o botão flutuante não cobrir a última extração.
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: [
         Align(
           alignment: Alignment.topLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // O torrefador como rótulo e os grãos de enfeite (#141).
-                Row(
-                  children: [
-                    Expanded(child: MenuLabel(bean.roaster)),
-                    const CoffeeBeans(size: 32),
-                  ],
+                // O rótulo do pacote no alto (#146).
+                BeanLabel(
+                  bean: bean,
+                  facts: labelFacts(l10n, bean, today, detail: true),
+                  freshness: freshnessOf(bean, today),
                 ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    BeanTitleText(bean, style: theme.textTheme.headlineSmall),
-                    if (freshnessOf(bean, today) case final freshness?)
-                      FreshnessChip(freshness),
-                  ],
-                ),
-                if (facts.isNotEmpty) Text(facts, style: muted),
-                if (bean.roastDate case final date?)
-                  Text(
-                    l10n.roastedOn(
-                      formatDate(l10n, date),
-                      l10n.daysAgo(daysSince(date, today)),
-                    ),
-                    style: muted,
-                  ),
-                if (bean.openedDate case final date?)
-                  Text(
-                    l10n.openedOn(
-                      formatDate(l10n, date),
-                      l10n.daysAgo(daysSince(date, today)),
-                    ),
-                    style: muted,
-                  ),
                 if (bean.notes case final notes?) ...[
-                  const SizedBox(height: 8),
-                  Text(notes),
+                  const SizedBox(height: 10),
+                  Text(notes, style: muted),
+                ],
+                // A curva do frescor, quando há alguma data.
+                if (bean.roastDate != null || bean.openedDate != null) ...[
+                  const SizedBox(height: 12),
+                  FreshnessCard(bean: bean, today: today),
+                ],
+                if (left != null) ...[
+                  const SizedBox(height: 12),
+                  BagLeftCard(
+                    left: left,
+                    onArchive: bean.archived ? null : onArchive,
+                  ),
                 ],
                 // O pacote e a xícara (#77).
                 if (bean.packNotes.isNotEmpty ||
                     tastedFlavors(data, bean).isNotEmpty) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   PackNotesCard(
                     packNotes: Flavor.fromIds(bean.packNotes),
                     tasted: tastedFlavors(data, bean),
-                  ),
-                ],
-                if (bagLeftOf(data, bean) case final left?) ...[
-                  const SizedBox(height: 16),
-                  BagLeftCard(
-                    left: left,
-                    onArchive: bean.archived ? null : onArchive,
                   ),
                 ],
                 const Divider(height: 32),

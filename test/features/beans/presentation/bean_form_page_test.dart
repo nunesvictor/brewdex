@@ -7,11 +7,13 @@ import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fixtures.dart';
 import '../../../helpers/helpers.dart';
+import '../../../helpers/recipe.dart';
 
 Future<void> openForm(
   WidgetTester tester, {
@@ -32,6 +34,36 @@ Future<void> openForm(
 );
 
 Finder field(String label) => find.widgetWithText(TextField, label);
+
+/// Toca numa linha do rótulo (#146).
+Future<void> openRow(WidgetTester tester, String label) =>
+    tapOn(tester, find.widgetWithText(RecipeRow, label));
+
+/// Na folha de texto aberta: digita e toca em "Pronto".
+Future<void> typeInSheet(WidgetTester tester, String text) async {
+  await tester.enterText(
+    find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(TextField),
+    ),
+    text,
+  );
+  await tester.pump();
+  await tester.tap(find.text(ptText.choiceDone));
+  await tester.pumpAndSettle();
+}
+
+/// Na folha de escolha aberta: escolhe e toca em "Pronto".
+Future<void> chooseInSheet(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label).last);
+  await tester.pump();
+  await tester.tap(find.text(ptText.choiceDone));
+  await tester.pumpAndSettle();
+}
+
+/// Abre "Mais detalhes".
+Future<void> openMore(WidgetTester tester) =>
+    tapOn(tester, find.text(ptText.shotMoreDetails));
 
 Future<void> save(WidgetTester tester) async {
   await tester.tap(find.text(ptText.actionSave));
@@ -60,28 +92,29 @@ void main() {
 
     await tester.enterText(field(ptText.beanRoasterLabel), 'Nova Torrefação');
     await tester.enterText(field(ptText.beanNameLabel), 'Guji');
-    await tester.enterText(field(ptText.beanOriginLabel), 'Etiópia');
-    await tester.enterText(field(ptText.beanVarietyLabel), 'Heirloom');
-    await tester.enterText(field(ptText.beanNotesLabel), 'Floral');
-    await tester.ensureVisible(find.text(ptText.beanProcessUnknown));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ptText.beanProcessUnknown));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ptText.processWashed).last);
-    await tester.pumpAndSettle();
+    await openRow(tester, ptText.beanOriginRow);
+    await typeInSheet(tester, 'Etiópia');
+    await openRow(tester, ptText.beanProcessLabel);
+    // Cada processo explicado numa frase.
+    expect(find.text(ptText.processWashedHint), findsOneWidget);
+    await chooseInSheet(tester, ptText.processWashed);
     // O calendário abre em hoje; escolhe o dia 25.
-    await tester.tap(find.text(ptText.beanRoastDateLabel));
-    await tester.pumpAndSettle();
+    await openRow(tester, ptText.beanRoastedOnRow);
     await tester.tap(find.text('25'));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(find.text('25/11/2026'), findsOneWidget);
+    expect(find.text('25/11'), findsOneWidget);
+    await openMore(tester);
+    await openRow(tester, ptText.beanVarietyLabel);
+    await typeInSheet(tester, 'Heirloom');
+    await tester.enterText(field(ptText.beanNotesLabel), 'Floral');
     await save(tester);
 
     final bean = savedData(store).beans.last;
     expect(bean.id, 'novo');
     expect(bean.roaster, 'Nova Torrefação');
     expect(bean.process, CoffeeProcess.washed);
+    expect((bean.origin, bean.variety), ('Etiópia', 'Heirloom'));
     expect(bean.roastDate, DateTime(2026, 11, 25));
     expect(bean.notes, 'Floral');
     expect(find.byType(BeanDetailPane), findsOneWidget);
@@ -115,10 +148,10 @@ void main() {
     final store = storeWith(beansData());
     await openForm(tester, store: store);
 
-    expect(find.text('28/11/2026'), findsOneWidget);
+    await openMore(tester);
+    expect(find.text('28/11'), findsOneWidget);
     expect(find.text(ptText.beanOpenedDateHint), findsOneWidget);
-    await tester.tap(find.text('28/11/2026'));
-    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('28/11'));
     await tester.tap(find.text('21'));
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
@@ -135,9 +168,9 @@ void main() {
     final store = storeWith(beansData());
     await openForm(tester, store: store, location: Routes.editBean('b1'));
 
-    expect(find.text('25/11/2026'), findsOneWidget);
-    await tester.tap(find.byTooltip(ptText.beanOpenedDateClear));
-    await tester.pumpAndSettle();
+    await openMore(tester);
+    expect(find.text('25/11'), findsOneWidget);
+    await tapOn(tester, find.byTooltip(ptText.beanOpenedDateClear));
     await save(tester);
 
     expect(
@@ -150,10 +183,10 @@ void main() {
     final store = storeWith(beansData());
     await openForm(tester, store: store, location: Routes.editBean('b1'));
 
-    expect(find.text('20/11/2026'), findsOneWidget);
+    expect(find.text('20/11'), findsOneWidget);
     await tester.tap(find.byTooltip(ptText.beanRoastDateClear));
     await tester.pumpAndSettle();
-    expect(find.text('20/11/2026'), findsNothing);
+    expect(find.text('20/11'), findsNothing);
     await save(tester);
 
     expect(
@@ -168,13 +201,16 @@ void main() {
     final store = storeWith(beansData());
     await openForm(tester, store: store, location: Routes.editBean('b1'));
 
-    expect(find.widgetWithText(TextField, '250'), findsOneWidget);
-    await tester.enterText(field('250'), '0');
+    await openMore(tester);
+    expect(find.widgetWithText(RecipeRow, '250'), findsOneWidget);
+    await openRow(tester, ptText.beanBagRow);
+    await typeInSheet(tester, '0');
     await save(tester);
     expect(find.text(ptText.beanBagInvalid), findsOneWidget);
     expect(store.writes, 0);
 
-    await tester.enterText(field(ptText.beanBagLabel), '340,5');
+    await openRow(tester, ptText.beanBagRow);
+    await typeInSheet(tester, '340,5');
     await save(tester);
     expect(
       savedData(store).beans.firstWhere((b) => b.id == 'b1').bagGrams,
@@ -252,14 +288,15 @@ void main() {
     final store = storeWith(beansData());
     await openForm(tester, store: store, location: Routes.editBean('b3'));
 
+    await openMore(tester);
     expect(find.text(ptText.beanGroundHint), findsOneWidget);
-    await tester.tap(find.text(ptText.beanGroundLabel));
+    await tapOn(tester, find.text(ptText.beanGroundLabel));
     await tester.pumpAndSettle();
     await save(tester);
 
     expect(beanById(savedData(store), 'b3')!.ground, isTrue);
-    // No detalhe, "Pó" abre a linha dos fatos.
-    expect(find.text(ptText.beanGround), findsOneWidget);
+    // No rótulo do detalhe, "moído" embaixo do nome (#146).
+    expect(find.text(ptText.labelGround), findsOneWidget);
     // E o pó aberto há 2 dias tem o frescor do pó.
     expect(find.text(ptText.freshOpenedRecently.toUpperCase()), findsOneWidget);
   });
@@ -270,12 +307,8 @@ void main() {
     final store = storeWith(beansData());
     await openForm(tester, store: store, location: Routes.editBean('b3'));
 
-    await tester.ensureVisible(find.text(ptText.beanRoastUnknown));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ptText.beanRoastUnknown));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ptText.roastMediumLight).last);
-    await tester.pumpAndSettle();
+    await openRow(tester, ptText.beanRoastLabel);
+    await chooseInSheet(tester, ptText.roastMediumLight);
     await save(tester);
 
     expect(
@@ -283,7 +316,7 @@ void main() {
       RoastLevel.mediumLight,
     );
     expect(
-      find.textContaining(ptText.beanRoastFact('média-clara')),
+      find.text(ptText.beanRoastFact('média-clara'), findRichText: true),
       findsOneWidget,
     );
 
@@ -303,8 +336,64 @@ void main() {
 
   testWidgets('já moído em inglês', (tester) async {
     await openForm(tester, locales: const [english]);
+    await tapOn(tester, find.text(enText.shotMoreDetails));
 
     expect(find.text(enText.beanGroundLabel), findsOneWidget);
+    expect(find.text(enText.beanMoreDetailsHint), findsNothing);
     expect(enText.beanGround, 'Ground');
+  });
+
+  testWidgets('as folhas do rótulo: sugestões, "Não sei" e fechar (#146)', (
+    tester,
+  ) async {
+    final store = storeWith(beansData());
+    await openForm(tester, store: store, location: Routes.editBean('b2'));
+
+    // A origem sugere as de antes.
+    await openRow(tester, ptText.beanOriginRow);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+      'sul',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ActionChip, 'Sul de Minas'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(RecipeRow, 'Sul de Minas'), findsOneWidget);
+
+    // "Não sei" tira o processo.
+    await openRow(tester, ptText.beanProcessLabel);
+    await chooseInSheet(tester, ptText.beanProcessUnknown);
+    expect(find.widgetWithText(RecipeRow, ptText.processWashed), findsNothing);
+
+    // Fechar a folha sem "Pronto" não muda nada.
+    await openRow(tester, ptText.beanRoastLabel);
+    await tester.tap(find.text(ptText.roastDark));
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(RecipeRow, ptText.roastDark), findsNothing);
+
+    // Enter no teclado vale como "Pronto"; a variedade sugere as de antes.
+    await openMore(tester);
+    await openRow(tester, ptText.beanVarietyLabel);
+    expect(find.text('Catuaí Amarelo'), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    final bean = beanById(savedData(store), 'b2')!;
+    expect(bean.origin, 'Sul de Minas');
+    expect(bean.process, isNull);
+    expect(bean.roastLevel, isNull);
+  });
+
+  testWidgets('as frases das escolhas em inglês', (tester) async {
+    await openForm(tester, locales: const [english]);
+
+    await tapOn(tester, find.widgetWithText(RecipeRow, enText.beanRoastLabel));
+    expect(find.text(enText.roastLightHint), findsOneWidget);
+    expect(find.text(enText.choiceDone), findsOneWidget);
   });
 }

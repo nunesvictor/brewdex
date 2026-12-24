@@ -2,6 +2,9 @@ import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
+import 'package:brewdex/core/theme/app_fonts.dart';
+import 'package:brewdex/core/widgets/big_button.dart';
+import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
 import 'package:brewdex/features/beans/beans_providers.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
@@ -10,6 +13,7 @@ import 'package:brewdex/features/beans/presentation/bean_text.dart';
 import 'package:brewdex/features/beans/presentation/process_label.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/local/presentation/brew_data_view.dart';
+import 'package:brewdex/features/shots/presentation/recipe_row.dart';
 import 'package:brewdex/features/tasting/presentation/flavor_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -204,11 +208,160 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
   String? _error(BeanFieldProblem problem, String message) =>
       _problems.contains(problem) ? message : null;
 
+  /// "Mais detalhes" aberto: o raro do pacote (#146). Abre sozinho quando
+  /// há erro lá dentro.
+  bool _moreOpen = false;
+
+  Future<void> _pickOrigin(AppLocalizations l10n) async {
+    final text = await pickText(
+      context,
+      title: l10n.beanOriginRow,
+      current: _origin.text,
+      suggestions: knownOrigins(widget.data),
+    );
+    if (text != null) setState(() => _origin.text = text);
+  }
+
+  Future<void> _pickVariety(AppLocalizations l10n) async {
+    final text = await pickText(
+      context,
+      title: l10n.beanVarietyLabel,
+      current: _variety.text,
+      hint: l10n.beanVarietyHint,
+      suggestions: knownVarieties(widget.data),
+    );
+    if (text != null) setState(() => _variety.text = text);
+  }
+
+  Future<void> _pickBag(AppLocalizations l10n) async {
+    final text = await pickText(
+      context,
+      title: l10n.beanBagRow,
+      current: _bag.text,
+      hint: l10n.beanBagHint,
+      suffix: 'g',
+      numeric: true,
+    );
+    if (text != null) setState(() => _bag.text = text);
+  }
+
+  Future<void> _pickProcess(AppLocalizations l10n) async {
+    final chosen = await pickChoice<CoffeeProcess>(
+      context,
+      title: l10n.beanProcessLabel,
+      current: _process,
+      unknown: l10n.beanProcessUnknown,
+      options: [
+        for (final process in CoffeeProcess.values)
+          (
+            value: process,
+            label: process.label(l10n),
+            hint: switch (process) {
+              CoffeeProcess.natural => l10n.processNaturalHint,
+              CoffeeProcess.washed => l10n.processWashedHint,
+              CoffeeProcess.honey => l10n.processHoneyHint,
+              CoffeeProcess.anaerobic => l10n.processAnaerobicHint,
+              CoffeeProcess.other => l10n.processOtherHint,
+            },
+          ),
+      ],
+    );
+    if (chosen != null) setState(() => _process = chosen.value);
+  }
+
+  Future<void> _pickRoast(AppLocalizations l10n) async {
+    // A torra (#103): a dica de moagem do primeiro espresso (#104) parte
+    // dela.
+    final chosen = await pickChoice<RoastLevel>(
+      context,
+      title: l10n.beanRoastLabel,
+      current: _roast,
+      unknown: l10n.beanRoastUnknown,
+      options: [
+        for (final level in RoastLevel.values)
+          (
+            value: level,
+            label: level.label(l10n),
+            hint: switch (level) {
+              RoastLevel.light => l10n.roastLightHint,
+              RoastLevel.mediumLight => l10n.roastMediumLightHint,
+              RoastLevel.medium => l10n.roastMediumHint,
+              RoastLevel.mediumDark => l10n.roastMediumDarkHint,
+              RoastLevel.dark => l10n.roastDarkHint,
+            },
+          ),
+      ],
+    );
+    if (chosen != null) setState(() => _roast = chosen.value);
+  }
+
+  /// Uma data no rótulo: tocar abre o calendário; com data, um botão limpa.
+  Widget _dateRow({
+    required String label,
+    required String clearTooltip,
+    required DateTime? date,
+    required VoidCallback onPick,
+    required VoidCallback onClear,
+    required String? error,
+  }) {
+    final l10n = context.l10n;
+    final today = _today;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: RecipeRow(
+                label: label,
+                value: date == null ? '' : formatDayMonth(l10n, date),
+                detail: date == null
+                    ? ''
+                    : l10n.daysAgo(daysSince(date, today)),
+                error: error != null,
+                onTap: onPick,
+              ),
+            ),
+            if (date != null)
+              IconButton(
+                tooltip: clearTooltip,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.clear, size: 18),
+                onPressed: onClear,
+              ),
+          ],
+        ),
+        ?_errorText(error),
+      ],
+    );
+  }
+
+  Widget? _errorText(String? error) => error == null
+      ? null
+      : Text(
+          error,
+          style: TextStyle(
+            fontSize: 12,
+            color: Theme.of(context).colorScheme.error,
+          ),
+        );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     const gap = SizedBox(height: 16);
+    final big = AppFonts.numbers(theme.textTheme.titleLarge);
+    final bagError = _error(
+      BeanFieldProblem.bagGramsInvalid,
+      l10n.beanBagInvalid,
+    );
+    final openedError = _error(
+      BeanFieldProblem.openedDateInFuture,
+      l10n.beanOpenedDateFuture,
+    );
+    final moreOpen = _moreOpen || bagError != null || openedError != null;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -221,10 +374,6 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
           (null, final previous?) => l10n.beanNewPackTitle(beanTitle(previous)),
           (null, null) => l10n.beanNew,
         }),
-        actions: [
-          TextButton(onPressed: _save, child: Text(l10n.actionSave)),
-          const SizedBox(width: 8),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -238,7 +387,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                   if (widget.previous case final previous?) ...[
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerLow,
+                        color: scheme.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Padding(
@@ -251,7 +400,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                             Icon(
                               Icons.content_copy_outlined,
                               size: 18,
-                              color: theme.colorScheme.onSurfaceVariant,
+                              color: scheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -261,7 +410,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                                 ),
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -271,18 +420,21 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                     ),
                     gap,
                   ],
+                  // O essencial em cima, em campos grandes na serifa (#146).
                   _RoasterField(
                     controller: _roaster,
                     data: widget.data,
+                    style: big,
                     errorText: _error(
                       BeanFieldProblem.roasterEmpty,
                       l10n.beanRoasterEmpty,
                     ),
                   ),
-                  gap,
+                  const SizedBox(height: 12),
                   TextField(
                     controller: _name,
                     textCapitalization: TextCapitalization.sentences,
+                    style: big,
                     decoration: InputDecoration(
                       labelText: l10n.beanNameLabel,
                       errorText: _error(
@@ -291,113 +443,56 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  // Logo depois do nome: é o que mais muda o resto (#64).
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    title: Text(l10n.beanGroundLabel),
-                    subtitle: Text(l10n.beanGroundHint),
-                    value: _ground,
-                    onChanged: (ground) => setState(() => _ground = ground),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _origin,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.beanOriginLabel,
-                    ),
-                  ),
                   gap,
-                  DropdownButtonFormField<CoffeeProcess?>(
-                    initialValue: _process,
-                    decoration: InputDecoration(
-                      labelText: l10n.beanProcessLabel,
-                    ),
-                    items: [
-                      DropdownMenuItem(child: Text(l10n.beanProcessUnknown)),
-                      for (final process in CoffeeProcess.values)
-                        DropdownMenuItem(
-                          value: process,
-                          child: Text(process.label(l10n)),
-                        ),
-                    ],
-                    onChanged: (process) => setState(() => _process = process),
-                  ),
-                  gap,
-                  // A torra (#103): a dica de moagem do primeiro espresso
-                  // (#104) parte dela.
-                  DropdownButtonFormField<RoastLevel?>(
-                    initialValue: _roast,
-                    decoration: InputDecoration(labelText: l10n.beanRoastLabel),
-                    items: [
-                      DropdownMenuItem(child: Text(l10n.beanRoastUnknown)),
-                      for (final level in RoastLevel.values)
-                        DropdownMenuItem(
-                          value: level,
-                          child: Text(level.label(l10n)),
-                        ),
-                    ],
-                    onChanged: (level) => setState(() => _roast = level),
-                  ),
-                  gap,
-                  TextField(
-                    controller: _variety,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.beanVarietyLabel,
-                      hintText: l10n.beanVarietyHint,
-                    ),
-                  ),
-                  gap,
-                  _DateField(
-                    label: l10n.beanRoastDateLabel,
-                    clearTooltip: l10n.beanRoastDateClear,
-                    date: _roastDate,
-                    onPick: _pickRoastDate,
-                    onClear: () => setState(() => _roastDate = null),
-                    errorText: _error(
-                      BeanFieldProblem.roastDateInFuture,
-                      l10n.beanRoastDateFuture,
-                    ),
-                  ),
-                  gap,
-                  _DateField(
-                    label: l10n.beanOpenedDateLabel,
-                    clearTooltip: l10n.beanOpenedDateClear,
-                    helperText: l10n.beanOpenedDateHint,
-                    date: _openedDate,
-                    onPick: _pickOpenedDate,
-                    onClear: () => setState(() => _openedDate = null),
-                    errorText: _error(
-                      BeanFieldProblem.openedDateInFuture,
-                      l10n.beanOpenedDateFuture,
-                    ),
-                  ),
-                  gap,
-                  TextField(
-                    controller: _bag,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: l10n.beanBagLabel,
-                      helperText: l10n.beanBagHint,
-                      suffixText: 'g',
-                      errorText: _error(
-                        BeanFieldProblem.bagGramsInvalid,
-                        l10n.beanBagInvalid,
+                  // O rótulo, em linhas como a receita do preparo: tocar
+                  // abre a escolha.
+                  MenuLabel(l10n.beanFromLabel),
+                  const SizedBox(height: 6),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          RecipeRow(
+                            label: l10n.beanOriginRow,
+                            value: _origin.text.trim(),
+                            onTap: () => _pickOrigin(l10n),
+                          ),
+                          RecipeRow(
+                            label: l10n.beanProcessLabel,
+                            value: _process?.label(l10n) ?? '',
+                            onTap: () => _pickProcess(l10n),
+                          ),
+                          RecipeRow(
+                            label: l10n.beanRoastLabel,
+                            value: _roast?.label(l10n) ?? '',
+                            onTap: () => _pickRoast(l10n),
+                          ),
+                          _dateRow(
+                            label: l10n.beanRoastedOnRow,
+                            clearTooltip: l10n.beanRoastDateClear,
+                            date: _roastDate,
+                            onPick: _pickRoastDate,
+                            onClear: () => setState(() => _roastDate = null),
+                            error: _error(
+                              BeanFieldProblem.roastDateInFuture,
+                              l10n.beanRoastDateFuture,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   gap,
                   // As notas do pacote (#77), na mesma roda das extrações.
-                  Text(l10n.packNotesLabel, style: theme.textTheme.bodyLarge),
+                  MenuLabel(l10n.packNotesLabel),
                   const SizedBox(height: 4),
                   Text(
                     l10n.packNotesHint,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -407,17 +502,7 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
                     onChanged: (ids) => setState(() => _packNotes = ids),
                   ),
                   gap,
-                  TextField(
-                    controller: _notes,
-                    minLines: 3,
-                    maxLines: 6,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.beanNotesLabel,
-                      hintText: l10n.beanNotesHint,
-                      alignLabelWithHint: true,
-                    ),
-                  ),
+                  _more(l10n, moreOpen, bagError, openedError),
                   // Só quando o anterior ainda está aberto (#106).
                   if (widget.previous case final previous?
                       when !previous.archived) ...[
@@ -437,6 +522,323 @@ class _BeanFormState extends ConsumerState<_BeanForm> {
           ),
         ],
       ),
+      // O botão grande embaixo, ao alcance do polegar.
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: BigButton(label: l10n.actionSave, onPressed: _save),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Mais detalhes": a variedade, o peso, a abertura, o pó e as notas.
+  Widget _more(
+    AppLocalizations l10n,
+    bool open,
+    String? bagError,
+    String? openedError,
+  ) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _moreOpen = !open),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Row(
+                children: [
+                  Icon(open ? Icons.remove : Icons.add),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.shotMoreDetails,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        if (!open) Text(l10n.beanMoreDetailsHint, style: muted),
+                      ],
+                    ),
+                  ),
+                  Icon(open ? Icons.expand_less : Icons.expand_more),
+                ],
+              ),
+            ),
+          ),
+          if (open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RecipeRow(
+                    label: l10n.beanVarietyLabel,
+                    value: _variety.text.trim(),
+                    onTap: () => _pickVariety(l10n),
+                  ),
+                  RecipeRow(
+                    label: l10n.beanBagRow,
+                    value: _bag.text.trim(),
+                    detail: _bag.text.trim().isEmpty ? '' : 'g',
+                    error: bagError != null,
+                    onTap: () => _pickBag(l10n),
+                  ),
+                  ?_errorText(bagError),
+                  _dateRow(
+                    label: l10n.beanOpenedOnRow,
+                    clearTooltip: l10n.beanOpenedDateClear,
+                    date: _openedDate,
+                    onPick: _pickOpenedDate,
+                    onClear: () => setState(() => _openedDate = null),
+                    error: openedError,
+                  ),
+                  Text(l10n.beanOpenedDateHint, style: muted),
+                  const SizedBox(height: 4),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.beanGroundLabel),
+                    subtitle: Text(l10n.beanGroundHint),
+                    value: _ground,
+                    onChanged: (ground) => setState(() => _ground = ground),
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: TextField(
+                      controller: _notes,
+                      minLines: 3,
+                      maxLines: 6,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: l10n.beanNotesLabel,
+                        hintText: l10n.beanNotesHint,
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma opção da folha de escolha: o valor, o nome e uma frase.
+typedef Choice<T> = ({T value, String label, String hint});
+
+/// A folha de escolha do rótulo (#146): as opções explicadas numa frase, a
+/// escolhida marcada, e "Pronto". Devolve a escolha (`value` nulo é "não
+/// sei"), ou `null` se a folha foi fechada sem "Pronto".
+Future<({T? value})?> pickChoice<T>(
+  BuildContext context, {
+  required String title,
+  required T? current,
+  required String unknown,
+  required List<Choice<T>> options,
+}) => showModalBottomSheet<({T? value})>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => _ChoiceSheet<T>(
+    title: title,
+    current: current,
+    unknown: unknown,
+    options: options,
+  ),
+);
+
+class _ChoiceSheet<T> extends StatefulWidget {
+  const _ChoiceSheet({
+    required this.title,
+    required this.current,
+    required this.unknown,
+    required this.options,
+  });
+
+  final String title;
+  final T? current;
+  final String unknown;
+  final List<Choice<T>> options;
+
+  @override
+  State<_ChoiceSheet<T>> createState() => _ChoiceSheetState<T>();
+}
+
+class _ChoiceSheetState<T> extends State<_ChoiceSheet<T>> {
+  late T? _chosen = widget.current;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget tile(T? value, String label, String? hint) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(label),
+      subtitle: hint == null ? null : Text(hint),
+      selected: _chosen == value,
+      trailing: _chosen == value ? const Icon(Icons.check) : null,
+      onTap: () => setState(() => _chosen = value),
+    );
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MenuLabel(widget.title),
+              const SizedBox(height: 4),
+              for (final option in widget.options) ...[
+                tile(option.value, option.label, option.hint),
+                const Divider(height: 1),
+              ],
+              tile(null, widget.unknown, null),
+              const SizedBox(height: 12),
+              BigButton(
+                label: l10n.choiceDone,
+                onPressed: () => Navigator.of(context).pop((value: _chosen)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A folha de um texto do rótulo (#146): a origem, a variedade, o peso. O
+/// teclado já aberto e as sugestões de antes. Devolve o texto, ou `null` se
+/// a folha foi fechada sem "Pronto".
+Future<String?> pickText(
+  BuildContext context, {
+  required String title,
+  required String current,
+  String? hint,
+  String? suffix,
+  bool numeric = false,
+  List<String> suggestions = const [],
+}) => showModalBottomSheet<String>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => _TextSheet(
+    title: title,
+    current: current,
+    hint: hint,
+    suffix: suffix,
+    numeric: numeric,
+    suggestions: suggestions,
+  ),
+);
+
+class _TextSheet extends StatefulWidget {
+  const _TextSheet({
+    required this.title,
+    required this.current,
+    required this.hint,
+    required this.suffix,
+    required this.numeric,
+    required this.suggestions,
+  });
+
+  final String title;
+  final String current;
+  final String? hint;
+  final String? suffix;
+  final bool numeric;
+  final List<String> suggestions;
+
+  @override
+  State<_TextSheet> createState() => _TextSheetState();
+}
+
+class _TextSheetState extends State<_TextSheet> {
+  late final _text = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.of(context).pop(_text.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final typed = _text.text.trim().toLowerCase();
+    // As de antes que combinam com o que foi digitado, menos a idêntica.
+    final suggestions = widget.suggestions
+        .where((s) => s.toLowerCase().contains(typed))
+        .where((s) => s.toLowerCase() != typed)
+        .take(8);
+    return Padding(
+      // A folha sobe junto com o teclado.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MenuLabel(widget.title),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _text,
+                autofocus: true,
+                keyboardType: widget.numeric
+                    ? const TextInputType.numberWithOptions(decimal: true)
+                    : TextInputType.text,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _done(),
+                decoration: InputDecoration(
+                  hintText: widget.hint,
+                  suffixText: widget.suffix,
+                ),
+              ),
+              if (suggestions.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final suggestion in suggestions)
+                      ActionChip(
+                        label: Text(suggestion),
+                        onPressed: () => Navigator.of(context).pop(suggestion),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+              BigButton(label: l10n.choiceDone, onPressed: _done),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -447,11 +849,13 @@ class _RoasterField extends StatefulWidget {
     required this.controller,
     required this.data,
     required this.errorText,
+    this.style,
   });
 
   final TextEditingController controller;
   final BrewData data;
   final String? errorText;
+  final TextStyle? style;
 
   @override
   State<_RoasterField> createState() => _RoasterFieldState();
@@ -478,6 +882,7 @@ class _RoasterFieldState extends State<_RoasterField> {
           controller: controller,
           focusNode: focusNode,
           textCapitalization: TextCapitalization.words,
+          style: widget.style,
           onSubmitted: (_) => onSubmitted(),
           decoration: InputDecoration(
             labelText: context.l10n.beanRoasterLabel,
@@ -503,50 +908,4 @@ class _RoasterFieldState extends State<_RoasterField> {
       ),
     ),
   );
-}
-
-/// Uma data (torra ou abertura): abre o calendário; um botão limpa.
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.label,
-    required this.clearTooltip,
-    required this.date,
-    required this.onPick,
-    required this.onClear,
-    required this.errorText,
-    this.helperText,
-  });
-
-  final String label;
-  final String clearTooltip;
-  final String? helperText;
-  final DateTime? date;
-  final VoidCallback onPick;
-  final VoidCallback onClear;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return InkWell(
-      onTap: onPick,
-      borderRadius: BorderRadius.circular(12),
-      child: InputDecorator(
-        isEmpty: date == null,
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: helperText,
-          errorText: errorText,
-          suffixIcon: date == null
-              ? const Icon(Icons.calendar_today_outlined)
-              : IconButton(
-                  tooltip: clearTooltip,
-                  icon: const Icon(Icons.clear),
-                  onPressed: onClear,
-                ),
-        ),
-        child: Text(date == null ? '' : formatDate(l10n, date!)),
-      ),
-    );
-  }
 }

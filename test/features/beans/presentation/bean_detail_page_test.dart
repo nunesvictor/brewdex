@@ -6,6 +6,7 @@ import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/beans/presentation/bean_form_page.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
 import 'package:brewdex/features/beans/presentation/freshness_chip.dart';
+import 'package:brewdex/features/beans/presentation/freshness_curve.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,8 +54,8 @@ void main() {
     );
 
     expect(find.text('Gourmet Sul de Minas'), findsOneWidget);
-    expect(find.text('Natural'), findsOneWidget);
-    expect(find.text('Sul de Minas · Natural'), findsNothing);
+    expect(find.text('Natural', findRichText: true), findsOneWidget);
+    expect(find.text('Sul de Minas'), findsNothing);
   });
 
   testWidgets('mostra os dados do grão', (tester) async {
@@ -62,9 +63,17 @@ void main() {
 
     expect(find.text('TORREFAÇÃO EXEMPLO'), findsOneWidget);
     expect(find.text('Mantiqueira Catuaí Amarelo'), findsOneWidget);
-    expect(find.text('Sul de Minas · Natural'), findsOneWidget);
-    expect(find.text('Torrado em 20/11/2026 · há 8 dias'), findsOneWidget);
-    expect(find.text('Aberto em 25/11/2026 · há 3 dias'), findsOneWidget);
+    // O rótulo (#146): a origem embaixo do nome, e os fatos com o peso.
+    expect(find.text('Sul de Minas'), findsOneWidget);
+    expect(find.text('Natural', findRichText: true), findsOneWidget);
+    expect(find.text('250 g', findRichText: true), findsOneWidget);
+    // O frescor: a curva e a frase.
+    expect(find.text(ptText.freshRoastedOn('20/11')), findsOneWidget);
+    expect(find.byType(FreshnessCurve), findsOneWidget);
+    expect(
+      find.text('${ptText.freshBand(7, 35)} ${ptText.freshOpenedSentence(3)}'),
+      findsOneWidget,
+    );
     // Com as duas datas, o frescor vem da torra.
     expect(find.text(ptText.freshPeak.toUpperCase()), findsOneWidget);
     // 250 g menos uma dose de 18 g (#32).
@@ -80,8 +89,16 @@ void main() {
     await openBean(tester, 'b3');
 
     expect(find.text('Sítio Exemplo'), findsOneWidget);
-    expect(find.textContaining('Torrado em'), findsNothing);
-    expect(find.text('Aberto em 26/11/2026 · há 2 dias'), findsOneWidget);
+    // Sem torra, sem curva: o frescor pela abertura.
+    expect(find.byType(FreshnessCurve), findsNothing);
+    expect(
+      find.text('${ptText.freshNoRoast} ${ptText.freshOpenedSentence(2)}'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(ptText.labelOpened(2), findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text(ptText.freshOpenedRecently.toUpperCase()), findsOneWidget);
     expect(find.byType(BagLeftCard), findsNothing);
     expect(find.text(ptText.beanShotCount(0)), findsOneWidget);
@@ -183,7 +200,7 @@ void main() {
     final variety = (title.textSpan! as TextSpan).children!.single as TextSpan;
     expect(variety.text, ' Catuaí Amarelo');
     expect(variety.style?.color, isNotNull);
-    expect(find.text('Sul de Minas · Natural'), findsOneWidget);
+    expect(find.text('Sul de Minas'), findsOneWidget);
   });
 
   testWidgets('a variedade igual ao nome não se repete', (tester) async {
@@ -195,7 +212,7 @@ void main() {
     await openBean(tester, 'b1', store: storeWith(data));
 
     expect(find.text('Catucaí'), findsOneWidget);
-    expect(find.text('Sul de Minas · Natural'), findsOneWidget);
+    expect(find.text('Sul de Minas'), findsOneWidget);
   });
 
   testWidgets('grão arquivado: o menu só tem o novo pacote (#106)', (
@@ -220,7 +237,8 @@ void main() {
   testWidgets('em inglês', (tester) async {
     await openBean(tester, 'b1', locales: const [english]);
 
-    expect(find.text('Roasted on 11/20/2026 · 8 days ago'), findsOneWidget);
+    expect(find.text(enText.freshRoastedOn('11/20')), findsOneWidget);
+    expect(find.text(enText.freshTitle.toUpperCase()), findsOneWidget);
     expect(find.text(enText.shotsTitle.toUpperCase()), findsOneWidget);
   });
 }

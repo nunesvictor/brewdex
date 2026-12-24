@@ -204,10 +204,23 @@ int shotsOfBean(BrewData data, String beanId) =>
 
 /// As torrefações já digitadas, sem repetir (sem diferenciar maiúsculas),
 /// em ordem alfabética: as sugestões do campo Torrefação.
-List<String> knownRoasters(BrewData data) {
+List<String> knownRoasters(BrewData data) =>
+    _known(data, (bean) => bean.roaster);
+
+/// As origens já digitadas (#146), como as torrefações: as sugestões da
+/// linha Origem.
+List<String> knownOrigins(BrewData data) => _known(data, (bean) => bean.origin);
+
+/// As variedades já digitadas (#146): as sugestões da linha Variedade.
+List<String> knownVarieties(BrewData data) =>
+    _known(data, (bean) => bean.variety);
+
+List<String> _known(BrewData data, String? Function(Bean) field) {
   final byKey = <String, String>{};
   for (final bean in data.beans) {
-    byKey.putIfAbsent(bean.roaster.toLowerCase(), () => bean.roaster);
+    if (field(bean) case final value?) {
+      byKey.putIfAbsent(value.toLowerCase(), () => value);
+    }
   }
   return byKey.values.toList()
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));

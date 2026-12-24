@@ -6,10 +6,11 @@ import 'package:material_ui/material_ui.dart';
 /// No card da lista, no detalhe e nos arquivados; nos textos corridos vai
 /// [beanTitle], sem a cor.
 class BeanTitleText extends StatelessWidget {
-  const BeanTitleText(this.bean, {super.key, this.style});
+  const BeanTitleText(this.bean, {super.key, this.style, this.textAlign});
 
   final Bean bean;
   final TextStyle? style;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) => Text.rich(
@@ -24,5 +25,6 @@ class BeanTitleText extends StatelessWidget {
       ],
     ),
     style: style,
+    textAlign: textAlign,
   );
 }
