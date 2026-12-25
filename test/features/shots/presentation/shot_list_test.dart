@@ -1,5 +1,4 @@
 import 'package:brewdex/core/clock.dart';
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
@@ -112,7 +111,7 @@ void main() {
   testWidgets('o botão flutuante abre a nova extração', (tester) async {
     await openBean(tester, 'b2');
 
-    await tester.tap(find.widgetWithText(BarAction, ptText.shotNew));
+    await tester.tap(find.widgetWithText(FloatingActionButton, ptText.shotNew));
     await tester.pumpAndSettle();
     // Pergunta o método (#63); desistir não abre nada.
     expect(find.text(ptText.methodPourOverHint), findsOneWidget);
@@ -120,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ShotFormPage), findsNothing);
 
-    await tester.tap(find.widgetWithText(BarAction, ptText.shotNew));
+    await tester.tap(find.widgetWithText(FloatingActionButton, ptText.shotNew));
     await tester.pumpAndSettle();
     await tester.tap(find.text(ptText.methodEspresso));
     await tester.pumpAndSettle();
@@ -174,7 +173,7 @@ void main() {
     );
     await openBean(tester, 'b1', store: storeWith(archived));
 
-    expect(find.byType(BarAction), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 
   testWidgets('em tela larga e em inglês', (tester) async {

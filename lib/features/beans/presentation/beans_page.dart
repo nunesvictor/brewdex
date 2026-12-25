@@ -1,10 +1,10 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/empty_state.dart';
+import 'package:brewdex/core/widgets/shrinking_fab.dart';
 import 'package:brewdex/features/beans/domain/bag_left.dart';
 import 'package:brewdex/features/beans/domain/bean.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
@@ -75,13 +75,8 @@ class _BeanList extends StatelessWidget {
           body: beans.isEmpty
               ? const _Empty()
               : ListView.separated(
-                  // Espaço embaixo para a barra e o botão não cobrirem o último (#180).
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    4,
-                    16,
-                    listBottom(context, fab: true),
-                  ),
+                  // Espaço embaixo para o botão flutuante não cobrir o último.
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                   itemCount: beans.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, i) => BeanCard(
@@ -91,10 +86,9 @@ class _BeanList extends StatelessWidget {
                   ),
                 ),
           // Na lista vazia, o convite já tem o botão.
-          floatingActionButtonLocation: barActionLocation(context),
           floatingActionButton: beans.isEmpty
               ? null
-              : BarAction(
+              : ShrinkingFab(
                   label: l10n.beanNew,
                   onPressed: () => context.openInApp(Routes.newBean),
                 ),

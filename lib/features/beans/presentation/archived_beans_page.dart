@@ -1,6 +1,5 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
@@ -29,7 +28,7 @@ class ArchivedBeansPage extends ConsumerWidget {
         builder: (context, data) {
           final beans = archivedBeans(data);
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, listBottom(context)),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),

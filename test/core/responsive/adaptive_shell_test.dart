@@ -1,4 +1,3 @@
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
@@ -7,15 +6,14 @@ import 'package:brewdex/features/settings/presentation/settings_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/fixtures.dart';
 import '../../helpers/helpers.dart';
 
 void main() {
-  testWidgets('no celular: a pílula flutuante com Grãos e Ajustes', (
-    tester,
-  ) async {
+  testWidgets('no celular: barra embaixo com Grãos e Ajustes', (tester) async {
     await pumpFullApp(tester);
 
-    expect(find.byType(BarPill), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
     await tester.tap(find.text(ptText.navSettings));
     await tester.pumpAndSettle();
@@ -25,50 +23,61 @@ void main() {
     expect(find.byType(BeansPage), findsOneWidget);
   });
 
-  bool expanded(WidgetTester tester) =>
-      tester.widget<BarPill>(find.byType(BarPill)).expanded;
+  bool fabExtended(WidgetTester tester) => tester
+      .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+      .isExtended;
 
-  testWidgets('rolar para baixo encolhe a barra; para cima, ela volta', (
+  testWidgets('rolar para baixo encolhe o botão flutuante; para cima, volta', (
     tester,
   ) async {
-    await pumpFullApp(tester, location: Routes.settings);
+    await pumpFullApp(
+      tester,
+      store: storeWith(beansData()),
+      location: Routes.bean('b1'),
+    );
     final list = find.byType(Scrollable).first;
+    expect(fabExtended(tester), isTrue);
 
     await tester.drag(list, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(expanded(tester), isFalse);
-    // Encolhida, só a aba atual, sem o nome.
-    expect(find.text(ptText.navBeans), findsNothing);
+    expect(fabExtended(tester), isFalse);
+    // Encolhido, o leitor de tela ainda lê o nome.
+    expect(find.bySemanticsLabel(ptText.shotNew), findsOneWidget);
 
     await tester.drag(list, const Offset(0, 100));
     await tester.pumpAndSettle();
-    expect(expanded(tester), isTrue);
+    expect(fabExtended(tester), isTrue);
   });
 
-  testWidgets('tocar na pílula encolhida a abre, sem trocar de aba', (
-    tester,
-  ) async {
-    await pumpFullApp(tester, location: Routes.settings);
+  testWidgets('trocar de tela devolve o texto ao botão', (tester) async {
+    await pumpFullApp(
+      tester,
+      store: storeWith(beansData()),
+      location: Routes.bean('b1'),
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(fabExtended(tester), isFalse);
+
+    appRouter(tester).go(Routes.home);
+    await tester.pumpAndSettle();
+    expect(fabExtended(tester), isTrue);
+  });
+
+  testWidgets('trocar de aba devolve o texto ao botão', (tester) async {
+    await pumpFullApp(
+      tester,
+      store: storeWith(beansData()),
+      location: Routes.bean('b1'),
+    );
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(BarPill));
+    await tester.tap(find.text(ptText.navSettings));
     await tester.pumpAndSettle();
-
-    expect(expanded(tester), isTrue);
-    expect(find.byType(SettingsPage), findsOneWidget);
-  });
-
-  testWidgets('trocar de tela devolve a barra cheia', (tester) async {
-    await pumpFullApp(tester, location: Routes.settings);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.tap(find.text(ptText.navBeans));
     await tester.pumpAndSettle();
-    expect(expanded(tester), isFalse);
-
-    appRouter(tester).go(Routes.grinders);
-    await tester.pumpAndSettle();
-
-    expect(expanded(tester), isTrue);
+    expect(fabExtended(tester), isTrue);
   });
 
   testWidgets('cada aba guarda a sua tela; tocar de novo volta ao começo', (
@@ -94,7 +103,7 @@ void main() {
     await pumpFullApp(tester, size: expandedSize);
 
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(BarPill), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
     expect(
       find.byWidgetPredicate(
         (w) => w is BeanIcon && w.semanticLabel == ptText.appTitle,
