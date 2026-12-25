@@ -307,12 +307,13 @@ void main() {
     expect(find.text(enText.timerYieldTitle), findsOneWidget);
     expect(find.text(enText.timerYieldHint), findsOneWidget);
     expect(find.bySemanticsLabel(enText.stampOnTarget), findsOneWidget);
-    // No tempo, mas com a proporção do lungo: fora do estilo.
+    // No tempo, mas com a proporção do lungo: longo (#185).
     for (var i = 0; i < 100; i++) {
       yieldDial(tester).onStep!(1);
     }
     await tester.pump();
-    expect(find.bySemanticsLabel(enText.stampOffStyle), findsOneWidget);
+    expect(find.bySemanticsLabel(enText.stampLong), findsOneWidget);
+    expect(enText.stampShort, 'short');
     expect(enText.shotSaveUntimed, 'Save without timing');
   });
 

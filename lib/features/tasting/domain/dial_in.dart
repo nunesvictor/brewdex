@@ -57,12 +57,16 @@ enum ShotStamp {
   /// Depois do tempo do estilo.
   slow,
 
-  /// No tempo, mas com a proporção de outro estilo.
-  offStyle,
+  /// No tempo, mas com menos bebida que a proporção do estilo (#185).
+  short,
+
+  /// No tempo, mas com mais bebida que a proporção do estilo (#185).
+  long,
 }
 
 /// O carimbo de um espresso de [seconds] e proporção [ratio] (1:[ratio]) no
-/// [style]: o tempo manda; no tempo, a proporção diz se é do estilo.
+/// [style]: o tempo manda; no tempo, a proporção diz se é do estilo e, se
+/// não for, para que lado errou.
 ShotStamp espressoStamp({
   required int seconds,
   required double ratio,
@@ -74,7 +78,8 @@ ShotStamp espressoStamp({
   if (seconds > time.max) return ShotStamp.slow;
   // Arredonda como na tela (1:2,5 é 1:2,5), para o carimbo concordar.
   final shown = (ratio * 10).round() / 10;
-  if (shown < target.min || shown > target.max) return ShotStamp.offStyle;
+  if (shown < target.min) return ShotStamp.short;
+  if (shown > target.max) return ShotStamp.long;
   return ShotStamp.onTarget;
 }
 
