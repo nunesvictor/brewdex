@@ -1,9 +1,9 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/widgets/confirm_sheet.dart';
 import 'package:brewdex/core/widgets/empty_state.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
+import 'package:brewdex/core/widgets/shrinking_fab.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/grinders/domain/grinder_rules.dart';
 import 'package:brewdex/features/grinders/grinders_providers.dart';
@@ -43,9 +43,8 @@ class GrindersPane extends ConsumerWidget {
             : _List(data: data),
       ),
       // Na lista vazia, o convite já tem o botão.
-      floatingActionButtonLocation: barActionLocation(context),
       floatingActionButton: hasGrinders
-          ? BarAction(
+          ? ShrinkingFab(
               label: l10n.grinderNew,
               onPressed: () => _create(context, ref),
             )
@@ -91,8 +90,8 @@ class _List extends StatelessWidget {
   Widget build(BuildContext context) {
     final grinders = grindersByName(data);
     return ListView(
-      // Espaço embaixo para a barra e o botão não cobrirem o último (#180).
-      padding: EdgeInsets.fromLTRB(16, 4, 16, listBottom(context, fab: true)),
+      // Espaço embaixo para o botão flutuante não cobrir o último.
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
       children: [
         // Um cartão só, com uma linha por item, como em Ajustes (v1.0.1).
         Align(

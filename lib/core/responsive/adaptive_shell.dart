@@ -1,12 +1,12 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/widgets/bean_icon.dart';
+import 'package:brewdex/core/widgets/shrinking_fab.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Casca de navegação: a barra flutuante no celular (#180), rail à esquerda
-/// nas telas maiores. Cada destino é um ramo do `StatefulShellRoute`, com a própria
+/// Casca de navegação: barra embaixo no celular, rail à esquerda nas telas
+/// maiores. Cada destino é um ramo do `StatefulShellRoute`, com a própria
 /// pilha de telas (voltar a uma aba a mostra como estava). Do iShinyDex.
 class AdaptiveShell extends StatefulWidget {
   const AdaptiveShell({
@@ -17,8 +17,8 @@ class AdaptiveShell extends StatefulWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  /// Onde o app está: trocar de tela devolve a barra flutuante ao tamanho
-  /// cheio (#180).
+  /// Onde o app está: trocar de tela devolve o texto ao botão flutuante
+  /// (#182).
   final String location;
 
   @override
@@ -26,48 +26,56 @@ class AdaptiveShell extends StatefulWidget {
 }
 
 class _AdaptiveShellState extends State<AdaptiveShell> {
-  /// A barra flutuante cheia (`true`) ou encolhida pela rolagem (#180).
-  final ValueNotifier<bool> _expanded = ValueNotifier(true);
+  /// O botão flutuante com o texto (`true`) ou encolhido pela rolagem.
+  final ValueNotifier<bool> _fabExtended = ValueNotifier(true);
 
   StatefulNavigationShell get navigationShell => widget.navigationShell;
 
   @override
   void didUpdateWidget(AdaptiveShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.location != widget.location) _expanded.value = true;
+    if (oldWidget.location != widget.location) _fabExtended.value = true;
   }
 
   @override
   void dispose() {
-    _expanded.dispose();
+    _fabExtended.dispose();
     super.dispose();
   }
 
   /// Tocar na aba em que já se está volta ao começo dela.
   void _goTo(int index) {
-    _expanded.value = true;
+    _fabExtended.value = true;
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
     );
   }
 
-  /// Rolar para baixo encolhe a barra; para cima, ou chegar ao topo, a
-  /// devolve. Só a rolagem vertical conta (as fileiras de opções rolam de
-  /// lado). Muda uma vez por direção, não a cada pixel: é leve no Safari.
+  /// Rolar para baixo encolhe o botão flutuante; para cima, ou chegar ao
+  /// topo, devolve o texto. Só a rolagem vertical conta (as fileiras de
+  /// opções rolam de lado). Muda uma vez por direção, não a cada pixel.
   bool _onScroll(ScrollUpdateNotification n) {
     if (n.metrics.axis != Axis.vertical) return false;
     final delta = n.scrollDelta ?? 0;
     if (n.metrics.pixels <= 0 || delta < -4) {
-      _expanded.value = true;
+      _fabExtended.value = true;
     } else if (delta > 4 && n.metrics.pixels > 24) {
-      _expanded.value = false;
+      _fabExtended.value = false;
     }
     return false;
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FabScope(
+    extended: _fabExtended,
+    child: NotificationListener<ScrollUpdateNotification>(
+      onNotification: _onScroll,
+      child: _layout(context),
+    ),
+  );
+
+  Widget _layout(BuildContext context) {
     final l10n = context.l10n;
     final destinations = [
       (
@@ -85,43 +93,19 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
       ),
     ];
     if (WindowSize.of(context).isCompact) {
-      // A barra flutuante (#180): a pílula das abas solta da borda, com a
-      // tela rolando por baixo. A faixa dela vira o `padding` de baixo da
-      // tela, para as listas terminarem acima dela.
-      return BarScope(
-        expanded: _expanded,
-        child: Scaffold(
-          extendBody: true,
-          body: NotificationListener<ScrollUpdateNotification>(
-            onNotification: _onScroll,
-            child: navigationShell,
-          ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                FloatingBar.margin,
-                FloatingBar.top,
-                FloatingBar.margin,
-                FloatingBar.margin,
+      return Scaffold(
+        body: navigationShell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: _goTo,
+          destinations: [
+            for (final d in destinations)
+              NavigationDestination(
+                icon: d.icon,
+                selectedIcon: d.selected,
+                label: d.label,
               ),
-              // Só a altura da pílula: sem o heightFactor, o Align
-              // ocuparia a tela toda.
-              child: Align(
-                alignment: Alignment.centerLeft,
-                heightFactor: 1,
-                child: ValueListenableBuilder(
-                  valueListenable: _expanded,
-                  builder: (context, expanded, _) => BarPill(
-                    destinations: destinations,
-                    selectedIndex: navigationShell.currentIndex,
-                    expanded: expanded,
-                    onSelect: _goTo,
-                    onExpand: () => _expanded.value = true,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          ],
         ),
       );
     }

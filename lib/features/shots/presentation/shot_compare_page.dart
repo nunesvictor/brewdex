@@ -1,6 +1,5 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
@@ -134,7 +133,7 @@ class _Compare extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.shotCompare)),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 4, 16, listBottom(context, base: 32)),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
           Center(
             child: ConstrainedBox(

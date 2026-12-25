@@ -1,7 +1,6 @@
 import 'package:brewdex/core/config/app_version.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
-import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_palette.dart';
 import 'package:brewdex/core/theme/app_theme_mode.dart';
@@ -80,7 +79,7 @@ class _SettingsList extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, listBottom(context)),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           header(l10n.settingsBrewing),
           SettingsGroup(
