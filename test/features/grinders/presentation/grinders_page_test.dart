@@ -1,4 +1,5 @@
 import 'package:brewdex/core/ids.dart';
+import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/grinders/presentation/grinder_name_dialog.dart';
 import 'package:brewdex/features/grinders/presentation/grinders_page.dart';
@@ -43,7 +44,7 @@ void main() {
       await openGrinders(tester, store: store);
 
       expect(find.text(ptText.grindersEmptyTitle), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(BarAction), findsNothing);
       await tester.tap(find.widgetWithText(FilledButton, ptText.grinderNew));
       await tester.pumpAndSettle();
       await typeName(tester, ' Kingrinder K6 ');
@@ -52,7 +53,7 @@ void main() {
       expect(find.text(ptText.grinderShotCount(0)), findsOneWidget);
       expect(savedData(store).grinders.single.id, 'novo');
       // Com um moedor, o botão flutuante aparece.
-      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byType(BarAction), findsOneWidget);
     });
 
     testWidgets('lista em ordem, com as extrações de cada um', (tester) async {
@@ -73,7 +74,7 @@ void main() {
     ) async {
       final store = storeWith(grinderData());
       await openGrinders(tester, store: store);
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
 
       await typeName(tester, '  ');
@@ -98,7 +99,7 @@ void main() {
     testWidgets('cancelar não cria nada', (tester) async {
       final store = storeWith(grinderData());
       await openGrinders(tester, store: store);
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Comandante');
       await tester.tap(find.text(ptText.actionCancel));
@@ -186,7 +187,7 @@ void main() {
     ) async {
       final data = grinderData();
       await openGrinders(tester, store: FailingLocalStore(storeWith(data).raw));
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
       await typeName(tester, 'Comandante');
 
@@ -200,7 +201,7 @@ void main() {
       await openGrinders(tester, store: MemoryLocalStore('{x'));
 
       expect(find.text(ptText.dataLoadError), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(BarAction), findsNothing);
     });
 
     testWidgets('em inglês', (tester) async {

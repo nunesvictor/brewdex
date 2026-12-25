@@ -1,6 +1,7 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
+import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
@@ -189,16 +190,12 @@ class BeanDetailPane extends ConsumerWidget {
                   onArchive: () => _archive(context, ref, bean),
                 ),
           // Grão arquivado: o pacote acabou, sem extração nova.
+          floatingActionButtonLocation: barActionLocation(context),
           floatingActionButton: bean == null || bean.archived
               ? null
-              : FloatingActionButton.extended(
-                  // Em tela larga há dois botões flutuantes na tela (lista e
-                  // detalhe); sem tag, a troca de tela não tenta animá-los
-                  // como o mesmo botão.
-                  heroTag: null,
+              : BarAction(
+                  label: l10n.shotNew,
                   onPressed: () => _chooseMethod(context, bean.id),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.shotNew),
                 ),
         );
       },
@@ -227,7 +224,7 @@ class _Details extends ConsumerWidget {
     final left = bagLeftOf(data, bean);
     return ListView(
       // Espaço embaixo para o botão flutuante não cobrir a última extração.
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, listBottom(context, fab: true)),
       children: [
         Align(
           alignment: Alignment.topLeft,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
@@ -97,7 +98,12 @@ class _SyncPageState extends ConsumerState<SyncPage> {
           // Uma coluna, não uma lista preguiçosa: a tela é curta, e o botão
           // de baixo existe mesmo fora da vista.
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              listBottom(context, base: 32),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

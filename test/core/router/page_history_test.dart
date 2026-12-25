@@ -1,5 +1,6 @@
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
+import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/router/page_history.dart';
 import 'package:brewdex/features/beans/presentation/beans_page.dart';
@@ -138,14 +139,14 @@ void main() {
     ) async {
       final history = FakePageHistory();
       await openApp(tester, history: history);
-      await tap(tester, find.byType(FloatingActionButton));
+      await tap(tester, find.byType(BarAction));
       await tap(tester, find.byTooltip(ptText.actionClose));
       expect(history.backs, 1);
       // O navegador voltaria à lista; aqui, o teste volta.
       appRouter(tester).go(Routes.home);
       await tester.pumpAndSettle();
 
-      await tap(tester, find.byType(FloatingActionButton));
+      await tap(tester, find.byType(BarAction));
       await tester.enterText(
         find.widgetWithText(TextField, ptText.beanRoasterLabel),
         'Orfeu',

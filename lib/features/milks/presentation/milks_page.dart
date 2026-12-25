@@ -1,5 +1,6 @@
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/responsive/breakpoints.dart';
+import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/widgets/confirm_sheet.dart';
 import 'package:brewdex/core/widgets/empty_state.dart';
 import 'package:brewdex/core/widgets/save_action.dart';
@@ -60,12 +61,11 @@ class MilksPane extends ConsumerWidget {
             : _List(data: data),
       ),
       // Na lista vazia, o convite já tem o botão.
+      floatingActionButtonLocation: barActionLocation(context),
       floatingActionButton: hasMilks
-          ? FloatingActionButton.extended(
-              heroTag: null,
+          ? BarAction(
+              label: l10n.milkNew,
               onPressed: () => createMilk(context, ref),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.milkNew),
             )
           : null,
     );
@@ -98,8 +98,8 @@ class _List extends StatelessWidget {
   Widget build(BuildContext context) {
     final milks = milksByName(data);
     return ListView(
-      // Espaço embaixo para o botão flutuante não cobrir o último.
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+      // Espaço embaixo para a barra e o botão não cobrirem o último (#180).
+      padding: EdgeInsets.fromLTRB(16, 4, 16, listBottom(context, fab: true)),
       children: [
         // Um cartão só, com uma linha por item, como em Ajustes (v1.0.1).
         Align(
