@@ -1,4 +1,5 @@
 import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/beans/domain/bean_rules.dart';
 import 'package:brewdex/features/beans/domain/freshness.dart';
@@ -111,7 +112,7 @@ void main() {
       await openBeans(tester, store: MemoryLocalStore());
 
       expect(find.text(ptText.beansEmptyTitle), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(BarAction), findsNothing);
       await tester.tap(find.widgetWithText(FilledButton, ptText.beanNew));
       await tester.pumpAndSettle();
       expect(find.text(ptText.beanRoasterLabel), findsOneWidget);
@@ -122,11 +123,11 @@ void main() {
     ) async {
       await openBeans(tester);
 
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
 
       expect(find.text(ptText.beanRoasterLabel), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(BarPill), findsNothing);
     });
 
     testWidgets('o ícone de caixa abre os arquivados', (tester) async {

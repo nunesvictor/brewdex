@@ -15,6 +15,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
+| v1.0.2 | em beta: `v1.0.2-beta.1` (barra flutuante para testar no aparelho; a final depende do teste) | [v1.0.2.md](v1.0.2.md) |
 | v1.0.1 | lançada em 2026-12-24 (ajustes do teste da v1.0 no aparelho: cartão do grão, régua dos números com a faixa do alvo, regra dos campos, ícone novo); falta o teste no aparelho | [v1.0.1.md](v1.0.1.md) |
 | v1.0.0 | lançada em 2026-12-24 (visual novo "Cafeteria artesanal", ritual do preparo, prensa francesa, guia do método, formato 10); testada no aparelho (os ajustes saíram na v1.0.1) | [v1.0.0.md](v1.0.0.md) |
 | v0.9.0 | lançada em 2026-12-22 (estilo do espresso e bebidas com água, formato 9); falta o teste no aparelho | [v0.9.0.md](v0.9.0.md) |

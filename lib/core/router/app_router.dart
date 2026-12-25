@@ -76,7 +76,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       // Uma aba por ramo, cada uma com a própria pilha de telas.
       StatefulShellRoute.indexedStack(
-        builder: (_, _, shell) => AdaptiveShell(navigationShell: shell),
+        builder: (_, state, shell) => AdaptiveShell(
+          navigationShell: shell,
+          location: state.uri.toString(),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

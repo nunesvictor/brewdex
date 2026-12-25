@@ -1,4 +1,5 @@
 import 'package:brewdex/core/ids.dart';
+import 'package:brewdex/core/responsive/floating_bar.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
@@ -49,7 +50,7 @@ void main() {
       await openMilks(tester, store: store);
 
       expect(find.text(ptText.milksEmptyTitle), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(BarAction), findsNothing);
       await tester.tap(find.widgetWithText(FilledButton, ptText.milkNew));
       await tester.pumpAndSettle();
       expect(find.text(ptText.milkKindWhole), findsOneWidget);
@@ -64,7 +65,7 @@ void main() {
       final milk = savedData(store).milks.single;
       expect(milk.id, 'novo');
       expect(milk.kind, MilkKind.whole);
-      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byType(BarAction), findsOneWidget);
     });
 
     testWidgets('lista em ordem, com o tipo e as extrações', (tester) async {
@@ -133,7 +134,7 @@ void main() {
         'vegetal (#118)', (tester) async {
       final store = storeWith(milkData());
       await openMilks(tester, store: store);
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
 
       expect(find.text(ptText.milkLactoseFreeHint), findsOneWidget);
@@ -155,7 +156,7 @@ void main() {
     ) async {
       final store = storeWith(milkData());
       await openMilks(tester, store: store);
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), '  ');
@@ -185,7 +186,7 @@ void main() {
     testWidgets('cancelar não cria nada', (tester) async {
       final store = storeWith(milkData());
       await openMilks(tester, store: store);
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Aveia');
       await tester.tap(find.text(ptText.actionCancel));
@@ -283,7 +284,7 @@ void main() {
         tester,
         store: FailingLocalStore(storeWith(milkData()).raw),
       );
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(BarAction));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Aveia');
       await save(tester);
