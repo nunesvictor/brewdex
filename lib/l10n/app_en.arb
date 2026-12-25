@@ -2613,9 +2613,13 @@
   "@stampSlow": {
     "description": "O cronômetro da extração (#143)."
   },
-  "stampOffStyle": "off style",
-  "@stampOffStyle": {
-    "description": "O cronômetro da extração (#143)."
+  "stampShort": "short",
+  "@stampShort": {
+    "description": "O carimbo do espresso no tempo, mas com menos bebida que o estilo (#185)."
+  },
+  "stampLong": "long",
+  "@stampLong": {
+    "description": "O carimbo do espresso no tempo, mas com mais bebida que o estilo (#185)."
   },
   "tastingHowWasIt": "How was it?",
   "@tastingHowWasIt": {

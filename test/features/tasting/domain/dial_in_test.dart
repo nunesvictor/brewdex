@@ -39,8 +39,8 @@ void main() {
       );
       expect(stamp(24, 2), ShotStamp.fast);
       expect(stamp(33, 2), ShotStamp.slow);
-      expect(stamp(28, 3), ShotStamp.offStyle);
-      expect(stamp(28, 1.5), ShotStamp.offStyle);
+      expect(stamp(28, 3), ShotStamp.long);
+      expect(stamp(28, 1.5), ShotStamp.short);
       // 1:2,54 aparece como 1:2,5: no alvo, como na tela.
       expect(stamp(28, 2.54), ShotStamp.onTarget);
       expect(pourOverTargetSeconds, (min: 150, max: 240));

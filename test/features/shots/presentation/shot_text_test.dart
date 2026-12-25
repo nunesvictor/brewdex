@@ -2,6 +2,7 @@ import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/reference_card.dart';
 import 'package:brewdex/features/shots/presentation/shot_text.dart';
+import 'package:brewdex/features/tasting/domain/dial_in.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -251,5 +252,14 @@ void main() {
       waterMl: 120,
     );
     expect(drinkTag(ptText, shot), 'Americano · 120 ml');
+  });
+
+  test('fora da proporção do estilo, o carimbo diz o lado (#185)', () {
+    final short = stampFor(ptText, ShotStamp.short);
+    final long = stampFor(ptText, ShotStamp.long);
+
+    expect(short.text, 'curto');
+    expect(long.text, 'longo');
+    expect(short.warning && long.warning, isTrue);
   });
 }
