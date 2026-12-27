@@ -15,7 +15,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 
 | Versão | Status | Plano |
 | --- | --- | --- |
-| v1.0.3 | pronta para lançar (o carimbo diz "curto" ou "longo" no lugar de "fora do estilo") | [v1.0.3.md](v1.0.3.md) |
+| v1.0.3 | lançada em 2026-12-27 (o carimbo diz "curto" ou "longo" no lugar de "fora do estilo"); falta o teste no aparelho | [v1.0.3.md](v1.0.3.md) |
 | v1.0.2 | lançada em 2026-12-25 (o botão flutuante encolhe na rolagem; a barra flutuante da `v1.0.2-beta.1` foi testada e revertida); falta o teste no aparelho | [v1.0.2.md](v1.0.2.md) |
 | v1.0.1 | lançada em 2026-12-24 (ajustes do teste da v1.0 no aparelho: cartão do grão, régua dos números com a faixa do alvo, regra dos campos, ícone novo); falta o teste no aparelho | [v1.0.1.md](v1.0.1.md) |
 | v1.0.0 | lançada em 2026-12-24 (visual novo "Cafeteria artesanal", ritual do preparo, prensa francesa, guia do método, formato 10); testada no aparelho (os ajustes saíram na v1.0.1) | [v1.0.0.md](v1.0.0.md) |
