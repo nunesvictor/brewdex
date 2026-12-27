@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
@@ -119,5 +120,65 @@ void keepScreenOn({required bool on}) {
       // Já solta.
     }
     _wakeLock = null;
+  }
+}
+
+web.AudioContext? _audio;
+web.AudioBuffer? _sound;
+
+/// Libera o áudio (#189). O Safari do iPhone só deixa tocar som depois de
+/// um toque, então isto roda dentro do toque em "Começar". Pede também para
+/// tocar como mídia (`audioSession.type = "playback"`, Safari 16.4+), o que
+/// deve valer mesmo com o aparelho no silencioso. Onde não há áudio, nada
+/// acontece.
+void unlockAudio() {
+  try {
+    final session = web.window.navigator.getProperty<JSObject?>(
+      'audioSession'.toJS,
+    );
+    session?.setProperty('type'.toJS, 'playback'.toJS);
+  } on Object {
+    // Sem a API: vale o silencioso do aparelho.
+  }
+  try {
+    final audio = _audio ??= web.AudioContext();
+    unawaited(audio.resume().toDart.then((_) {}, onError: (_) {}));
+  } on Object {
+    // Sem Web Audio: o guia segue sem som.
+  }
+}
+
+/// Decodifica o som do aviso ([bytes], um mp3) uma vez só.
+void loadSound(Uint8List bytes) {
+  final audio = _audio;
+  if (audio == null || _sound != null) return;
+  try {
+    // Uma cópia: o navegador toma o buffer para si ao decodificar.
+    final copy = Uint8List.fromList(bytes).buffer.toJS;
+    unawaited(
+      audio
+          .decodeAudioData(copy)
+          .toDart
+          .then((buffer) => _sound = buffer, onError: (_) => null),
+    );
+  } on Object {
+    // Formato não aceito: o guia segue sem som.
+  }
+}
+
+/// Toca o som do aviso, se já estiver pronto.
+void playSound() {
+  final audio = _audio;
+  final buffer = _sound;
+  if (audio == null || buffer == null) return;
+  try {
+    // O iPhone suspende o áudio quando o app vai para o fundo.
+    unawaited(audio.resume().toDart.then((_) {}, onError: (_) {}));
+    audio.createBufferSource()
+      ..buffer = buffer
+      ..connect(audio.destination)
+      ..start();
+  } on Object {
+    // Sem som desta vez.
   }
 }

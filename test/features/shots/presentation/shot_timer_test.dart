@@ -1,5 +1,6 @@
 import 'dart:ui' show PictureRecorder;
 
+import 'package:brewdex/core/chime.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
 import 'package:brewdex/core/router/app_router.dart';
@@ -23,12 +24,27 @@ import '../../../helpers/recipe.dart';
 /// O relógio do teste: anda quando o teste manda ([wait]).
 DateTime now = today;
 
+/// O aviso sonoro do guia (#189), contando em vez de tocar.
+class FakeChime extends Chime {
+  int prepared = 0;
+  int played = 0;
+
+  @override
+  Future<void> prepare() async => prepared++;
+
+  @override
+  void play() => played++;
+}
+
+FakeChime chime = FakeChime();
+
 Future<MemoryLocalStore> open(
   WidgetTester tester,
   String location, {
   List<Locale> locales = const [portuguese],
 }) async {
   now = today;
+  chime = FakeChime();
   final store = storeWith(shotsData());
   await pumpFullApp(
     tester,
@@ -38,6 +54,7 @@ Future<MemoryLocalStore> open(
     overrides: [
       clockProvider.overrideWithValue(() => now),
       newIdProvider.overrideWithValue(() => 'novo'),
+      chimeProvider.overrideWithValue(chime),
     ],
   );
   return store;
@@ -145,6 +162,8 @@ void main() {
     expect(shot.timeSeconds, 20);
     expect(shot.yieldGrams, 36);
     expect(find.byType(ShotTastingPage), findsOneWidget);
+    // O espresso não tem guia: sem som (#189).
+    expect((chime.prepared, chime.played), (0, 0));
   });
 
   testWidgets('"Salvar, avalio depois" volta ao grão com o aviso', (
@@ -229,8 +248,12 @@ void main() {
       find.text(ptText.guideNext('1:30', ptText.guideDrain)),
       findsOneWidget,
     );
+    // Com o guia, o "Começar" prepara o som, e cada troca de etapa toca a
+    // colher uma vez (#189).
+    expect((chime.prepared, chime.played), (1, 1));
     await wait(tester, 160);
     expect(find.text(ptText.guideNow(6, 6).toUpperCase()), findsOneWidget);
+    expect(chime.played, 2);
     expect(find.text(ptText.guideDrainHint('2:30–4:00')), findsOneWidget);
     expect(
       find.text(ptText.timerPourOverRunning.toUpperCase()),
@@ -240,6 +263,9 @@ void main() {
 
     await tapText(tester, ptText.timerStop);
     expect(find.text(ptText.timerPourOverDone), findsOneWidget);
+    // Parado, não toca mais.
+    await wait(tester, 300);
+    expect(chime.played, 2);
     expect(
       find.text(ptText.timerPourOverKicker('3:20', '15', '250').toUpperCase()),
       findsOneWidget,

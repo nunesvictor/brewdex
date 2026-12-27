@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:brewdex/core/chime.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
@@ -97,16 +98,20 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     _lastStep = currentGuideStep(_steps, 0);
     _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
     keepScreenOn(on: true);
+    // Dentro do toque em "Começar": o iPhone só libera o som assim (#189).
+    if (widget.setup.guide) unawaited(ref.read(chimeProvider).prepare());
   }
 
-  /// Um tique: redesenha e, com o guia, vibra de leve quando a etapa
-  /// troca.
+  /// Um tique: redesenha e, com o guia, avisa quando a etapa troca: a
+  /// colher na caneca (#189) e uma vibração leve (o iPhone ignora a
+  /// vibração).
   void _tick() {
     setState(() {});
     if (!widget.setup.guide) return;
     final step = currentGuideStep(_steps, _seconds);
     if (step != _lastStep) {
       _lastStep = step;
+      ref.read(chimeProvider).play();
       unawaited(HapticFeedback.mediumImpact());
     }
   }
