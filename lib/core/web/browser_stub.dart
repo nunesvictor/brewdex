@@ -22,3 +22,12 @@ void historyBack() => throw UnsupportedError('Só no navegador.');
 
 /// Fora do navegador não há tela para manter acesa: não faz nada.
 void keepScreenOn({required bool on}) {}
+
+/// Fora do navegador não há áudio: não faz nada.
+void unlockAudio() {}
+
+/// Fora do navegador não há áudio: não faz nada.
+void loadSound(Uint8List bytes) {}
+
+/// Fora do navegador não há áudio: não faz nada.
+void playSound() {}

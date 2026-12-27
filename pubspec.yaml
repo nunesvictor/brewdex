@@ -61,6 +61,8 @@ flutter:
   assets:
     - assets/fonts/OFL-Fraunces.txt
     - assets/fonts/OFL-Inter.txt
+    # O aviso de troca de etapa do guia (#189); a origem em ORIGEM.md.
+    - assets/sounds/colher.mp3
   # As fontes do tema da cafeteria (#140), dentro do app para funcionar
   # sem internet. Ver lib/core/theme/app_fonts.dart.
   fonts:
