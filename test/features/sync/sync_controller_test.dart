@@ -17,6 +17,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../helpers/fixtures.dart';
 import '../../helpers/helpers.dart';
@@ -31,11 +32,30 @@ void main() {
     expect(container.read(syncDioProvider), isA<Dio>());
     expect(container.read(syncSessionStoreProvider), isA<SyncSessionStore>());
     expect(container.read(deviceStorageProvider), isA<PrefsLocalStore>());
-    const browser = Browser();
+    expect(const Browser().inPage, isFalse);
+    const browser = Browser(inPage: true);
     expect(browser.page, Uri.base);
     // Fora do navegador, sair da página não existe.
-    expect(() => browser.open(Uri.base), throwsUnsupportedError);
+    expect(browser.open(Uri.base), throwsUnsupportedError);
     expect(() => browser.replace(Uri.base), throwsUnsupportedError);
+  });
+
+  test('no app do iPhone, o link abre fora do app (#193)', () async {
+    final launched = <(Uri, LaunchMode)>[];
+    final browser = Browser(
+      inPage: false,
+      launch: (url, {mode = LaunchMode.platformDefault}) async {
+        launched.add((url, mode));
+        return true;
+      },
+    );
+    final url = Uri.parse('https://www.dropbox.com/oauth2/authorize');
+
+    await browser.open(url);
+    // Sem barra de endereço: nada a trocar.
+    browser.replace(url);
+
+    expect(launched, [(url, LaunchMode.externalApplication)]);
   });
 
   test('o id do aparelho nasce uma vez e fica', () async {

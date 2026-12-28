@@ -32,8 +32,15 @@ class BackupSection extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final name = backupFileName(ref.read(clockProvider)());
     final file = ref.read(brewDataProvider.notifier).file;
+    // De onde sai a folha de compartilhar no iPad (#193): este cartão.
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
     try {
-      await ref.read(backupFilesProvider).save(name, encodeBackup(file));
+      await ref
+          .read(backupFilesProvider)
+          .save(name, encodeBackup(file), origin: origin);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.backupExported(name))),
       );

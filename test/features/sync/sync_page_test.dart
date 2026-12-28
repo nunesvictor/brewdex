@@ -30,7 +30,9 @@ const home = 'https://x.github.io/brewdex/';
 /// A página do navegador, sem navegador: o endereço é o do teste, e sair
 /// ou trocar o endereço só fica anotado.
 class FakeBrowser extends Browser {
-  FakeBrowser([String page = home]) : page = Uri.parse(page);
+  FakeBrowser([String page = home, bool inPage = true])
+    : page = Uri.parse(page),
+      super(inPage: inPage);
 
   @override
   final Uri page;
@@ -38,7 +40,7 @@ class FakeBrowser extends Browser {
   final replaced = <Uri>[];
 
   @override
-  void open(Uri url) => opened.add(url);
+  Future<void> open(Uri url) async => opened.add(url);
 
   @override
   void replace(Uri url) => replaced.add(url);
@@ -46,8 +48,8 @@ class FakeBrowser extends Browser {
 
 /// O que o teste usa para montar o app com o sync.
 class SyncSetup {
-  SyncSetup({String page = home, BrewData? data})
-    : browser = FakeBrowser(page),
+  SyncSetup({String page = home, BrewData? data, bool inPage = true})
+    : browser = FakeBrowser(page, inPage),
       store = storeWith(data ?? shotsData());
 
   final dropbox = FakeDropbox();
@@ -647,5 +649,128 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  group('app do iPhone: o login termina colando o código (#193)', () {
+    Future<SyncSetup> connecting(WidgetTester tester) async {
+      final setup = SyncSetup(inPage: false);
+      await setup.pump(tester, location: Routes.sync);
+      await tapText(tester, ptText.syncConnect);
+      return setup;
+    }
+
+    Future<void> paste(WidgetTester tester, String code) async {
+      await tester.enterText(find.byType(TextField), code);
+      await tester.pump();
+      await tapText(tester, ptText.syncFinishLogin);
+    }
+
+    testWidgets('o login abre fora do app, sem volta, e pede o código', (
+      tester,
+    ) async {
+      final setup = await connecting(tester);
+
+      final url = setup.browser.opened.single;
+      expect(url.host, 'www.dropbox.com');
+      expect(url.queryParameters.containsKey('redirect_uri'), isFalse);
+      expect(url.queryParameters.containsKey('state'), isFalse);
+      expect((await setup.sessionStore.read()).verifier, isNotNull);
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
+      expect(find.text(ptText.syncPasteCodeHelp), findsOneWidget);
+      // Sem código, nada a concluir.
+      final finish = find.widgetWithText(FilledButton, ptText.syncFinishLogin);
+      expect(tester.widget<FilledButton>(finish).onPressed, isNull);
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
+    });
+
+    testWidgets('o código certo conecta e envia os dados', (tester) async {
+      final setup = await connecting(tester);
+      final verifier = (await setup.sessionStore.read()).verifier;
+
+      await paste(tester, ' bom ');
+
+      expect(find.text(ptText.syncPasteCode), findsNothing);
+      expect(find.text(ptText.syncDropboxOf('Ana B.')), findsOneWidget);
+      expect((await setup.sessionStore.read()).refreshToken, 'rt-$verifier');
+      expect(setup.browser.replaced, isEmpty);
+    });
+
+    testWidgets('pelo teclado também', (tester) async {
+      final setup = await connecting(tester);
+
+      await tester.enterText(find.byType(TextField), 'bom');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect((await setup.sessionStore.read()).connected, isTrue);
+    });
+
+    testWidgets('código recusado: o motivo, e o código ainda vale', (
+      tester,
+    ) async {
+      final setup = await connecting(tester);
+
+      await paste(tester, 'ruim');
+
+      expect(find.text(ptText.syncFailed), findsOneWidget);
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
+      // O verificador fica: dá para colar o certo.
+      await paste(tester, 'bom');
+      expect((await setup.sessionStore.read()).connected, isTrue);
+    });
+
+    testWidgets('abrir de novo e cancelar', (tester) async {
+      final setup = await connecting(tester);
+
+      await tapText(tester, ptText.syncOpenAgain);
+      expect(setup.browser.opened, hasLength(2));
+
+      await tapText(tester, ptText.syncCancelLogin);
+      expect(find.text(ptText.syncPasteCode), findsNothing);
+      expect(find.text(ptText.syncConnect), findsOneWidget);
+      expect((await setup.sessionStore.read()).verifier, isNull);
+    });
+
+    testWidgets('o iOS fechou o app no meio: a tela volta a pedir o código', (
+      tester,
+    ) async {
+      final setup = SyncSetup(inPage: false);
+      await setup.sessionStore.write(const SyncSession(verifier: 'v'));
+      await setup.pump(tester, location: Routes.sync);
+
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
+    });
+
+    testWidgets('sem login começado neste aparelho, o código não serve', (
+      tester,
+    ) async {
+      final setup = await connecting(tester);
+      await setup.sessionStore.write(const SyncSession());
+
+      await paste(tester, 'bom');
+
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
+      expect((await setup.sessionStore.read()).connected, isFalse);
+    });
+
+    testWidgets('em inglês', (tester) async {
+      final setup = SyncSetup(inPage: false);
+      await setup.pump(tester, location: Routes.sync, locales: [english]);
+      await tapText(tester, enText.syncConnect);
+
+      expect(find.text('Paste the Dropbox code'), findsOneWidget);
+      expect(find.text('Finish'), findsOneWidget);
+      expect(find.text('Open Dropbox again'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+    });
+
+    testWidgets('desligado, sem login aberto, a tela convida', (tester) async {
+      await SyncSetup(inPage: false).pump(tester, location: Routes.sync);
+
+      expect(find.text(ptText.syncConnect), findsOneWidget);
+    });
   });
 }
