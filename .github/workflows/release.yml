@@ -1,5 +1,6 @@
 # Cria uma release: a tag na main e a release do GitHub (tool/release.py), e
-# depois publica essa tag no Pages.
+# depois publica essa tag no Pages e gera o app do iPhone (.ipa, #192), em
+# paralelo: o .ipa não segura o site.
 #
 # Primeiro com "dry_run" (confere e mostra as notas no log), depois sem.
 # Usa só o token do próprio Actions: com um repositório só, não precisa de
@@ -57,3 +58,12 @@ jobs:
     uses: ./.github/workflows/pages.yml
     with:
       ref: ${{ inputs.tag }}
+
+  ipa:
+    needs: release
+    if: ${{ !inputs.dry_run }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/ipa.yml
+    with:
+      tag: ${{ inputs.tag }}
