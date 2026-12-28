@@ -1,0 +1,46 @@
+# App do iPhone (.ipa)
+
+O BrewDex sai de dois jeitos. Os dois usam o mesmo código e os mesmos dados:
+
+| | **Atalho do Pages (PWA)** | **App do iPhone (.ipa)** |
+| --- | --- | --- |
+| Como instala | Safari → Compartilhar → "Adicionar à Tela de Início" | Baixa o `.ipa` da release e instala com o iLoader (ou o SideStore) |
+| Atualiza | Sozinho, ao abrir | Instalando o `.ipa` da versão nova |
+| Validade | Sem validade | 7 dias com um Apple ID gratuito; depois, reinstale |
+| Ícone | Escuro (fundo tinta) | Claro (fundo creme): dá para saber qual está aberto |
+
+O PWA continua o principal: o `.ipa` é gerado em paralelo e, se falhar, o site sai igual. O esquema é o do iShinyDex (o `ipa.yml` e o ícone claro do frontend#471).
+
+## Como o .ipa é gerado
+- O workflow **Release** chama o **iOS (.ipa)** (`.github/workflows/ipa.yml`) logo depois de criar a release, em paralelo ao Pages. Nada sai no `dry_run`.
+- O build roda numa máquina macOS do GitHub, porque compilar para iOS exige o Xcode. Usamos a `macos-15-intel`: no iShinyDex, a fila arm64 cancelou jobs por falta de máquina.
+- O comando é `flutter build ios --release --no-codesign`, com a mesma `DROPBOX_APP_KEY` do Pages. A versão e o build vêm da tag: `v1.1.0` vira `1.1.0` (build `10100`).
+- O `.ipa` é só um zip com o `Runner.app` dentro de uma pasta `Payload/`. Ele sai **sem assinatura**: quem assina é a ferramenta de instalação, com o seu Apple ID.
+- O arquivo `brewdex-<tag>-ios.ipa` é anexado à release e também fica como artifact da execução por 30 dias.
+- Para gerar de novo, à mão: GitHub → Actions → **iOS (.ipa)** → Run workflow, com a tag. Com o nome de um branch, sai só o artifact, para testar antes da release.
+
+## Instalar no iPhone
+1. Baixe o `brewdex-<tag>-ios.ipa` da [página de releases](https://github.com/nunesvictor/brewdex/releases).
+2. Instale com o **iLoader**, no computador, com o iPhone conectado. É o mesmo caminho do iShinyDex.
+3. Na primeira vez, autorize o desenvolvedor no iPhone: Ajustes → Geral → VPN e Gerenciamento de Dispositivos.
+
+Com um Apple ID gratuito:
+- o app **vale 7 dias**: depois, reinstale pelo iLoader;
+- no máximo **3 apps** instalados por fora ficam ativos ao mesmo tempo (o iShinyDex conta).
+
+## Passar os dados do atalho para o app
+Os dados ficam em cada um, separados:
+1. No **atalho**, vá em Ajustes → Seus dados → Exportar backup.
+2. No **app**, vá em Ajustes → Seus dados → Importar backup e escolha o arquivo.
+
+Com o sync do Dropbox ligado nos dois, a junção é automática.
+
+## O que muda no app
+O que no PWA depende da página do Safari ganha um equivalente nativo no app (#193). Ver `lib/core/platform/`.
+
+## Ícones
+O `tool/icon/generate_icons.py` gera os dois de uma vez:
+- o escuro, para o Pages: `web/icons/`, `web/favicon.png`;
+- o claro, para o app: `ios/Runner/Assets.xcassets/AppIcon.appiconset/`, nos tamanhos do `Contents.json`.
+
+O ícone do app não tem canal alfa: a Apple recusa ícone com transparência.

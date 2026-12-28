@@ -1,0 +1,111 @@
+# Gera o app do iPhone (.ipa sem assinatura) de uma versão e o anexa à
+# release, para instalar à mão (iLoader ou SideStore), #192. Copiado do
+# ipa.yml do iShinyDex.
+#
+# O PWA vem sempre primeiro: o Release chama este workflow em paralelo ao
+# Pages, sem bloqueá-lo. Se o build do iPhone falhar, o site sai igual.
+#
+# À mão (Actions → iOS (.ipa) → Run workflow), gera de novo o .ipa de uma tag
+# já publicada.
+#
+# A assinatura é feita na instalação, com o Apple ID de quem instala: o build
+# sai com --no-codesign. O sync do Dropbox usa a mesma App key do Pages (a
+# variável DROPBOX_APP_KEY); no app, o login termina colando o código que o
+# Dropbox mostra (#193).
+name: iOS (.ipa)
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag da release"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag já publicada (ex.: v1.1.0); um branch só gera o artifact"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipa-${{ inputs.tag }}
+
+jobs:
+  ipa:
+    name: Build iOS sem assinatura
+    # Intel: no iShinyDex, a fila do macOS arm64 do GitHub cancelou o job
+    # várias vezes sem pegar runner ("capacity constraints", dez/2026).
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: Build
+        env:
+          # Variável do repositório (pública); vazia, o app sai sem sync.
+          DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
+        run: |
+          # --build-name/--build-number como no tool/build_pages.sh: v1.1.0
+          # vira 1.1.0 e 10100 (a versão que o iPhone mostra).
+          names=()
+          if [[ "$TAG" =~ ^v?([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+            major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
+            names=(--build-name="$major.$minor.$patch"
+                   --build-number="$((major * 10000 + minor * 100 + patch))")
+          fi
+          flutter pub get
+          dart run build_runner build -d
+          flutter build ios --release --no-codesign "${names[@]}" \
+            --dart-define=APP_VERSION="$TAG" \
+            --dart-define=DROPBOX_APP_KEY="${DROPBOX_APP_KEY:-}"
+
+      # Um .ipa é só um zip com o Runner.app dentro de uma pasta Payload/.
+      - name: Empacotar .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "brewdex-$TAG-ios.ipa" Payload
+          ls -l "brewdex-$TAG-ios.ipa"
+
+      # Também como artifact da execução: dá para testar o build de um
+      # branch antes da release.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brewdex-ipa
+          path: brewdex-${{ inputs.tag }}-ios.ipa
+          retention-days: 30
+
+      # A release já existe (o job release do Release vem antes); espera um
+      # pouco por ela de todo jeito, como no iShinyDex. À mão, sem release
+      # (um branch), fica só o artifact.
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == workflow_dispatch ]] && ! gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::warning::Sem a release $TAG: o .ipa ficou só como artifact."
+            exit 0
+          fi
+          for _ in $(seq 20); do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" "brewdex-$TAG-ios.ipa" --clobber
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::A release $TAG não existe: rode o Release e gere o .ipa à mão."
+          exit 1
