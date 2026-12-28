@@ -39,6 +39,15 @@ dependencies:
   # iShinyDex) e o SHA-256 do login PKCE.
   dio: ^5.11.1
   crypto: ^3.0.6
+  # O app do iPhone (#193): o que no PWA é da página do Safari, como no
+  # lib/core/platform/ do iShinyDex. Compartilhar o backup (a folha do
+  # iOS), escolher o backup, abrir o login do Dropbox fora do app, a tela
+  # acesa no cronômetro e o som da etapa do guia.
+  share_plus: ^13.3.1
+  file_picker: ^13.1.0
+  url_launcher: ^6.3.3
+  wakelock_plus: ^1.8.2
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:

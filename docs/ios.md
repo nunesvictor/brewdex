@@ -36,7 +36,18 @@ Os dados ficam em cada um, separados:
 Com o sync do Dropbox ligado nos dois, a junção é automática.
 
 ## O que muda no app
-O que no PWA depende da página do Safari ganha um equivalente nativo no app (#193). Ver `lib/core/platform/`.
+O que no PWA depende da página do Safari ganha um equivalente nativo no app (#193). A escolha é por `kIsWeb`:
+
+| | PWA (`core/web/browser_web.dart`) | App (`core/platform/native.dart`) |
+| --- | --- | --- |
+| Exportar backup | Download do arquivo | Folha de compartilhar do iOS (`share_plus`): "Salvar em Arquivos", AirDrop… |
+| Importar backup | Seletor da página | Seletor do app Arquivos (`file_picker`) |
+| Tela acesa no cronômetro | Wake Lock da página | `wakelock_plus` |
+| Som do guia | Web Audio | `audioplayers`, categoria "playback": toca até no silencioso |
+| Login do Dropbox | Sai e volta para a página | Abre fora do app (`url_launcher`); o Dropbox mostra um código, que a pessoa cola no app |
+| Voltar | Histórico do navegador | Gesto de voltar do iOS (a animação Cupertino do tema) |
+
+O `native.dart` só chama os plugins, e fica fora da cobertura como o `browser_web.dart`. Quem escolhe entre os dois (`BackupFiles`, `Chime`, `screenKeeper`, `Browser`) recebe as funções por parâmetro e é testado com falsos.
 
 ## Ícones
 O `tool/icon/generate_icons.py` gera os dois de uma vez:

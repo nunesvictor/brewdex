@@ -105,7 +105,12 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                   _ErrorCard(text: syncProblemText(l10n, problem)),
                   const SizedBox(height: 16),
                 ],
-                if (state.connected) ..._connected(state) else ..._off(),
+                if (state.connected)
+                  ..._connected(state)
+                else if (state.awaitingCode)
+                  const _PasteCode()
+                else
+                  ..._off(),
               ],
             ),
           ),
@@ -347,6 +352,88 @@ class SyncArtPainter extends CustomPainter {
 }
 
 /// O quadro de fundo creme, com os itens espaçados.
+/// App do iPhone (#193): o login abriu fora do app e o Dropbox mostra um
+/// código; a pessoa cola aqui. Como o do iShinyDex (frontend#420).
+class _PasteCode extends ConsumerStatefulWidget {
+  const _PasteCode();
+
+  @override
+  ConsumerState<_PasteCode> createState() => _PasteCodeState();
+}
+
+class _PasteCodeState extends ConsumerState<_PasteCode> {
+  final _code = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _finish() async {
+    if (_code.text.trim().isEmpty) return;
+    setState(() => _sending = true);
+    await ref.read(syncControllerProvider.notifier).pasteCode(_code.text);
+    if (mounted) setState(() => _sending = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final controller = ref.read(syncControllerProvider.notifier);
+    return _Panel(
+      children: [
+        Row(
+          spacing: 12,
+          children: [
+            const Icon(Icons.key_outlined),
+            Expanded(
+              child: Text(
+                l10n.syncPasteCode,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ],
+        ),
+        Text(l10n.syncPasteCodeHelp),
+        TextField(
+          controller: _code,
+          enabled: !_sending,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            labelText: l10n.syncCode,
+            border: const OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => unawaited(_finish()),
+        ),
+        ListenableBuilder(
+          listenable: _code,
+          builder: (context, _) => FilledButton(
+            onPressed: _sending || _code.text.trim().isEmpty ? null : _finish,
+            child: Text(l10n.syncFinishLogin),
+          ),
+        ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            TextButton(
+              onPressed: _sending ? null : controller.connect,
+              child: Text(l10n.syncOpenAgain),
+            ),
+            TextButton(
+              onPressed: _sending ? null : controller.cancelCode,
+              child: Text(l10n.syncCancelLogin),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _Panel extends StatelessWidget {
   const _Panel({required this.children, this.spacing = 12});
 

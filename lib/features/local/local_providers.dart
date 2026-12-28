@@ -14,9 +14,10 @@ final localStoreProvider = Provider<LocalStore>(
   (ref) => const PrefsLocalStore(),
 );
 
-/// Baixar e escolher o arquivo de backup. Nos testes, um falso.
+/// Baixar e escolher o arquivo de backup (a página no PWA, o sistema no
+/// app do iPhone). Nos testes, um falso.
 final backupFilesProvider = Provider<BackupFiles>(
-  (ref) => const BrowserBackupFiles(),
+  (ref) => platformBackupFiles(),
 );
 
 /// Todos os dados do usuário, carregados do aparelho.

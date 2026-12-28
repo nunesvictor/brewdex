@@ -16,6 +16,9 @@ const _excluded = [
   // os exporta).
   'lib/core/web/browser.dart',
   'lib/core/web/browser_web.dart',
+  // Só roda no app do iPhone (#193): as chamadas aos plugins. Quem escolhe
+  // entre ele e o navegador é testado com falsos.
+  'lib/core/platform/native.dart',
 ];
 
 void main(List<String> args) {

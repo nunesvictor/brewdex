@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:brewdex/core/web/browser_stub.dart';
 import 'package:brewdex/features/local/data/backup_files.dart';
@@ -16,10 +17,14 @@ class FakeBackupFiles implements BackupFiles {
 
   final saved = <String, String>{};
 
+  /// De onde saiu a folha do último [save].
+  Rect? origin;
+
   @override
-  Future<void> save(String name, String content) async {
+  Future<void> save(String name, String content, {Rect? origin}) async {
     if (failSave) throw StateError('sem permissão');
     saved[name] = content;
+    this.origin = origin;
   }
 
   @override

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:brewdex/core/chime.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/platform/screen.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
-import 'package:brewdex/core/web/browser.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
 import 'package:brewdex/core/widgets/menu_label.dart';
 import 'package:brewdex/core/widgets/number_sheet.dart';
@@ -97,7 +97,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     });
     _lastStep = currentGuideStep(_steps, 0);
     _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
-    keepScreenOn(on: true);
+    screenKeeper()(on: true);
     // Dentro do toque em "Começar": o iPhone só libera o som assim (#189).
     if (widget.setup.guide) unawaited(ref.read(chimeProvider).prepare());
   }
@@ -119,7 +119,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   void _halt() {
     _ticker?.cancel();
     _ticker = null;
-    keepScreenOn(on: false);
+    screenKeeper()(on: false);
   }
 
   void _restart() {

@@ -55,6 +55,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(files.saved.keys, ['brewdex-2026-11-28.json']);
+    // A folha do iPad sai do cartão do backup (#193).
+    expect(files.origin, isNotNull);
+    expect(files.origin!.isEmpty, isFalse);
     expect(
       decodeBackup(files.saved.values.single.codeUnits).data,
       grinderData(shots: 2),
