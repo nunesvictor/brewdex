@@ -4,6 +4,7 @@ import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/chime.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/live_activity.dart';
 import 'package:brewdex/core/platform/screen.dart';
 import 'package:brewdex/core/theme/app_fonts.dart';
 import 'package:brewdex/core/widgets/big_button.dart';
@@ -80,10 +81,17 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   /// mais no `dispose`, que as cancela.
   late final AlertNotifications _notifications;
 
+  /// A Live Activity do preparo (#205), lida no começo como as notificações.
+  late final LiveActivity _live;
+
+  /// A etapa da vez que a Live Activity mostra; `null` sem atividade.
+  int? _liveStep;
+
   @override
   void initState() {
     super.initState();
     _notifications = ref.read(alertNotificationsProvider);
+    _live = ref.read(liveActivityProvider);
   }
 
   /// A segunda colher do aviso duplo, depois que a primeira termina.
@@ -124,6 +132,36 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       unawaited(ref.read(chimeProvider).prepare());
       unawaited(_notifications.schedule(_startedAt!, _alertTexts()));
     }
+    if (_brewed) {
+      _liveStep = 0;
+      unawaited(_live.start(_liveBrew()));
+    }
+  }
+
+  /// As etapas com hora (as do cronômetro), para a Live Activity.
+  late final List<({GuideStep step, int at})> _timedSteps = [
+    for (final (:step, :at) in _steps)
+      if (at != null) (step: step, at: at),
+  ];
+
+  /// O que a Live Activity mostra (#205): os mesmos textos da etapa atual
+  /// (#209).
+  LiveBrew _liveBrew() {
+    final l10n = context.l10n;
+    final setup = widget.setup;
+    final target = _target;
+    return (
+      method: methodLabel(l10n, setup.method),
+      window: l10n.liveActivityWindow(
+        '${formatMinSec(target.min)}–${formatMinSec(target.max)}',
+      ),
+      startedAt: _startedAt!,
+      target: target,
+      steps: [
+        for (final (:step, :at) in _timedSteps)
+          (at: at, title: guideTitle(l10n, step, setup)),
+      ],
+    );
   }
 
   /// Um aviso com mais que isso de atraso passou com o app no fundo.
@@ -156,6 +194,11 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   /// voltar do fundo depois de vários avisos, toca só o último.
   void _tick() {
     setState(() {});
+    final live = _liveStep;
+    if (live != null) {
+      final now = _timedSteps.lastIndexWhere((s) => s.at <= _seconds);
+      if (now != live) unawaited(_live.update(_liveStep = now));
+    }
     var times = 0;
     while (_nextAlert < _alerts.length && _alerts[_nextAlert].at <= _seconds) {
       final alert = _alerts[_nextAlert++];
@@ -175,6 +218,10 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     _ticker = null;
     _echo?.cancel();
     unawaited(_notifications.cancel());
+    if (_liveStep != null) {
+      _liveStep = null;
+      unawaited(_live.end());
+    }
     screenKeeper()(on: false);
   }
 

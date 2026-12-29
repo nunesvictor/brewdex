@@ -640,5 +640,6 @@
   "freshTodayOnly": "hoje",
   "alertWindowStart": "Começou o período ideal",
   "alertWindowEnd": "Passou do período ideal",
-  "timerWindowUntil": "Período ideal até {time}"
+  "timerWindowUntil": "Período ideal até {time}",
+  "liveActivityWindow": "período ideal {range}"
 }

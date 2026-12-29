@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:brewdex/core/alert_notifications.dart';
+import 'package:brewdex/core/live_activity.dart';
 import 'package:brewdex/core/web/browser.dart' show PickedFile;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -152,5 +152,37 @@ Future<void> cancelAlerts() async {
     await _notifications.cancelAll();
   } on Object {
     // Sem o plugin, não havia o que cancelar.
+  }
+}
+
+/// O canal da Live Activity (#205), no AppDelegate.swift.
+const _liveActivity = MethodChannel('brewdex/live_activity');
+
+/// Abre a Live Activity do preparo (iOS 16.2+; abaixo, o lado nativo
+/// ignora).
+Future<void> startLiveActivity(LiveBrew brew) => _live('start', {
+  'method': brew.method,
+  'window': brew.window,
+  'startedAt': brew.startedAt.millisecondsSinceEpoch,
+  'windowMin': brew.target.min,
+  'windowMax': brew.target.max,
+  'steps': [
+    for (final (:at, :title) in brew.steps) {'at': at, 'title': title},
+  ],
+  'current': 0,
+});
+
+/// A etapa da vez mudou.
+Future<void> updateLiveActivity(int current) =>
+    _live('update', {'current': current});
+
+/// Fecha a Live Activity.
+Future<void> endLiveActivity() => _live('end', null);
+
+Future<void> _live(String method, Map<String, Object?>? arguments) async {
+  try {
+    await _liveActivity.invokeMethod<void>(method, arguments);
+  } on Object {
+    // Sem Live Activity, o cronômetro segue igual.
   }
 }
