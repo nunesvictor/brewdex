@@ -38,6 +38,9 @@ A fonte do BrewDex é um JSON no formato AltSource, o do AltStore:
 Uma vez só:
 1. No BariStore, em Opções → Sources, adicione a fonte.
 2. Instale o BrewDex por ela, por cima do app instalado. O bundle id é o mesmo, então os dados ficam.
+3. Permita de novo o desenvolvedor no iPhone: Ajustes → Geral → VPN e Gerenciamento de Dispositivos.
+
+Testado no iPhone em 2026-12-29: a fonte entrou, o app foi instalado por ela e os dados continuaram.
 
 Depois disso, cada release nova aparece nas atualizações.
 
