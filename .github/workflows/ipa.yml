@@ -1,12 +1,12 @@
 # Gera o app do iPhone (.ipa sem assinatura) de uma versão e o anexa à
-# release, para instalar à mão (iLoader ou SideStore), #192. Copiado do
+# release, para instalar à mão (iLoader, SideStore ou BariStore), #192. Copiado do
 # ipa.yml do iShinyDex.
 #
 # O PWA vem sempre primeiro: o Release chama este workflow em paralelo ao
 # Pages, sem bloqueá-lo. Se o build do iPhone falhar, o site sai igual.
 #
 # À mão (Actions → iOS (.ipa) → Run workflow), gera de novo o .ipa de uma tag
-# já publicada.
+# já publicada (e atualiza a fonte do BariStore, #201).
 #
 # A assinatura é feita na instalação, com o Apple ID de quem instala: o build
 # sai com --no-codesign. O sync do Dropbox usa a mesma App key do Pages (a
@@ -91,6 +91,7 @@ jobs:
       # pouco por ela de todo jeito, como no iShinyDex. À mão, sem release
       # (um branch), fica só o artifact.
       - name: Anexar à release
+        id: attach
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -103,9 +104,61 @@ jobs:
           for _ in $(seq 20); do
             if gh release view "$TAG" >/dev/null 2>&1; then
               gh release upload "$TAG" "brewdex-$TAG-ios.ipa" --clobber
+              echo "attached=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             sleep 30
           done
           echo "::error::A release $TAG não existe: rode o Release e gere o .ipa à mão."
+          exit 1
+
+      # A fonte do BariStore (#201): só depois do .ipa anexado, para nunca
+      # apontar para um arquivo que ainda não existe. O script vem do commit
+      # do próprio workflow (a main), e não da tag: assim, gerar de novo o
+      # .ipa de uma tag antiga também atualiza a fonte.
+      - uses: actions/checkout@v5
+        if: steps.attach.outputs.attached == 'true'
+        with:
+          path: workflow-ref
+          sparse-checkout: tool
+
+      # A fonte mora no branch `altsource`, fora da main protegida, num
+      # endereço que não muda:
+      # https://raw.githubusercontent.com/<repo>/altsource/altsource.json
+      - name: Atualizar a fonte do BariStore
+        if: steps.attach.outputs.attached == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ipa="$PWD/brewdex-$TAG-ios.ipa"
+          script="$PWD/workflow-ref/tool/altsource.py"
+          size=$(stat -f%z "$ipa")
+          dir="$RUNNER_TEMP/altsource"
+          # Duas releases ao mesmo tempo: a segunda refaz em cima da primeira.
+          for attempt in 1 2 3; do
+            rm -rf "$dir" && mkdir -p "$dir" && cd "$dir"
+            git init -q
+            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            if git fetch -q --depth=1 origin altsource; then
+              git checkout -q FETCH_HEAD
+            else
+              git checkout -q --orphan altsource
+            fi
+            python3 "$script" --tag "$TAG" --size "$size" \
+              --previous altsource.json --out altsource.json
+            git add altsource.json
+            if git diff --cached --quiet; then
+              echo "A fonte já estava em dia."
+              exit 0
+            fi
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "fonte: $TAG"
+            if git push -q origin HEAD:refs/heads/altsource; then
+              echo "Fonte: https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/altsource/altsource.json"
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "::error::Não deu para gravar a fonte do BariStore."
           exit 1

@@ -29,6 +29,8 @@ jobs:
       - run: flutter analyze
       - run: flutter test --coverage
       - run: dart run tool/check_coverage.dart
+      # Os scripts em Python (a fonte do BariStore, #201).
+      - run: python3 -m unittest discover -s tool -p '*_test.py'
 
   build:
     name: Build web

@@ -28,6 +28,24 @@ Com um Apple ID gratuito:
 - o app **vale 7 dias**: depois, reinstale pelo iLoader;
 - no máximo **3 apps** instalados por fora ficam ativos ao mesmo tempo (o iShinyDex conta).
 
+## Atualizações pelo BariStore (#201)
+O BariStore só avisa de versão nova para um app que veio de uma **fonte**. Instalado por link direto do `.ipa`, o app nunca aparece nas atualizações.
+
+A fonte do BrewDex é um JSON no formato AltSource, o do AltStore:
+
+    https://raw.githubusercontent.com/nunesvictor/brewdex/altsource/altsource.json
+
+Uma vez só:
+1. No BariStore, em Opções → Sources, adicione a fonte.
+2. Instale o BrewDex por ela, por cima do app instalado. O bundle id é o mesmo, então os dados ficam.
+
+Depois disso, cada release nova aparece nas atualizações.
+
+Como a fonte é mantida:
+- O `tool/altsource.py` monta o JSON. Ele guarda as 10 versões mais novas, da mais nova para a mais antiga, porque o BariStore lê só a primeira e a compara por semver.
+- O workflow **iOS (.ipa)** roda o script depois de anexar o `.ipa` à release, e grava o resultado no branch `altsource`, fora da `main`. Assim, a fonte nunca aponta para um arquivo que ainda não existe.
+- Se o `.ipa` de uma tag for gerado de novo, a entrada dela é trocada, sem ir para a frente da lista.
+
 ## Passar os dados do atalho para o app
 Os dados ficam em cada um, separados:
 1. No **atalho**, vá em Ajustes → Seus dados → Exportar backup.
