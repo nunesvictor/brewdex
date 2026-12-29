@@ -55,6 +55,40 @@ List<TimedStep> brewGuide(
   ],
 };
 
+/// Um aviso do cronômetro: aos `at` segundos, a colher `times` vezes.
+typedef TimerAlert = ({int at, int times});
+
+/// Os avisos do cronômetro, na ordem (#198). No coado e na prensa o roteiro
+/// é manual e se repete em todo preparo, então avisam com ou sem o guia:
+///   - as ações do meio: mexer aos 0:30 na prensa; despejar em círculos aos
+///     0:30 e deixar drenar aos 1:30 no coado;
+///   - o começo do período ideal ([target] `min`);
+///   - o fim dele (`max`), duas vezes: dali em diante, passou da hora.
+///
+/// Com o guia, cada troca de etapa também avisa (o "tampe e espere" da
+/// prensa; no espresso, só o guia avisa: a máquina conduz a extração). A
+/// etapa do 0:00 é a do "Começar", sem som.
+List<TimerAlert> timerAlerts(
+  BrewMethod method, {
+  required ({int min, int max}) target,
+  required bool guide,
+}) {
+  final times = <int, int>{
+    if (guide)
+      for (final (:at, step: _) in brewGuide(method, target: target))
+        if (at != null && at > 0) at: 1,
+    if (method.brewed) ...{
+      30: 1,
+      if (method == BrewMethod.pourOver) 90: 1,
+      target.min: 1,
+      target.max: 2,
+    },
+  };
+  return [
+    for (final at in times.keys.toList()..sort()) (at: at, times: times[at]!),
+  ];
+}
+
 /// A etapa da vez aos [seconds]: a última que já chegou na hora. Antes de
 /// começar, a primeira com hora.
 int currentGuideStep(List<TimedStep> steps, int seconds) {

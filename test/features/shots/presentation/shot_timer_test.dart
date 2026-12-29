@@ -8,6 +8,7 @@ import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:brewdex/core/widgets/number_sheet.dart';
 import 'package:brewdex/features/beans/presentation/bean_detail_page.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
+import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
 import 'package:brewdex/features/shots/presentation/shot_form_page.dart';
@@ -42,10 +43,11 @@ Future<MemoryLocalStore> open(
   WidgetTester tester,
   String location, {
   List<Locale> locales = const [portuguese],
+  BrewData? data,
 }) async {
   now = today;
   chime = FakeChime();
-  final store = storeWith(shotsData());
+  final store = storeWith(data ?? shotsData());
   await pumpFullApp(
     tester,
     store: store,
@@ -373,5 +375,81 @@ void main() {
       painter(method: method)
           .paint(Canvas(PictureRecorder()), const Size(300, 300));
     }
+  });
+
+  group('avisos sem o guia (#198)', () {
+    /// Já houve um preparo de [method]: o guia não abre sozinho.
+    BrewData brewedBefore(BrewMethod method) {
+      final data = shotsData();
+      return data.copyWith(
+        shots: [
+          ...data.shots,
+          Shot(
+            id: 'antes',
+            beanId: 'b2',
+            method: method,
+            doseGrams: 30,
+            yieldGrams: 450,
+            timeSeconds: 260,
+            createdAt: DateTime.utc(2026, 11, 26),
+          ),
+        ],
+      );
+    }
+
+    testWidgets('prensa: mexer, começo e fim (duas vezes) do período ideal', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.frenchPress),
+        data: brewedBefore(BrewMethod.frenchPress),
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '30');
+      await setRecipe(tester, ptText.pourOverWaterLabel, '450');
+      await tapText(tester, ptText.frenchPressStart);
+      expect(find.text(ptText.guidePourAll('450')), findsNothing);
+
+      await tester.tap(find.text(ptText.timerStart));
+      await wait(tester, 20);
+      expect((chime.prepared, chime.played), (1, 0));
+      await wait(tester, 10);
+      expect(chime.played, 1, reason: '0:30, mexer');
+      // O "tampe e espere" de 0:45 é só do guia.
+      await wait(tester, 20);
+      expect(chime.played, 1);
+      await wait(tester, 190);
+      expect(chime.played, 2, reason: '4:00, começo do período ideal');
+      await wait(tester, 60);
+      expect(chime.played, 3, reason: '5:00, fim do período ideal');
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(chime.played, 4, reason: 'o fim toca duas vezes');
+      await wait(tester, 120);
+      expect(chime.played, 4);
+      await tapText(tester, ptText.timerStop);
+    });
+
+    testWidgets('coado: círculos, drenar, começo e fim do período ideal', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.pourOver),
+        data: brewedBefore(BrewMethod.pourOver),
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '15');
+      await setRecipe(tester, ptText.pourOverWaterLabel, '250');
+      await tapText(tester, ptText.pourOverStart);
+
+      await tester.tap(find.text(ptText.timerStart));
+      for (final (seconds, played) in [(30, 1), (60, 2), (60, 3), (90, 4)]) {
+        await wait(tester, seconds);
+        expect(chime.played, played);
+      }
+      // Parar antes da segunda colher do fim: ela não toca.
+      await tapText(tester, ptText.timerStop);
+      await tester.pump(const Duration(seconds: 2));
+      expect(chime.played, 4);
+    });
   });
 }

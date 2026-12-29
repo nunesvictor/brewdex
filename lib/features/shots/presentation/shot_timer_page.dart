@@ -60,14 +60,24 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   DateTime? _stoppedAt;
   Timer? _ticker;
 
-  /// O guia (#145): as etapas, as de antes marcadas como feitas e a da vez
-  /// no último tique (para vibrar quando troca).
+  /// O guia (#145): as etapas e as de antes marcadas como feitas.
   late final List<TimedStep> _steps = brewGuide(
     widget.setup.method,
     target: _target,
   );
   final Set<int> _done = {};
-  int? _lastStep;
+
+  /// Os avisos (#198) e o próximo a tocar.
+  late final List<TimerAlert> _alerts = timerAlerts(
+    widget.setup.method,
+    target: _target,
+    guide: widget.setup.guide,
+  );
+  int _nextAlert = 0;
+
+  /// A segunda colher do aviso duplo, depois que a primeira termina.
+  Timer? _echo;
+  static const _echoDelay = Duration(milliseconds: 1200);
 
   /// Coado ou prensa: o tempo em m:ss, sem perguntar o rendimento.
   bool get _brewed => widget.setup.method.brewed;
@@ -95,30 +105,33 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       _startedAt = _now();
       _stoppedAt = null;
     });
-    _lastStep = currentGuideStep(_steps, 0);
+    _nextAlert = 0;
     _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
     screenKeeper()(on: true);
     // Dentro do toque em "Começar": o iPhone só libera o som assim (#189).
-    if (widget.setup.guide) unawaited(ref.read(chimeProvider).prepare());
+    if (_alerts.isNotEmpty) unawaited(ref.read(chimeProvider).prepare());
   }
 
-  /// Um tique: redesenha e, com o guia, avisa quando a etapa troca: a
-  /// colher na caneca (#189) e uma vibração leve (o iPhone ignora a
-  /// vibração).
+  /// Um tique: redesenha e toca o aviso que chegou (#189, #198): a colher
+  /// na caneca e uma vibração leve (o iPhone ignora a vibração). Se o app
+  /// voltar do fundo depois de vários avisos, toca só o último.
   void _tick() {
     setState(() {});
-    if (!widget.setup.guide) return;
-    final step = currentGuideStep(_steps, _seconds);
-    if (step != _lastStep) {
-      _lastStep = step;
-      ref.read(chimeProvider).play();
-      unawaited(HapticFeedback.mediumImpact());
+    var times = 0;
+    while (_nextAlert < _alerts.length && _alerts[_nextAlert].at <= _seconds) {
+      times = _alerts[_nextAlert++].times;
     }
+    if (times == 0) return;
+    final chime = ref.read(chimeProvider)..play();
+    unawaited(HapticFeedback.mediumImpact());
+    _echo?.cancel();
+    if (times > 1) _echo = Timer(_echoDelay, chime.play);
   }
 
   void _halt() {
     _ticker?.cancel();
     _ticker = null;
+    _echo?.cancel();
     screenKeeper()(on: false);
   }
 
