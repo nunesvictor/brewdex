@@ -88,7 +88,11 @@ jobs:
             codesign --force --sign - --entitlements "ios/$name/$name.entitlements" "$ext"
           done
           codesign --force --sign - --entitlements ios/Runner/Runner.entitlements "$app"
-          codesign -d --entitlements - "$app"
+          for signed in "$app"/PlugIns/*.appex "$app"; do
+            [ -e "$signed" ] || continue
+            echo "== $signed"
+            codesign -d --entitlements - "$signed"
+          done
 
       # Um .ipa é só um zip com o Runner.app dentro de uma pasta Payload/.
       - name: Empacotar .ipa
