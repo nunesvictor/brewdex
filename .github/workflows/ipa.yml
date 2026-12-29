@@ -102,6 +102,27 @@ jobs:
           zip -qry "brewdex-$TAG-ios.ipa" Payload
           ls -l "brewdex-$TAG-ios.ipa"
 
+      # Um build de teste (#205), sem release: o .ipa vai para o branch
+      # ipa-teste, para ter um link direto que o celular abre.
+      - name: Publicar o .ipa de teste
+        if: ${{ !startsWith(inputs.tag, 'v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/ipa-teste"
+          url="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          if git clone -q --depth 1 --branch ipa-teste "$url" "$dir"; then :; else
+            git init -q "$dir" && git -C "$dir" checkout -q --orphan ipa-teste
+            git -C "$dir" remote add origin "$url"
+          fi
+          cp "brewdex-$TAG-ios.ipa" "$dir/brewdex-teste.ipa"
+          cd "$dir"
+          git add -A
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -q -m "ipa de teste: $TAG ($GITHUB_SHA)"
+          git push -q origin HEAD:refs/heads/ipa-teste
+          echo "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/ipa-teste/brewdex-teste.ipa"
+
       # Também como artifact da execução: dá para testar o build de um
       # branch antes da release.
       - uses: actions/upload-artifact@v4
