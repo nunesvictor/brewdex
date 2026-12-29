@@ -70,6 +70,10 @@ Future<void> prepareChime(String asset) async {
         ),
       ),
     );
+    // O padrão (release) descarta o som no stop(), e o playChime para antes
+    // de tocar: a colher nunca tocava (#208). No stop, volta ao começo e
+    // guarda o som.
+    await player.setReleaseMode(ReleaseMode.stop);
     // O AssetSource já parte de assets/.
     await player.setSource(AssetSource(asset.replaceFirst('assets/', '')));
   } on Object {
