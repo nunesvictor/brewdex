@@ -3381,5 +3381,7 @@
   "alertWindowStart": "The ideal window has started",
   "@alertWindowStart": {"description": "Notificação de um aviso do cronômetro, no app do iPhone (#204)."},
   "alertWindowEnd": "Past the ideal window",
-  "@alertWindowEnd": {"description": "Notificação de um aviso do cronômetro, no app do iPhone (#204)."}
+  "@alertWindowEnd": {"description": "Notificação de um aviso do cronômetro, no app do iPhone (#204)."},
+  "timerWindowUntil": "Ideal window until {time}",
+  "@timerWindowUntil": {"description": "Embaixo do cronômetro na última etapa do coado e da prensa (#209).", "placeholders": {"time": {"type": "String"}}}
 }
