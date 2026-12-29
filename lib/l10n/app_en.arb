@@ -3383,5 +3383,7 @@
   "alertWindowEnd": "Past the ideal window",
   "@alertWindowEnd": {"description": "Notificação de um aviso do cronômetro, no app do iPhone (#204)."},
   "timerWindowUntil": "Ideal window until {time}",
-  "@timerWindowUntil": {"description": "Embaixo do cronômetro na última etapa do coado e da prensa (#209).", "placeholders": {"time": {"type": "String"}}}
+  "@timerWindowUntil": {"description": "Embaixo do cronômetro na última etapa do coado e da prensa (#209).", "placeholders": {"time": {"type": "String"}}},
+  "liveActivityWindow": "ideal window {range}",
+  "@liveActivityWindow": {"description": "Na Live Activity do app do iPhone, embaixo da barra (#205).", "placeholders": {"range": {"type": "String"}}}
 }

@@ -4,6 +4,7 @@ import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/chime.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
+import 'package:brewdex/core/live_activity.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/coffee_art.dart';
 import 'package:brewdex/core/widgets/number_sheet.dart';
@@ -62,6 +63,22 @@ class FakeNotifications extends AlertNotifications {
 
 FakeNotifications notifications = FakeNotifications();
 
+/// A Live Activity (#205), anotada: o que abriu, as etapas e o fim.
+class FakeLiveActivity extends LiveActivity {
+  final calls = <Object>[];
+
+  @override
+  Future<void> start(LiveBrew brew) async => calls.add(brew);
+
+  @override
+  Future<void> update(int current) async => calls.add(current);
+
+  @override
+  Future<void> end() async => calls.add('end');
+}
+
+FakeLiveActivity live = FakeLiveActivity();
+
 Future<MemoryLocalStore> open(
   WidgetTester tester,
   String location, {
@@ -73,6 +90,7 @@ Future<MemoryLocalStore> open(
   now = today;
   chime = FakeChime();
   notifications = FakeNotifications(isActive: native);
+  live = FakeLiveActivity();
   final store = storeWith(data ?? shotsData());
   await pumpFullApp(
     tester,
@@ -85,6 +103,7 @@ Future<MemoryLocalStore> open(
       newIdProvider.overrideWithValue(() => 'novo'),
       chimeProvider.overrideWithValue(chime),
       alertNotificationsProvider.overrideWithValue(notifications),
+      liveActivityProvider.overrideWithValue(live),
     ],
   );
   return store;
@@ -640,6 +659,79 @@ void main() {
     test('em inglês', () {
       expect(enText.alertWindowStart, 'The ideal window has started');
       expect(enText.alertWindowEnd, 'Past the ideal window');
+    });
+  });
+
+  group('Live Activity (#205)', () {
+    testWidgets('prensa: abre no "Começar", segue as etapas e fecha', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.frenchPress),
+        native: true,
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '30');
+      await tapOn(tester, find.text(ptText.pourOverUseSuggestion('450')));
+      await tapText(tester, ptText.guideStartWith);
+      expect(live.calls, isEmpty);
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+
+      final brew = live.calls.single as LiveBrew;
+      expect(brew.method, ptText.methodFrenchPress);
+      expect(brew.window, ptText.liveActivityWindow('4:00–5:00'));
+      expect(brew.startedAt, today);
+      expect(brew.target, (min: 240, max: 300));
+      expect(brew.steps, [
+        (at: 0, title: ptText.guidePourAll('450')),
+        (at: 30, title: ptText.guideStir),
+        (at: 45, title: ptText.guideSteep('4:00')),
+        (at: 240, title: ptText.guidePlunge),
+      ]);
+
+      // Uma atualização por troca de etapa, mesmo pulando uma (o app
+      // voltando do fundo).
+      await wait(tester, 10);
+      await wait(tester, 25);
+      await wait(tester, 230);
+      await tapText(tester, ptText.timerStop);
+      expect(live.calls.skip(1), [1, 3, 'end']);
+    });
+
+    testWidgets('recomeçar fecha e o "Começar" abre de novo', (tester) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.pourOver),
+        native: true,
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '15');
+      await setRecipe(tester, ptText.pourOverWaterLabel, '250');
+      await tapText(tester, ptText.guideStartWith);
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+      await tapText(tester, ptText.timerRestart);
+      expect(live.calls.skip(1), ['end']);
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+      expect(live.calls.last, isA<LiveBrew>());
+      // Fechar o cronômetro também fecha a atividade.
+      await tester.tap(find.byTooltip(ptText.actionClose));
+      await tester.pumpAndSettle();
+      expect(live.calls.last, 'end');
+    });
+
+    testWidgets('espresso: sem Live Activity', (tester) async {
+      await open(tester, Routes.newShot('b1'), native: true);
+      await tapText(tester, ptText.shotStart);
+      await tester.tap(find.text(ptText.timerStart));
+      await wait(tester, 30);
+      await tapText(tester, ptText.timerStop);
+      expect(live.calls, isEmpty);
+    });
+
+    test('em inglês', () {
+      expect(enText.liveActivityWindow('4:00–5:00'), 'ideal window 4:00–5:00');
     });
   });
 }

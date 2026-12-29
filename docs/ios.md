@@ -67,6 +67,7 @@ O que no PWA depende da página do Safari ganha um equivalente nativo no app (#1
 | Som do guia | Web Audio | `audioplayers`, categoria "playback": toca até no silencioso |
 | Login do Dropbox | Sai e volta para a página | Abre fora do app (`url_launcher`); o Dropbox mostra um código, que a pessoa cola no app |
 | Avisos do cronômetro com o app no fundo | Não tocam (o Safari congela a página) | Notificações locais (`flutter_local_notifications`) agendadas no "Começar", com a colher como som; com o app aberto, só a colher do app (#204). Seguem a chave do silencioso |
+| Preparo em andamento na tela bloqueada | Não há | Live Activity (extensão `ios/BrewTimer`, iOS 16.2+): o relógio e a barra andam sozinhos; o destaque da etapa muda quando o app está aberto (#205) |
 | Voltar | Histórico do navegador | Gesto de voltar do iOS (a animação Cupertino do tema) |
 
 O `native.dart` só chama os plugins, e fica fora da cobertura como o `browser_web.dart`. Quem escolhe entre os dois (`BackupFiles`, `Chime`, `screenKeeper`, `Browser`) recebe as funções por parâmetro e é testado com falsos.
@@ -77,3 +78,16 @@ O `tool/icon/generate_icons.py` gera os dois de uma vez:
 - o claro, para o app: `ios/Runner/Assets.xcassets/AppIcon.appiconset/`, nos tamanhos do `Contents.json`.
 
 O ícone do app não tem canal alfa: a Apple recusa ícone com transparência.
+
+## A Live Activity (#205)
+O cronômetro do coado e da prensa aparece na tela bloqueada e na Dynamic Island enquanto corre.
+
+- **A extensão.** `ios/BrewTimer` é uma extensão de widget (WidgetKit + ActivityKit), adicionada ao projeto pelo `tool/ios_add_brew_timer.rb`.
+  - `ios/Runner/BrewTimerAttributes.swift` (nos dois alvos) diz o que ela recebe: o método, o período ideal, a hora do "Começar" e as etapas.
+- **O canal.** O app fala com ela pelo canal `brewdex/live_activity` (no `AppDelegate.swift`), com `start`, `update` e `end`.
+  - No Dart, o `LiveActivity` (`core/live_activity.dart`) faz as chamadas, que ficam no `core/platform/native.dart`.
+  - Os textos saem do Dart, nas duas línguas.
+- **Sem servidor de push.** O app só muda o conteúdo enquanto está aberto. O relógio (`Text(timerInterval:)`) e a barra (`ProgressView(timerInterval:)`) o iOS desenha sozinho. Por isso a atividade mostra todas as etapas com a hora.
+- **Abrindo do zero,** o app fecha uma atividade que tenha sobrado.
+- **A assinatura.** O `ipa.yml` assina o app e a extensão ad hoc com as entitlements (hoje vazias) antes de empacotar, e o BariStore assina de novo ao instalar. Testado no iPhone com a conta gratuita em 2026-12-29.
+- **O App Group.** Um widget que leia dados do app precisaria de um App Group. O BariStore registra o grupo com outro nome e grava o nome real na chave `ALTAppGroups` do `Info.plist`, então o código tem que ler o nome dali. Ver nunesvictor/ishinydex#340.

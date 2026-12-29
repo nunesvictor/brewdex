@@ -5,6 +5,9 @@
 	<!-- Categoria do app (como no iShinyDex, frontend#443): a Biblioteca de
 	     Apps agrupa por ela; sem a chave, o app instalado por fora cai num
 	     grupo com o nome de quem assina. -->
+	<!-- O preparo em andamento como Live Activity (#205). -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.food-and-drink</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
