@@ -66,6 +66,7 @@ O que no PWA depende da página do Safari ganha um equivalente nativo no app (#1
 | Tela acesa no cronômetro | Wake Lock da página | `wakelock_plus` |
 | Som do guia | Web Audio | `audioplayers`, categoria "playback": toca até no silencioso |
 | Login do Dropbox | Sai e volta para a página | Abre fora do app (`url_launcher`); o Dropbox mostra um código, que a pessoa cola no app |
+| Avisos do cronômetro com o app no fundo | Não tocam (o Safari congela a página) | Notificações locais (`flutter_local_notifications`) agendadas no "Começar", com a colher como som; com o app aberto, só a colher do app (#204). Seguem a chave do silencioso |
 | Voltar | Histórico do navegador | Gesto de voltar do iOS (a animação Cupertino do tema) |
 
 O `native.dart` só chama os plugins, e fica fora da cobertura como o `browser_web.dart`. Quem escolhe entre os dois (`BackupFiles`, `Chime`, `screenKeeper`, `Browser`) recebe as funções por parâmetro e é testado com falsos.

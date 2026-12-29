@@ -18,6 +18,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 | v1.0.4 | lançada em 2026-12-27 (a colher na caneca a cada troca de etapa do guia); falta o teste no iPhone | [v1.0.4.md](v1.0.4.md) |
 | v1.1.0 | lançada em 2026-12-28: o app do iPhone (.ipa em cada release, com o ícone claro) e os equivalentes nativos; falta o teste no iPhone | [v1.1.0.md](v1.1.0.md) |
 | v1.1.1 | lançada em 2026-12-29: os avisos do coado e da prensa, com ou sem o guia | [v1.1.1.md](v1.1.1.md) |
+| v1.2.0 | em andamento: no app do iPhone, os avisos do cronômetro como notificações e o teste da Live Activity | [v1.2.0.md](v1.2.0.md) |
 | v1.0.3 | lançada em 2026-12-27 (o carimbo diz "curto" ou "longo" no lugar de "fora do estilo"); falta o teste no aparelho | [v1.0.3.md](v1.0.3.md) |
 | v1.0.2 | lançada em 2026-12-25 (o botão flutuante encolhe na rolagem; a barra flutuante da `v1.0.2-beta.1` foi testada e revertida); falta o teste no aparelho | [v1.0.2.md](v1.0.2.md) |
 | v1.0.1 | lançada em 2026-12-24 (ajustes do teste da v1.0 no aparelho: cartão do grão, régua dos números com a faixa do alvo, regra dos campos, ícone novo); falta o teste no aparelho | [v1.0.1.md](v1.0.1.md) |

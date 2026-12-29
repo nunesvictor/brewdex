@@ -3377,5 +3377,9 @@
   "freshTodayOnly": "today",
   "@freshTodayOnly": {
     "description": "O nome do ponto de hoje na curva pela abertura, sem os dias: a frase embaixo já diz há quanto tempo está aberto."
-  }
+  },
+  "alertWindowStart": "The ideal window has started",
+  "@alertWindowStart": {"description": "Notificação de um aviso do cronômetro, no app do iPhone (#204)."},
+  "alertWindowEnd": "Past the ideal window",
+  "@alertWindowEnd": {"description": "Notificação de um aviso do cronômetro, no app do iPhone (#204)."}
 }
