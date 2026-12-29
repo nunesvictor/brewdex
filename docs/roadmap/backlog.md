@@ -35,8 +35,7 @@ Do levantamento de 2026-12-29, feito depois que o app passou a ser instalado e a
 | Ideia | Notas |
 | --- | --- |
 | Ações rápidas no ícone | `quick_actions`: "Nova extração" com o último grão, no toque longo no ícone. Barato, só Flutter. |
-| Widget | "Quanto resta do pacote" ou "último café", na tela de início e na bloqueada (`home_widget` + WidgetKit + App Group). Depende do teste do App Group no BariStore (#205). |
-| Login do Dropbox voltando ao app | Um esquema de URL próprio (`brewdex://`) no lugar de colar o código (#193). Precisa cadastrar o endereço de volta no console do Dropbox. |
+| Widget | "Quanto resta do pacote" ou "último café", na tela de início e na bloqueada (`home_widget` + WidgetKit + App Group). O App Group funciona pelo BariStore lendo o nome real da chave `ALTAppGroups` (#205; nunesvictor/ishinydex#340). |
 | Atalhos da Siri e Botão de Ação | App Intents em Swift: "Começar uma prensa" sem abrir o app. Ganho pequeno no BrewDex. |
 | Backup pelo "Abrir com" e pasta no Arquivos | Abrir o `.json` do backup direto no app e deixar a pasta do app visível no Arquivos. Pequeno. |
 
