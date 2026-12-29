@@ -68,6 +68,7 @@ Future<MemoryLocalStore> open(
   List<Locale> locales = const [portuguese],
   BrewData? data,
   bool native = false,
+  Size size = compactSize,
 }) async {
   now = today;
   chime = FakeChime();
@@ -78,6 +79,7 @@ Future<MemoryLocalStore> open(
     store: store,
     location: location,
     locales: locales,
+    size: size,
     overrides: [
       clockProvider.overrideWithValue(() => now),
       newIdProvider.overrideWithValue(() => 'novo'),
@@ -422,6 +424,83 @@ void main() {
         ],
       );
     }
+
+    /// O texto embaixo do cronômetro (#209): a etapa e a linha menor.
+    void expectStep(String now, String? next) {
+      expect(find.text(now), findsOneWidget);
+      if (next != null) expect(find.text(next), findsOneWidget);
+    }
+
+    for (final size in [compactSize, expandedSize]) {
+      testWidgets('prensa: a etapa atual embaixo do cronômetro (#209, $size)', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          Routes.newShot('b2', method: BrewMethod.frenchPress),
+          data: brewedBefore(BrewMethod.frenchPress),
+          size: size,
+        );
+        await setRecipe(tester, ptText.pourOverDoseLabel, '30');
+        await setRecipe(tester, ptText.pourOverWaterLabel, '450');
+        await tapText(tester, ptText.frenchPressStart);
+        // Antes do "Começar", a receita.
+        expect(find.text(ptText.timerFrenchPressHint('30', '450')), findsOne);
+        await tester.tap(find.text(ptText.timerStart));
+        await tester.pump();
+
+        expectStep(ptText.guidePourAll('450'), '0:30 · ${ptText.guideStir}');
+        expect(
+          find.text(ptText.timerFrenchPressHint('30', '450')),
+          findsNothing,
+        );
+        await wait(tester, 30);
+        expectStep(ptText.guideStir, '0:45 · ${ptText.guideSteep('4:00')}');
+        await wait(tester, 50);
+        expectStep(ptText.guideSteep('4:00'), '4:00 · ${ptText.guidePlunge}');
+        await wait(tester, 160);
+        expectStep(ptText.guidePlunge, ptText.timerWindowUntil('5:00'));
+        await wait(tester, 60);
+        expectStep(ptText.alertWindowEnd, null);
+        expect(find.text(ptText.guidePlunge), findsNothing);
+        expect(find.textContaining(ptText.timerWindowUntil('')), findsNothing);
+
+        // Parado, sai a etapa.
+        await tapText(tester, ptText.timerStop);
+        expect(find.text(ptText.alertWindowEnd), findsNothing);
+      });
+    }
+
+    testWidgets('coado: a etapa atual embaixo do cronômetro (#209)', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.pourOver),
+        data: brewedBefore(BrewMethod.pourOver),
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '15');
+      await setRecipe(tester, ptText.pourOverWaterLabel, '250');
+      await tapText(tester, ptText.pourOverStart);
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+
+      expectStep(
+        ptText.guideBloom('30'),
+        '0:30 · ${ptText.guidePourCircles('250')}',
+      );
+      await wait(tester, 65);
+      expectStep(ptText.guidePourCircles('250'), '1:30 · ${ptText.guideDrain}');
+      await wait(tester, 96);
+      expectStep(ptText.guideDrain, ptText.timerWindowUntil('4:00'));
+      await wait(tester, 84);
+      expectStep(ptText.alertWindowEnd, null);
+      await tapText(tester, ptText.timerStop);
+    });
+
+    test('a etapa atual em inglês (#209)', () {
+      expect(enText.timerWindowUntil('4:00'), 'Ideal window until 4:00');
+    });
 
     testWidgets('prensa: mexer, começo e fim (duas vezes) do período ideal', (
       tester,

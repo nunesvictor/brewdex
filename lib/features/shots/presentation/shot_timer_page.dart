@@ -291,6 +291,53 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     super.dispose();
   }
 
+  /// Sem o guia, no coado e na prensa em andamento (#209): o que fazer
+  /// agora, em destaque, e a próxima etapa com a hora. Na última, até quando
+  /// vai o período ideal; depois dele, só o aviso de que passou.
+  Widget _stepNow(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final setup = widget.setup;
+    final seconds = _seconds;
+    final past = seconds >= _target.max;
+    final now = currentGuideStep(_steps, seconds);
+    final next = now + 1 < _steps.length ? _steps[now + 1] : null;
+    final hint = switch (next) {
+      _ when past => null,
+      (:final step, :final at?) =>
+        '${formatMinSec(at)} · ${guideTitle(l10n, step, setup)}',
+      _ => l10n.timerWindowUntil(formatMinSec(_target.max)),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        spacing: 4,
+        children: [
+          Text(
+            past
+                ? l10n.alertWindowEnd
+                : guideTitle(l10n, _steps[now].step, setup),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: past ? scheme.error : scheme.onSurface,
+            ),
+          ),
+          if (hint != null)
+            Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: AppFonts.numbers(theme.textTheme.bodyLarge)?.copyWith(
+                fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w400,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -397,7 +444,10 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
                   const SizedBox(height: 10),
                   if (guide)
                     Expanded(child: _guide(l10n))
-                  else ...[
+                  else if (_brewed && _running) ...[
+                    _stepNow(l10n),
+                    const Spacer(),
+                  ] else ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Text(

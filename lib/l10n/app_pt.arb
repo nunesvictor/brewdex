@@ -639,5 +639,6 @@
   "labelFinished": "acabou em {date}",
   "freshTodayOnly": "hoje",
   "alertWindowStart": "Começou o período ideal",
-  "alertWindowEnd": "Passou do período ideal"
+  "alertWindowEnd": "Passou do período ideal",
+  "timerWindowUntil": "Período ideal até {time}"
 }
