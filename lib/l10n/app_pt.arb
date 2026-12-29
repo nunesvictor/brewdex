@@ -637,5 +637,7 @@
   "bagNoWeight": "Sem peso",
   "shotDeleteBody": "A avaliação e o comentário vão junto. Não dá para desfazer.",
   "labelFinished": "acabou em {date}",
-  "freshTodayOnly": "hoje"
+  "freshTodayOnly": "hoje",
+  "alertWindowStart": "Começou o período ideal",
+  "alertWindowEnd": "Passou do período ideal"
 }

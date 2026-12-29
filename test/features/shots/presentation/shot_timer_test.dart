@@ -1,5 +1,6 @@
 import 'dart:ui' show PictureRecorder;
 
+import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/chime.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/ids.dart';
@@ -39,14 +40,38 @@ class FakeChime extends Chime {
 
 FakeChime chime = FakeChime();
 
+/// As notificações do app do iPhone (#204), anotadas. [active] como no
+/// aparelho; falso, como no PWA.
+class FakeNotifications extends AlertNotifications {
+  FakeNotifications({this.isActive = false});
+
+  final bool isActive;
+  final scheduled = <(DateTime, List<AlertNotification>)>[];
+  int cancelled = 0;
+
+  @override
+  bool get active => isActive;
+
+  @override
+  Future<void> schedule(DateTime start, List<AlertNotification> alerts) async =>
+      scheduled.add((start, alerts));
+
+  @override
+  Future<void> cancel() async => cancelled++;
+}
+
+FakeNotifications notifications = FakeNotifications();
+
 Future<MemoryLocalStore> open(
   WidgetTester tester,
   String location, {
   List<Locale> locales = const [portuguese],
   BrewData? data,
+  bool native = false,
 }) async {
   now = today;
   chime = FakeChime();
+  notifications = FakeNotifications(isActive: native);
   final store = storeWith(data ?? shotsData());
   await pumpFullApp(
     tester,
@@ -57,6 +82,7 @@ Future<MemoryLocalStore> open(
       clockProvider.overrideWithValue(() => now),
       newIdProvider.overrideWithValue(() => 'novo'),
       chimeProvider.overrideWithValue(chime),
+      alertNotificationsProvider.overrideWithValue(notifications),
     ],
   );
   return store;
@@ -450,6 +476,91 @@ void main() {
       await tapText(tester, ptText.timerStop);
       await tester.pump(const Duration(seconds: 2));
       expect(chime.played, 4);
+    });
+  });
+
+  group('notificações no app do iPhone (#204)', () {
+    testWidgets('o "Começar" agenda os avisos, com o texto de cada um', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.frenchPress),
+        native: true,
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '30');
+      await tapOn(tester, find.text(ptText.pourOverUseSuggestion('450')));
+      await tapText(tester, ptText.guideStartWith);
+      expect(notifications.scheduled, isEmpty);
+
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+
+      final (start, alerts) = notifications.scheduled.single;
+      expect(start, today);
+      final method = ptText.methodFrenchPress;
+      expect(
+        [for (final a in alerts) (a.after.inSeconds, a.title, a.body, a.twice)],
+        [
+          (30, '$method · 0:30', ptText.guideStir, false),
+          (45, '$method · 0:45', ptText.guideSteep('4:00'), false),
+          (240, '$method · 4:00', ptText.guidePlunge, false),
+          (300, '$method · 5:00', ptText.alertWindowEnd, true),
+        ],
+      );
+
+      // Voltando do fundo depois do 4:00, a colher não repete o aviso: a
+      // notificação já tocou. Um aviso na hora toca normalmente.
+      await wait(tester, 30);
+      expect(chime.played, 1);
+      await wait(tester, 230);
+      expect(chime.played, 1);
+      await wait(tester, 40);
+      expect(chime.played, 2);
+
+      await tapText(tester, ptText.timerStop);
+      expect(notifications.cancelled, greaterThanOrEqualTo(1));
+    });
+
+    testWidgets('coado: o começo do período ideal tem texto próprio', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.pourOver),
+        native: true,
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '15');
+      await setRecipe(tester, ptText.pourOverWaterLabel, '250');
+      await tapText(tester, ptText.guideStartWith);
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+
+      final (_, alerts) = notifications.scheduled.single;
+      expect(
+        [for (final a in alerts) a.body],
+        [
+          ptText.guidePourCircles('250'),
+          ptText.guideDrain,
+          ptText.alertWindowStart,
+          ptText.alertWindowEnd,
+        ],
+      );
+      await tapText(tester, ptText.timerStop);
+    });
+
+    testWidgets('espresso sem o guia: nada a agendar', (tester) async {
+      await open(tester, Routes.newShot('b1'), native: true);
+      await tapText(tester, ptText.shotStart);
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+      expect(notifications.scheduled, isEmpty);
+      await tapText(tester, ptText.timerStop);
+    });
+
+    test('em inglês', () {
+      expect(enText.alertWindowStart, 'The ideal window has started');
+      expect(enText.alertWindowEnd, 'Past the ideal window');
     });
   });
 }

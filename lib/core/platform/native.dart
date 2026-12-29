@@ -3,9 +3,12 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/web/browser.dart' show PickedFile;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:timezone/timezone.dart' as tz;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 // O app do iPhone (#193): o que no PWA é da página do Safari
@@ -81,4 +84,69 @@ void playChime() {
   unawaited(
     player.stop().then((_) => player.resume()).catchError((Object _) {}),
   );
+}
+
+final _notifications = FlutterLocalNotificationsPlugin();
+var _notificationsReady = false;
+
+/// Agenda os avisos do cronômetro como notificações locais (#204). A
+/// permissão é pedida aqui, no primeiro "Começar" com avisos; recusada, o
+/// cronômetro segue como antes. Com o app aberto, a notificação não aparece
+/// (presentAlert/Sound falsos): quem toca é a colher do app. O som é a
+/// colher do bundle (ios/Runner/Sounds), duas vezes no fim.
+Future<void> scheduleAlerts(
+  DateTime start,
+  List<AlertNotification> alerts,
+) async {
+  try {
+    if (!_notificationsReady) {
+      await _notifications.initialize(
+        settings: const InitializationSettings(
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
+        ),
+      );
+      _notificationsReady = true;
+    }
+    final granted = await _notifications
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, sound: true);
+    if (granted != true) return;
+    await _notifications.cancelAll();
+    for (final (id, alert) in alerts.indexed) {
+      await _notifications.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.from(start.add(alert.after), tz.UTC),
+        notificationDetails: NotificationDetails(
+          iOS: DarwinNotificationDetails(
+            presentAlert: false,
+            presentBanner: false,
+            presentList: false,
+            presentSound: false,
+            sound: alert.twice ? 'colher-2x.caf' : 'colher.caf',
+            interruptionLevel: InterruptionLevel.timeSensitive,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: alert.title,
+        body: alert.body,
+      );
+    }
+  } on Object {
+    // Sem notificação, o cronômetro segue com a colher do app aberto.
+  }
+}
+
+/// Cancela os avisos que ainda não tocaram.
+Future<void> cancelAlerts() async {
+  try {
+    await _notifications.cancelAll();
+  } on Object {
+    // Sem o plugin, não havia o que cancelar.
+  }
 }

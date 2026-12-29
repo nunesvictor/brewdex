@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/chime.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
@@ -75,6 +76,16 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   );
   int _nextAlert = 0;
 
+  /// Os avisos como notificações (#204), lidos no começo: o `ref` não vale
+  /// mais no `dispose`, que as cancela.
+  late final AlertNotifications _notifications;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifications = ref.read(alertNotificationsProvider);
+  }
+
   /// A segunda colher do aviso duplo, depois que a primeira termina.
   Timer? _echo;
   static const _echoDelay = Duration(milliseconds: 1200);
@@ -109,7 +120,35 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
     screenKeeper()(on: true);
     // Dentro do toque em "Começar": o iPhone só libera o som assim (#189).
-    if (_alerts.isNotEmpty) unawaited(ref.read(chimeProvider).prepare());
+    if (_alerts.isNotEmpty) {
+      unawaited(ref.read(chimeProvider).prepare());
+      unawaited(_notifications.schedule(_startedAt!, _alertTexts()));
+    }
+  }
+
+  /// Um aviso com mais que isso de atraso passou com o app no fundo.
+  static const _late = 2;
+
+  /// O texto de cada aviso, para a notificação (#204): o método e a hora no
+  /// título; no texto, a etapa do guia daquela hora ou, sem etapa, o
+  /// começo ou o fim do período ideal.
+  List<AlertNotification> _alertTexts() {
+    final l10n = context.l10n;
+    final setup = widget.setup;
+    final method = methodLabel(l10n, setup.method);
+    return [
+      for (final (:at, :times) in _alerts)
+        (
+          after: Duration(seconds: at),
+          title: '$method · ${formatMinSec(at)}',
+          body: switch (_steps.where((s) => s.at == at).firstOrNull) {
+            _ when times > 1 => l10n.alertWindowEnd,
+            (:final step, at: _)? => guideTitle(l10n, step, setup),
+            null => l10n.alertWindowStart,
+          },
+          twice: times > 1,
+        ),
+    ];
   }
 
   /// Um tique: redesenha e toca o aviso que chegou (#189, #198): a colher
@@ -119,7 +158,10 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     setState(() {});
     var times = 0;
     while (_nextAlert < _alerts.length && _alerts[_nextAlert].at <= _seconds) {
-      times = _alerts[_nextAlert++].times;
+      final alert = _alerts[_nextAlert++];
+      // Passou com o app no fundo: a notificação já tocou (#204).
+      if (_notifications.active && alert.at < _seconds - _late) continue;
+      times = alert.times;
     }
     if (times == 0) return;
     final chime = ref.read(chimeProvider)..play();
@@ -132,6 +174,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     _ticker?.cancel();
     _ticker = null;
     _echo?.cancel();
+    unawaited(_notifications.cancel());
     screenKeeper()(on: false);
   }
 
