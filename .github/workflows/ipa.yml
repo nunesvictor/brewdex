@@ -71,6 +71,25 @@ jobs:
             --dart-define=APP_VERSION="$TAG" \
             --dart-define=DROPBOX_APP_KEY="${DROPBOX_APP_KEY:-}"
 
+      # Com uma extensão (a Live Activity, #205), as entitlements (o App
+      # Group) precisam estar no binário: sem assinatura nenhuma, quem
+      # instala (BariStore, SideStore) não sabe que o app usa um App Group.
+      # Uma assinatura ad hoc só as grava; quem instala assina de novo.
+      - name: Gravar as entitlements
+        if: hashFiles('ios/Runner/Runner.entitlements') != ''
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          for framework in "$app"/Frameworks/*; do
+            codesign --force --sign - "$framework"
+          done
+          for ext in "$app"/PlugIns/*.appex; do
+            [ -e "$ext" ] || continue
+            name=$(basename "$ext" .appex)
+            codesign --force --sign - --entitlements "ios/$name/$name.entitlements" "$ext"
+          done
+          codesign --force --sign - --entitlements ios/Runner/Runner.entitlements "$app"
+          codesign -d --entitlements - "$app"
+
       # Um .ipa é só um zip com o Runner.app dentro de uma pasta Payload/.
       - name: Empacotar .ipa
         run: |
@@ -116,8 +135,19 @@ jobs:
       # apontar para um arquivo que ainda não existe. O script vem do commit
       # do próprio workflow (a main), e não da tag: assim, gerar de novo o
       # .ipa de uma tag antiga também atualiza a fonte.
+      # Só versões (vX.Y.Z): um .ipa de teste numa release à parte não entra
+      # na fonte.
+      - name: É uma versão?
+        id: version
+        run: |
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$TAG não é uma versão: a fonte do BariStore fica como está."
+          fi
+
       - uses: actions/checkout@v5
-        if: steps.attach.outputs.attached == 'true'
+        if: steps.attach.outputs.attached == 'true' && steps.version.outputs.ok == 'true'
         with:
           path: workflow-ref
           sparse-checkout: tool
@@ -126,7 +156,7 @@ jobs:
       # endereço que não muda:
       # https://raw.githubusercontent.com/<repo>/altsource/altsource.json
       - name: Atualizar a fonte do BariStore
-        if: steps.attach.outputs.attached == 'true'
+        if: steps.attach.outputs.attached == 'true' && steps.version.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
