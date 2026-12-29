@@ -1,0 +1,36 @@
+{
+  "name": "BrewDex",
+  "identifier": "dev.nunesvictor.brewdex.source",
+  "subtitle": "O app do iPhone do BrewDex",
+  "iconURL": "https://raw.githubusercontent.com/nunesvictor/brewdex/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+  "website": "https://github.com/nunesvictor/brewdex",
+  "tintColor": "#C08043",
+  "apps": [
+    {
+      "name": "BrewDex",
+      "bundleIdentifier": "dev.nunesvictor.brewdex",
+      "developerName": "Victor Nunes",
+      "subtitle": "O diário do seu café",
+      "localizedDescription": "O diário do seu café: grãos, moedores, extrações e o ajuste da receita, do espresso ao coado e à prensa francesa. Os dados ficam no aparelho; o sync pelo Dropbox é opcional.",
+      "iconURL": "https://raw.githubusercontent.com/nunesvictor/brewdex/main/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png",
+      "tintColor": "#C08043",
+      "category": "lifestyle",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "1.1.1",
+          "date": "2026-12-29T07:52:16Z",
+          "localizedDescription": "Notas da versão: https://github.com/nunesvictor/brewdex/releases/tag/v1.1.1",
+          "downloadURL": "https://github.com/nunesvictor/brewdex/releases/download/v1.1.1/brewdex-v1.1.1-ios.ipa",
+          "size": 9025826,
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
