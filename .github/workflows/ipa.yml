@@ -61,7 +61,9 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
         run: |
-          app_url="https://${OWNER,,}.github.io/$REPO/"
+          # O bash do macOS (3.2) não tem ${OWNER,,}: minúsculas pelo tr.
+          owner=$(printf %s "$OWNER" | tr '[:upper:]' '[:lower:]')
+          app_url="https://$owner.github.io/$REPO/"
           # --build-name/--build-number como no tool/build_pages.sh: v1.1.0
           # vira 1.1.0 e 10100 (a versão que o iPhone mostra).
           names=()
