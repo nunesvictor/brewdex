@@ -29,6 +29,8 @@ struct BrewTimerAttributes: ActivityAttributes {
   var windowMin: Int
   var windowMax: Int
   var steps: [Step]
+  /// "etapa 1 de 4", … : um texto por etapa, já traduzido (#216).
+  var stepOf: [String]
 }
 
 /// "4:05": minutos e segundos, como no app.

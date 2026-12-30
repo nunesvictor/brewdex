@@ -161,6 +161,10 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
         for (final (:step, :at) in _timedSteps)
           (at: at, title: guideTitle(l10n, step, setup)),
       ],
+      stepOf: [
+        for (var i = 1; i <= _timedSteps.length; i++)
+          l10n.liveActivityStepOf(i, _timedSteps.length),
+      ],
     );
   }
 

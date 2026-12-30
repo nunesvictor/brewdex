@@ -41,7 +41,7 @@ struct BrewTimerLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(alignment: .leading, spacing: 6) {
-            WindowBar(attributes: a)
+            StepsBar(attributes: a)
             Text(nextLine(a, context.state))
               .font(.footnote)
               .lineLimit(1)
@@ -81,29 +81,54 @@ private struct Clock: View {
   }
 }
 
-/// A barra até o fim do período ideal, com ele marcado. Anda sozinha.
+/// A barra por etapa (#216): uma barrinha por etapa, lado a lado, cada uma
+/// enchendo no seu tempo (anda sozinha, desenhada pelo iOS). A largura
+/// segue a raiz quadrada da duração: a etapa longa fica maior, e a curta não
+/// some. A última vai até o fim do período ideal e leva a moldura.
 @available(iOS 16.1, *)
-private struct WindowBar: View {
+private struct StepsBar: View {
   let attributes: BrewTimerAttributes
+
+  /// O começo e o fim de cada etapa, em segundos desde o "Começar".
+  private var spans: [(start: Int, end: Int)] {
+    let a = attributes
+    return a.steps.indices.map { i in
+      let end = i + 1 < a.steps.count ? a.steps[i + 1].at : a.windowMax
+      return (a.steps[i].at, max(end, a.steps[i].at + 1))
+    }
+  }
 
   var body: some View {
     let a = attributes
-    let end = a.startedAt.addingTimeInterval(TimeInterval(a.windowMax))
-    ProgressView(timerInterval: a.startedAt...end, countsDown: false) {
-      EmptyView()
-    } currentValueLabel: {
-      EmptyView()
-    }
-    .tint(caramel)
-    .overlay {
-      GeometryReader { geo in
-        let start = CGFloat(a.windowMin) / CGFloat(max(a.windowMax, 1))
-        RoundedRectangle(cornerRadius: 3)
-          .stroke(cream, lineWidth: 1.5)
-          .frame(width: geo.size.width * (1 - start), height: 12)
-          .offset(x: geo.size.width * start, y: geo.size.height / 2 - 6)
+    let parts = spans
+    let weights = parts.map { sqrt(Double($0.end - $0.start)) }
+    let total = max(weights.reduce(0, +), 1)
+    let gap: CGFloat = 4
+    GeometryReader { geo in
+      let room = geo.size.width - gap * CGFloat(max(parts.count - 1, 0))
+      HStack(spacing: gap) {
+        ForEach(Array(parts.enumerated()), id: \.offset) { index, span in
+          let from = a.startedAt.addingTimeInterval(TimeInterval(span.start))
+          let to = a.startedAt.addingTimeInterval(TimeInterval(span.end))
+          ProgressView(timerInterval: from...to, countsDown: false) {
+            EmptyView()
+          } currentValueLabel: {
+            EmptyView()
+          }
+          .tint(caramel)
+          .padding(.horizontal, index == parts.count - 1 ? 2 : 0)
+          .overlay {
+            if index == parts.count - 1 {
+              RoundedRectangle(cornerRadius: 4).stroke(cream, lineWidth: 1.5)
+                .frame(height: 12)
+            }
+          }
+          .frame(width: room * CGFloat(weights[index] / total))
+        }
       }
+      .frame(height: geo.size.height)
     }
+    .frame(height: 14)
   }
 }
 
@@ -120,14 +145,24 @@ private struct LockScreenView: View {
           .font(.subheadline.weight(.bold))
           .foregroundStyle(caramel)
           .lineLimit(1)
-        Spacer()
+          .minimumScaleFactor(0.8)
+          .layoutPriority(1)
+        Spacer(minLength: 8)
         Clock(startedAt: a.startedAt)
-          .font(.system(size: 32, weight: .semibold))
+          .font(.system(size: 26, weight: .semibold))
           .foregroundStyle(cream)
       }
-      VStack(alignment: .trailing, spacing: 2) {
-        WindowBar(attributes: a)
-        Text(a.window).font(.caption2).foregroundStyle(cream.opacity(0.7))
+      VStack(spacing: 3) {
+        StepsBar(attributes: a)
+        HStack {
+          if a.stepOf.indices.contains(state.current) {
+            Text(a.stepOf[state.current])
+          }
+          Spacer()
+          Text(a.window)
+        }
+        .font(.caption2)
+        .foregroundStyle(cream.opacity(0.7))
       }
       VStack(alignment: .leading, spacing: 3) {
         ForEach(Array(a.steps.enumerated()), id: \.offset) { index, step in
@@ -136,6 +171,10 @@ private struct LockScreenView: View {
               .monospacedDigit()
               .frame(width: 36, alignment: .leading)
               .opacity(0.75)
+            Text("\(index + 1)")
+              .font(.caption2)
+              .frame(width: 16, height: 16)
+              .overlay(Circle().stroke(lineWidth: 1).opacity(0.8))
             Text(step.title).lineLimit(1)
           }
           .font(.footnote.weight(index == state.current ? .semibold : .regular))

@@ -55,7 +55,8 @@ enum BrewTimerChannel {
       startedAt: Date(timeIntervalSince1970: TimeInterval(millis) / 1000),
       windowMin: args["windowMin"] as? Int ?? 0,
       windowMax: args["windowMax"] as? Int ?? 0,
-      steps: steps)
+      steps: steps,
+      stepOf: args["stepOf"] as? [String] ?? [])
     let state = BrewTimerAttributes.ContentState(current: args["current"] as? Int ?? 0)
     _ = try? Activity.request(
       attributes: attributes, content: .init(state: state, staleDate: nil))
