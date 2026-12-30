@@ -4,9 +4,9 @@ O BrewDex sai de dois jeitos. Os dois usam o mesmo código e os mesmos dados:
 
 | | **Atalho do Pages (PWA)** | **App do iPhone (.ipa)** |
 | --- | --- | --- |
-| Como instala | Safari → Compartilhar → "Adicionar à Tela de Início" | Baixa o `.ipa` da release e instala com o iLoader (ou o SideStore) |
-| Atualiza | Sozinho, ao abrir | Instalando o `.ipa` da versão nova |
-| Validade | Sem validade | 7 dias com um Apple ID gratuito; depois, reinstale |
+| Como instala | Safari → Compartilhar → "Adicionar à Tela de Início" | Pela fonte do BrewDex no BariStore (ou o `.ipa` da release, com o iLoader) |
+| Atualiza | Sozinho, ao abrir | Pelo BariStore, que avisa de versão nova |
+| Validade | Sem validade | 7 dias com um Apple ID gratuito; renove pelo BariStore |
 | Ícone | Escuro (fundo tinta) | Claro (fundo creme): dá para saber qual está aberto |
 
 O PWA continua o principal: o `.ipa` é gerado em paralelo e, se falhar, o site sai igual. O esquema é o do iShinyDex (o `ipa.yml` e o ícone claro do frontend#471).
@@ -19,26 +19,33 @@ O PWA continua o principal: o `.ipa` é gerado em paralelo e, se falhar, o site 
 - O arquivo `brewdex-<tag>-ios.ipa` é anexado à release e também fica como artifact da execução por 30 dias.
 - Para gerar de novo, à mão: GitHub → Actions → **iOS (.ipa)** → Run workflow, com a tag. Com o nome de um branch, sai só o artifact, para testar antes da release.
 
-## Instalar no iPhone
-1. Baixe o `brewdex-<tag>-ios.ipa` da [página de releases](https://github.com/nunesvictor/brewdex/releases).
-2. Instale com o **iLoader**, no computador, com o iPhone conectado. É o mesmo caminho do iShinyDex.
-3. Na primeira vez, autorize o desenvolvedor no iPhone: Ajustes → Geral → VPN e Gerenciamento de Dispositivos.
+## Instalar pelo BariStore
+O app não está na App Store. Ele é instalado por fora ("sideload"), assinado com o seu Apple ID, que pode ser gratuito. O caminho é o [BariStore](https://barismd.github.io/BariStore/): uma loja que roda no próprio iPhone, sem computador (#226).
+
+1. **Instale o BariStore** pelo [site oficial](https://barismd.github.io/BariStore/), seguindo os passos de lá. Ele pede iOS 17.4 ou mais novo e roda dentro do a-Shell (um app da App Store), por isso não ocupa nenhuma vaga de app.
+2. **Adicione a fonte do BrewDex:** no BariStore, em Opções → Sources, adicione
+
+       https://raw.githubusercontent.com/nunesvictor/brewdex/altsource/altsource.json
+
+3. **Instale o BrewDex** pela fonte.
+4. **Na primeira vez, autorize o desenvolvedor** no iPhone: Ajustes → Geral → VPN e Gerenciamento de Dispositivos.
 
 Com um Apple ID gratuito:
-- o app **vale 7 dias**: depois, reinstale pelo iLoader;
-- no máximo **3 apps** instalados por fora ficam ativos ao mesmo tempo (o iShinyDex conta).
+- **O app vale 7 dias.** A renovação não é sozinha: use o "Refresh all" na lista de apps do BariStore (leva segundos e não muda a versão), ou crie um Atalho do iOS que renove todo dia, como o site do BariStore explica.
+- **No máximo 3 apps** instalados por fora ficam ativos ao mesmo tempo. O BariStore não conta; o iShinyDex, sim.
+- **Versão nova** aparece nas atualizações do BariStore, porque o app veio da fonte. Os dados ficam no aparelho e continuam na atualização.
 
-## Atualizações pelo BariStore (#201)
-O BariStore só avisa de versão nova para um app que veio de uma **fonte**. Instalado por link direto do `.ipa`, o app nunca aparece nas atualizações.
+### Sem o BariStore: o .ipa e o iLoader
+1. Baixe o `brewdex-<tag>-ios.ipa` da [página de releases](https://github.com/nunesvictor/brewdex/releases).
+2. Instale com o **iLoader**, no computador, com o iPhone conectado. É o mesmo caminho do iShinyDex.
+3. Autorize o desenvolvedor, como no passo 4 acima.
 
-A fonte do BrewDex é um JSON no formato AltSource, o do AltStore:
+Instalado assim, o app não recebe avisos de versão nova, e vale 7 dias; depois, reinstale pelo iLoader.
 
-    https://raw.githubusercontent.com/nunesvictor/brewdex/altsource/altsource.json
+## A fonte do BariStore (#201)
+O BariStore só avisa de versão nova para um app que veio de uma **fonte**. Instalado por link direto do `.ipa`, o app nunca aparece nas atualizações. A fonte do BrewDex é um JSON no formato AltSource, o do AltStore (o endereço está em "Instalar pelo BariStore").
 
-Uma vez só:
-1. No BariStore, em Opções → Sources, adicione a fonte.
-2. Instale o BrewDex por ela, por cima do app instalado. O bundle id é o mesmo, então os dados ficam.
-3. Permita de novo o desenvolvedor no iPhone: Ajustes → Geral → VPN e Gerenciamento de Dispositivos.
+Um app já instalado por fora passa para a fonte instalando o BrewDex por ela, por cima: o bundle id é o mesmo, então os dados ficam. Depois, permita de novo o desenvolvedor.
 
 Testado no iPhone em 2026-12-29: a fonte entrou, o app foi instalado por ela e os dados continuaram.
 
