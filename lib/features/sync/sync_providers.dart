@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/config/dropbox.dart';
+import 'package:brewdex/core/platform/native.dart' as native;
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/web/browser.dart' as browser;
 import 'package:brewdex/features/local/data/local_store.dart';
@@ -25,14 +26,22 @@ typedef UrlLauncher = Future<bool> Function(Uri url, {LaunchMode mode});
 /// A página do app no navegador: o endereço atual, sair para outro (o login
 /// do Dropbox) e trocar o da barra sem recarregar. Nos testes, um falso.
 ///
-/// No app do iPhone ([inPage] falso) não há página: [open] abre a URL no
-/// navegador do sistema, e o login do Dropbox não volta sozinho (#193, como
-/// o frontend#420 do iShinyDex).
+/// No app do iPhone ([inPage] falso) não há página: o login do Dropbox abre
+/// na janela de login do iOS ([authenticate], #214), e [open] abre uma URL
+/// fora do app (o plano B do login, pelo código colado, #193).
 class Browser {
-  const Browser({this.inPage = kIsWeb, this.launch = launchUrl});
+  const Browser({
+    this.inPage = kIsWeb,
+    this.launch = launchUrl,
+    this.authenticate = native.webAuth,
+  });
 
   final bool inPage;
   final UrlLauncher launch;
+
+  /// Abre a URL na janela de login do iOS e devolve o endereço da volta
+  /// (no esquema dado). Cancelada ou sem a janela: uma exceção.
+  final Future<Uri> Function(Uri url, String callbackScheme) authenticate;
 
   Uri get page => Uri.base;
 
@@ -152,9 +161,20 @@ final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
 
 /// O sync com o Dropbox visto pela interface: conectar (login), sincronizar
 /// (ao abrir o app, ao voltar para ele, depois de mudanças e quando pedido,
-/// #45) e desconectar. Como o do iShinyDex, com o login do app do iPhone
-/// pelo código colado (#193).
+/// #45) e desconectar. Como o do iShinyDex. No app do iPhone, o login volta
+/// pela janela de login do iOS (#214), com o código colado de plano B (#193).
 class SyncController extends Notifier<SyncState> {
+  /// Para onde o login do app do iPhone volta (#214): uma página do Pages
+  /// (`web/oauth.html`) que só repassa o código para `brewdex://oauth`, onde
+  /// a janela de login do iOS o pega. O Dropbox só aceita voltar para HTTPS
+  /// cadastrado no console.
+  static final Uri appRedirect = Uri.parse(
+    'https://nunesvictor.github.io/brewdex/oauth.html',
+  );
+
+  /// O esquema que a janela de login do iOS espera.
+  static const appScheme = 'brewdex';
+
   /// Espera depois de uma mudança antes de sincronizar: uma rajada de
   /// mudanças vira um sync só.
   static const changeDelay = Duration(seconds: 3);
@@ -189,12 +209,18 @@ class SyncController extends Notifier<SyncState> {
     );
   }
 
-  /// No app do iPhone, sem volta: o Dropbox mostra o código para colar.
-  DropboxLogin _login() => DropboxLogin(
+  /// No PWA, o login volta para a página do app; no app do iPhone, por
+  /// [appRedirect]. Pelo código ([code], o plano B), sem volta: o Dropbox
+  /// mostra o código para colar.
+  DropboxLogin _login({bool code = false}) => DropboxLogin(
     dio: ref.read(syncDioProvider),
     store: _store,
     appKey: _appKey,
-    redirectUri: _browser.inPage ? redirectUri.toString() : null,
+    redirectUri: switch ((_browser.inPage, code)) {
+      (true, _) => redirectUri.toString(),
+      (false, false) => appRedirect.toString(),
+      (false, true) => null,
+    },
   );
 
   /// Na abertura do app: conclui um login que voltou do Dropbox, liga o
@@ -256,10 +282,41 @@ class SyncController extends Notifier<SyncState> {
   };
 
   /// Sai para o login do Dropbox (o app recarrega na volta: ver [start]).
-  /// No app do iPhone, o login abre no navegador e a tela espera o código.
+  /// No app do iPhone, o login abre na janela de login do iOS e volta
+  /// sozinho (#214); cancelado ou sem a janela, a tela oferece o código
+  /// (o plano B, [connectWithCode]).
   Future<void> connect() async {
-    final url = await _login().begin();
-    if (!_browser.inPage) state = const SyncState(awaitingCode: true);
+    final login = _login();
+    final url = await login.begin();
+    if (_browser.inPage) {
+      await _browser.open(url);
+      return;
+    }
+    final Uri back;
+    try {
+      back = await _browser.authenticate(url, appScheme);
+    } on Object {
+      await _store.write(const SyncSession());
+      state = const SyncState(awaitingCode: true);
+      return;
+    }
+    try {
+      if (!await login.finish(back)) {
+        state = const SyncState(awaitingCode: true);
+        return;
+      }
+    } on Exception catch (error) {
+      state = SyncState(phase: SyncPhase.error, error: _loginProblem(error));
+      return;
+    }
+    await _resume(connecting: true);
+  }
+
+  /// O plano B do app do iPhone (#193): o login abre fora do app, sem
+  /// volta, e o Dropbox mostra o código para colar.
+  Future<void> connectWithCode() async {
+    final url = await _login(code: true).begin();
+    state = const SyncState(awaitingCode: true);
     await _browser.open(url);
   }
 
@@ -267,7 +324,7 @@ class SyncController extends Notifier<SyncState> {
   /// recusado → o motivo na tela, ainda esperando o código.
   Future<void> pasteCode(String code) async {
     try {
-      await _login().finishWithCode(code);
+      await _login(code: true).finishWithCode(code);
     } on Exception catch (error) {
       state = SyncState(
         phase: SyncPhase.error,

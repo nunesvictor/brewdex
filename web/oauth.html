@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BrewDex</title>
+  <!--
+    A volta do login do Dropbox no app do iPhone (#214). O Dropbox só volta
+    para um endereço HTTPS cadastrado; daqui, o código segue para
+    brewdex://oauth, onde a janela de login do iOS o pega e fecha.
+  -->
+  <script>
+    location.replace('brewdex://oauth' + location.search);
+  </script>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; background: #F3E9DA;
+           color: #2E2018; display: grid; place-items: center; min-height: 90vh; }
+    a { color: #9A6B3F; }
+  </style>
+</head>
+<body>
+  <p>Voltando para o BrewDex… <a id="back" href="brewdex://oauth">Abrir o BrewDex</a></p>
+  <script>
+    document.getElementById('back').href = 'brewdex://oauth' + location.search;
+  </script>
+</body>
+</html>

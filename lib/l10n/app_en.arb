@@ -978,7 +978,7 @@
   "syncConnect": "Connect to Dropbox",
   "syncPasteCode": "Paste the Dropbox code",
   "@syncPasteCode": {"description": "App do iPhone (#193): o login do Dropbox termina colando o código."},
-  "syncPasteCodeHelp": "Dropbox sign-in opened outside the app. After you allow access, Dropbox shows a code: copy it and paste it here. You only do this when connecting.",
+  "syncPasteCodeHelp": "Didn't the Dropbox window come back to the app? You can connect with a code: tap \"Open Dropbox again\", allow access and paste here the code Dropbox shows. You only do this when connecting.",
   "@syncPasteCodeHelp": {"description": "App do iPhone (#193): o login do Dropbox termina colando o código."},
   "syncCode": "Code",
   "@syncCode": {"description": "App do iPhone (#193): o login do Dropbox termina colando o código."},
