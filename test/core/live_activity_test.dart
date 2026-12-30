@@ -11,6 +11,8 @@ void main() {
     target: (min: 240, max: 300),
     steps: [(at: 0, title: 'Despeje 450 g de água')],
     stepOf: ['etapa 1 de 1'],
+    restart: 'Recomeçar',
+    stop: 'Parar',
   );
 
   test('o padrão é o do aparelho', () {
@@ -24,10 +26,14 @@ void main() {
       nativeStart: (_) async => calls.add('start'),
       nativeUpdate: (_) async => calls.add('update'),
       nativeEnd: () async => calls.add('end'),
+      nativeRestart: (_) async => calls.add('restart'),
+      nativeListen: (_) => calls.add('listen'),
     );
     await live.start(brew);
     await live.update(1);
     await live.end();
+    await live.restart(brew.startedAt);
+    live.listen(null);
     expect(calls, isEmpty);
   });
 
@@ -38,10 +44,17 @@ void main() {
       nativeStart: (brew) async => calls.add(brew),
       nativeUpdate: (current) async => calls.add(current),
       nativeEnd: () async => calls.add('end'),
+      nativeRestart: (at) async => calls.add(at),
+      nativeListen: (onAction) => calls.add(onAction ?? 'solto'),
     );
+    Future<bool> onAction(String action, DateTime at) async => true;
     await live.start(brew);
     await live.update(1);
     await live.end();
-    expect(calls, [brew, 1, 'end']);
+    await live.restart(brew.startedAt);
+    live
+      ..listen(onAction)
+      ..listen(null);
+    expect(calls, [brew, 1, 'end', brew.startedAt, onAction, 'solto']);
   });
 }
