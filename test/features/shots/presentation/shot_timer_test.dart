@@ -75,6 +75,20 @@ class FakeLiveActivity extends LiveActivity {
 
   @override
   Future<void> end() async => calls.add('end');
+
+  @override
+  Future<void> restart(DateTime startedAt) async =>
+      calls.add(('restart', startedAt));
+
+  /// Quem atende os botões da atividade (#223), como o cronômetro deixou.
+  LiveAction? onAction;
+  int listened = 0;
+
+  @override
+  void listen(LiveAction? onAction) {
+    listened++;
+    this.onAction = onAction;
+  }
 }
 
 FakeLiveActivity live = FakeLiveActivity();
@@ -737,6 +751,81 @@ void main() {
     test('em inglês', () {
       expect(enText.liveActivityWindow('4:00–5:00'), 'ideal window 4:00–5:00');
       expect(enText.liveActivityStepOf(3, 4), 'step 3 of 4');
+    });
+  });
+
+  group('botões da Live Activity (#223)', () {
+    Future<void> pressRunning(WidgetTester tester) async {
+      await open(
+        tester,
+        Routes.newShot('b2', method: BrewMethod.frenchPress),
+        native: true,
+      );
+      await setRecipe(tester, ptText.pourOverDoseLabel, '30');
+      await tapOn(tester, find.text(ptText.pourOverUseSuggestion('450')));
+      await tapText(tester, ptText.guideStartWith);
+      await tester.tap(find.text(ptText.timerStart));
+      await tester.pump();
+    }
+
+    testWidgets('os textos dos botões vão para a atividade', (tester) async {
+      await pressRunning(tester);
+      final brew = live.calls.single as LiveBrew;
+      expect(brew.restart, ptText.timerRestart);
+      expect(brew.stop, ptText.timerStop);
+    });
+
+    testWidgets('parar: para na hora do toque e abre a folha', (tester) async {
+      await pressRunning(tester);
+      await wait(tester, 90);
+      now = now.add(const Duration(seconds: 5));
+      final at = today.add(const Duration(seconds: 92));
+      expect(await live.onAction!('stop', at), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(live.calls.last, 'end');
+      expect(notifications.cancelled, 1);
+      expect(find.text(ptText.timerFrenchPressDone), findsOneWidget);
+      expect(timeShown('1:32'), findsWidgets);
+    });
+
+    testWidgets('recomeçar: volta a contar, na mesma atividade', (
+      tester,
+    ) async {
+      await pressRunning(tester);
+      await wait(tester, 40);
+      final at = now;
+      expect(await live.onAction!('restart', at), isTrue);
+      await tester.pump();
+
+      expect(live.calls.skip(1), [1, ('restart', at)]);
+      expect(notifications.cancelled, 1);
+      expect(notifications.scheduled.last.$1, at);
+      expect(timeShown('0:00'), findsWidgets);
+      expect(find.text(ptText.timerStop), findsOneWidget);
+
+      // A atividade segue as etapas do novo começo.
+      await wait(tester, 31);
+      expect(live.calls.last, 1);
+    });
+
+    testWidgets('fora do preparo, ou de antes dele, não atende', (
+      tester,
+    ) async {
+      await pressRunning(tester);
+      final before = today.subtract(const Duration(seconds: 1));
+      expect(await live.onAction!('stop', before), isFalse);
+      expect(await live.onAction!('pause', now), isFalse);
+      await tapText(tester, ptText.timerRestart);
+      expect(await live.onAction!('stop', now), isFalse);
+      expect(live.calls.skip(1), ['end']);
+
+      // Fechar o cronômetro solta os botões.
+      expect(live.listened, 1);
+      await tester.tap(find.byTooltip(ptText.actionClose));
+      await tester.pumpAndSettle();
+      expect(live.listened, 2);
+      expect(live.onAction, isNull);
     });
   });
 }

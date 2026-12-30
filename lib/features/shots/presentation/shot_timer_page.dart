@@ -91,7 +91,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   void initState() {
     super.initState();
     _notifications = ref.read(alertNotificationsProvider);
-    _live = ref.read(liveActivityProvider);
+    _live = ref.read(liveActivityProvider)..listen(_onLiveAction);
   }
 
   /// A segunda colher do aviso duplo, depois que a primeira termina.
@@ -125,7 +125,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       _stoppedAt = null;
     });
     _nextAlert = 0;
-    _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
+    _startTicker();
     screenKeeper()(on: true);
     // Dentro do toque em "Começar": o iPhone só libera o som assim (#189).
     if (_alerts.isNotEmpty) {
@@ -136,6 +136,51 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       _liveStep = 0;
       unawaited(_live.start(_liveBrew()));
     }
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
+  }
+
+  /// Um toque nos botões da Live Activity (#223), com o app no fundo. O
+  /// iOS espera a resposta: só responde depois de mexer na atividade e nos
+  /// avisos. Um toque de antes deste preparo não vale.
+  Future<bool> _onLiveAction(String action, DateTime at) async {
+    final start = _startedAt;
+    if (!mounted || !_running || start == null || at.isBefore(start)) {
+      return false;
+    }
+    switch (action) {
+      case 'stop':
+        await _stopAt(at);
+        unawaited(_finish());
+      case 'restart':
+        await _relaunch(at);
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  /// O "Recomeçar" da Live Activity (#223): diferente do da tela, já volta
+  /// a contar, na mesma atividade (sem ela, a atividade sumiria).
+  Future<void> _relaunch(DateTime at) async {
+    _echo?.cancel();
+    setState(() {
+      _startedAt = at;
+      _stoppedAt = null;
+    });
+    _nextAlert = 0;
+    _startTicker();
+    _liveStep = 0;
+    await Future.wait([
+      _live.restart(at),
+      if (_alerts.isNotEmpty)
+        _notifications.cancel().then(
+          (_) => _notifications.schedule(at, _alertTexts()),
+        ),
+    ]);
   }
 
   /// As etapas com hora (as do cronômetro), para a Live Activity.
@@ -165,6 +210,8 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
         for (var i = 1; i <= _timedSteps.length; i++)
           l10n.liveActivityStepOf(i, _timedSteps.length),
       ],
+      restart: l10n.timerRestart,
+      stop: l10n.timerStop,
     );
   }
 
@@ -217,20 +264,20 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     if (times > 1) _echo = Timer(_echoDelay, chime.play);
   }
 
-  void _halt() {
+  /// Para o relógio, os avisos e a atividade; termina quando os dois
+  /// últimos terminarem.
+  Future<void> _halt() {
     _ticker?.cancel();
     _ticker = null;
     _echo?.cancel();
-    unawaited(_notifications.cancel());
-    if (_liveStep != null) {
-      _liveStep = null;
-      unawaited(_live.end());
-    }
+    final live = _liveStep != null;
+    _liveStep = null;
     screenKeeper()(on: false);
+    return Future.wait([_notifications.cancel(), if (live) _live.end()]);
   }
 
   void _restart() {
-    _halt();
+    unawaited(_halt());
     setState(() {
       _startedAt = null;
       _stoppedAt = null;
@@ -238,9 +285,15 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
   }
 
   Future<void> _stop() async {
-    _halt();
-    setState(() => _stoppedAt = _now());
+    unawaited(_stopAt(_now()));
     await _finish();
+  }
+
+  /// Para a contagem em [at] (o toque, na tela ou na Live Activity).
+  Future<void> _stopAt(DateTime at) {
+    final halted = _halt();
+    setState(() => _stoppedAt = at);
+    return halted;
   }
 
   /// A folha do fim: quanto saiu (espresso) e salvar.
@@ -338,7 +391,8 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
 
   @override
   void dispose() {
-    _halt();
+    _live.listen(null);
+    unawaited(_halt());
     super.dispose();
   }
 

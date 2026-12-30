@@ -7,7 +7,7 @@ typedef LiveStep = ({int at, String title});
 
 /// O que a Live Activity mostra (#205): o método, o período ideal (o texto
 /// e os segundos), a hora do "Começar", as etapas com a hora e, para cada
-/// uma, o "etapa N de M" (#216).
+/// uma, o "etapa N de M" (#216); e os textos dos botões (#223).
 typedef LiveBrew = ({
   String method,
   String window,
@@ -15,7 +15,13 @@ typedef LiveBrew = ({
   ({int min, int max}) target,
   List<LiveStep> steps,
   List<String> stepOf,
+  String restart,
+  String stop,
 });
+
+/// Um toque num botão da Live Activity (#223): `stop` ou `restart`, e a
+/// hora do toque. Devolve se o cronômetro atendeu.
+typedef LiveAction = Future<bool> Function(String action, DateTime at);
 
 /// O preparo em andamento como Live Activity, no app do iPhone (#205). O
 /// app abre a atividade no "Começar", avisa a etapa da vez enquanto está
@@ -26,12 +32,16 @@ class LiveActivity {
     this.nativeStart = native.startLiveActivity,
     this.nativeUpdate = native.updateLiveActivity,
     this.nativeEnd = native.endLiveActivity,
+    this.nativeRestart = native.restartLiveActivity,
+    this.nativeListen = native.listenLiveActivity,
   });
 
   final bool web;
   final Future<void> Function(LiveBrew brew) nativeStart;
   final Future<void> Function(int current) nativeUpdate;
   final Future<void> Function() nativeEnd;
+  final Future<void> Function(DateTime startedAt) nativeRestart;
+  final void Function(LiveAction? onAction) nativeListen;
 
   Future<void> start(LiveBrew brew) async {
     if (!web) await nativeStart(brew);
@@ -44,6 +54,16 @@ class LiveActivity {
 
   Future<void> end() async {
     if (!web) await nativeEnd();
+  }
+
+  /// O "Recomeçar" da atividade (#223): a mesma, contando de [startedAt].
+  Future<void> restart(DateTime startedAt) async {
+    if (!web) await nativeRestart(startedAt);
+  }
+
+  /// Quem atende os botões da atividade (#223); `null` para soltar.
+  void listen(LiveAction? onAction) {
+    if (!web) nativeListen(onAction);
   }
 }
 

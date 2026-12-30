@@ -171,8 +171,31 @@ Future<void> startLiveActivity(LiveBrew brew) => _live('start', {
     for (final (:at, :title) in brew.steps) {'at': at, 'title': title},
   ],
   'stepOf': brew.stepOf,
+  'restart': brew.restart,
+  'stop': brew.stop,
   'current': 0,
 });
+
+/// O "Recomeçar" da atividade (#223): ela volta a contar de [startedAt].
+Future<void> restartLiveActivity(DateTime startedAt) =>
+    _live('restart', {'startedAt': startedAt.millisecondsSinceEpoch});
+
+/// Os botões da atividade (#223): o lado nativo chama `action` com a ação e
+/// a hora do toque, e espera a resposta.
+void listenLiveActivity(LiveAction? onAction) {
+  _liveActivity.setMethodCallHandler(
+    onAction == null
+        ? null
+        : (call) async {
+            if (call.method != 'action') return false;
+            final args = call.arguments as Map<Object?, Object?>;
+            return await onAction(
+              args['action']! as String,
+              DateTime.fromMillisecondsSinceEpoch(args['at']! as int),
+            );
+          },
+  );
+}
 
 /// A etapa da vez mudou.
 Future<void> updateLiveActivity(int current) =>

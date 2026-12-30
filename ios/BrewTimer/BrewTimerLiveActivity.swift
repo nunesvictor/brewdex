@@ -35,22 +35,23 @@ struct BrewTimerLiveActivity: Widget {
             .lineLimit(1)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Clock(startedAt: a.startedAt)
+          Clock(startedAt: context.state.startedAt)
             .font(.title2.weight(.semibold))
             .foregroundStyle(caramel)
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(alignment: .leading, spacing: 6) {
-            StepsBar(attributes: a)
+            StepsBar(attributes: a, startedAt: context.state.startedAt)
             Text(nextLine(a, context.state))
               .font(.footnote)
               .lineLimit(1)
+            ActionButtons(attributes: a)
           }
         }
       } compactLeading: {
         Text("☕")
       } compactTrailing: {
-        Clock(startedAt: a.startedAt)
+        Clock(startedAt: context.state.startedAt)
           .foregroundStyle(caramel)
           .frame(width: 48)
       } minimal: {
@@ -88,6 +89,7 @@ private struct Clock: View {
 @available(iOS 16.1, *)
 private struct StepsBar: View {
   let attributes: BrewTimerAttributes
+  let startedAt: Date
 
   /// O começo e o fim de cada etapa, em segundos desde o "Começar".
   private var spans: [(start: Int, end: Int)] {
@@ -108,8 +110,8 @@ private struct StepsBar: View {
       let room = geo.size.width - gap * CGFloat(max(parts.count - 1, 0))
       HStack(spacing: gap) {
         ForEach(Array(parts.enumerated()), id: \.offset) { index, span in
-          let from = a.startedAt.addingTimeInterval(TimeInterval(span.start))
-          let to = a.startedAt.addingTimeInterval(TimeInterval(span.end))
+          let from = startedAt.addingTimeInterval(TimeInterval(span.start))
+          let to = startedAt.addingTimeInterval(TimeInterval(span.end))
           ProgressView(timerInterval: from...to, countsDown: false) {
             EmptyView()
           } currentValueLabel: {
@@ -132,6 +134,36 @@ private struct StepsBar: View {
   }
 }
 
+/// "Recomeçar" e "Parar" (#223), como na tela do cronômetro. Só no iOS 17+,
+/// onde o botão da atividade pode chamar o app sem abri-lo.
+@available(iOS 16.1, *)
+private struct ActionButtons: View {
+  let attributes: BrewTimerAttributes
+
+  var body: some View {
+    if #available(iOS 17.0, *) {
+      HStack(spacing: 8) {
+        Button(intent: BrewTimerIntent(action: "restart")) {
+          Label(attributes.restart, systemImage: "arrow.counterclockwise")
+            .frame(maxWidth: .infinity)
+        }
+        .tint(cream.opacity(0.18))
+        .foregroundStyle(cream)
+        Button(intent: BrewTimerIntent(action: "stop")) {
+          Label(attributes.stop, systemImage: "stop.fill")
+            .frame(maxWidth: .infinity)
+        }
+        .tint(caramel)
+        .foregroundStyle(roast)
+      }
+      .buttonStyle(.borderedProminent)
+      .buttonBorderShape(.capsule)
+      .font(.footnote.weight(.semibold))
+      .lineLimit(1)
+    }
+  }
+}
+
 @available(iOS 16.1, *)
 private struct LockScreenView: View {
   let attributes: BrewTimerAttributes
@@ -148,12 +180,12 @@ private struct LockScreenView: View {
           .minimumScaleFactor(0.8)
           .layoutPriority(1)
         Spacer(minLength: 8)
-        Clock(startedAt: a.startedAt)
+        Clock(startedAt: state.startedAt)
           .font(.system(size: 26, weight: .semibold))
           .foregroundStyle(cream)
       }
       VStack(spacing: 3) {
-        StepsBar(attributes: a)
+        StepsBar(attributes: a, startedAt: state.startedAt)
         HStack {
           if a.stepOf.indices.contains(state.current) {
             Text(a.stepOf[state.current])
@@ -182,6 +214,7 @@ private struct LockScreenView: View {
           .opacity(index < state.current ? 0.45 : 1)
         }
       }
+      ActionButtons(attributes: a)
     }
     .padding(16)
   }
