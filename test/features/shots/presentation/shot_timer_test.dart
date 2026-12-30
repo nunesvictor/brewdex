@@ -689,6 +689,10 @@ void main() {
         (at: 45, title: ptText.guideSteep('4:00')),
         (at: 240, title: ptText.guidePlunge),
       ]);
+      expect(brew.stepOf, [
+        for (var i = 1; i <= 4; i++) ptText.liveActivityStepOf(i, 4),
+      ]);
+      expect(brew.stepOf.last, 'etapa 4 de 4');
 
       // Uma atualização por troca de etapa, mesmo pulando uma (o app
       // voltando do fundo).
@@ -732,6 +736,7 @@ void main() {
 
     test('em inglês', () {
       expect(enText.liveActivityWindow('4:00–5:00'), 'ideal window 4:00–5:00');
+      expect(enText.liveActivityStepOf(3, 4), 'step 3 of 4');
     });
   });
 }

@@ -10,6 +10,7 @@ void main() {
     startedAt: DateTime.utc(2026, 12, 29, 8),
     target: (min: 240, max: 300),
     steps: [(at: 0, title: 'Despeje 450 g de água')],
+    stepOf: ['etapa 1 de 1'],
   );
 
   test('o padrão é o do aparelho', () {

@@ -170,6 +170,7 @@ Future<void> startLiveActivity(LiveBrew brew) => _live('start', {
   'steps': [
     for (final (:at, :title) in brew.steps) {'at': at, 'title': title},
   ],
+  'stepOf': brew.stepOf,
   'current': 0,
 });
 

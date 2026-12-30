@@ -88,6 +88,7 @@ O cronômetro do coado e da prensa aparece na tela bloqueada e na Dynamic Island
   - No Dart, o `LiveActivity` (`core/live_activity.dart`) faz as chamadas, que ficam no `core/platform/native.dart`.
   - Os textos saem do Dart, nas duas línguas.
 - **Sem servidor de push.** O app só muda o conteúdo enquanto está aberto. O relógio (`Text(timerInterval:)`) e a barra (`ProgressView(timerInterval:)`) o iOS desenha sozinho. Por isso a atividade mostra todas as etapas com a hora.
+- **A barra por etapa (#216).** Uma barrinha por etapa, cada uma um `ProgressView(timerInterval:)` do começo ao fim da sua etapa. A largura segue a raiz quadrada da duração, e o "etapa N de M" vem traduzido do Dart.
 - **Abrindo do zero,** o app fecha uma atividade que tenha sobrado.
 - **A assinatura.** O `ipa.yml` assina o app e a extensão ad hoc com as entitlements (hoje vazias) antes de empacotar, e o BariStore assina de novo ao instalar. Testado no iPhone com a conta gratuita em 2026-12-29.
 - **O App Group.** Um widget que leia dados do app precisaria de um App Group. O BariStore registra o grupo com outro nome e grava o nome real na chave `ALTAppGroups` do `Info.plist`, então o código tem que ler o nome dali. Ver nunesvictor/ishinydex#340.

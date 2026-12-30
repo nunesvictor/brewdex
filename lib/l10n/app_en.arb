@@ -3385,5 +3385,7 @@
   "timerWindowUntil": "Ideal window until {time}",
   "@timerWindowUntil": {"description": "Embaixo do cronômetro na última etapa do coado e da prensa (#209).", "placeholders": {"time": {"type": "String"}}},
   "liveActivityWindow": "ideal window {range}",
-  "@liveActivityWindow": {"description": "Na Live Activity do app do iPhone, embaixo da barra (#205).", "placeholders": {"range": {"type": "String"}}}
+  "@liveActivityWindow": {"description": "Na Live Activity do app do iPhone, embaixo da barra (#205).", "placeholders": {"range": {"type": "String"}}},
+  "liveActivityStepOf": "step {n} of {total}",
+  "@liveActivityStepOf": {"description": "Na Live Activity, embaixo da barra por etapa (#216).", "placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}}
 }

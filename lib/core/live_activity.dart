@@ -6,13 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 typedef LiveStep = ({int at, String title});
 
 /// O que a Live Activity mostra (#205): o método, o período ideal (o texto
-/// e os segundos), a hora do "Começar" e as etapas com a hora.
+/// e os segundos), a hora do "Começar", as etapas com a hora e, para cada
+/// uma, o "etapa N de M" (#216).
 typedef LiveBrew = ({
   String method,
   String window,
   DateTime startedAt,
   ({int min, int max}) target,
   List<LiveStep> steps,
+  List<String> stepOf,
 });
 
 /// O preparo em andamento como Live Activity, no app do iPhone (#205). O
