@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/config/app_url.dart';
 import 'package:brewdex/core/config/dropbox.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
 import 'package:brewdex/features/local/data/local_store.dart';
@@ -28,6 +29,7 @@ void main() {
     final container = createContainer();
 
     expect(container.read(dropboxAppKeyProvider), isNull);
+    expect(container.read(appUrlProvider), isNull);
     expect(container.read(syncAvailableProvider), isFalse);
     expect(container.read(syncDioProvider), isA<Dio>());
     expect(container.read(syncSessionStoreProvider), isA<SyncSessionStore>());

@@ -56,7 +56,12 @@ jobs:
         env:
           # Variável do repositório (pública); vazia, o app sai sem sync.
           DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
+          # O PWA deste repositório no Pages: o login do Dropbox volta pela
+          # oauth.html dele (#214). Montado aqui, sem endereço fixo no código.
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
         run: |
+          app_url="https://${OWNER,,}.github.io/$REPO/"
           # --build-name/--build-number como no tool/build_pages.sh: v1.1.0
           # vira 1.1.0 e 10100 (a versão que o iPhone mostra).
           names=()
@@ -69,7 +74,8 @@ jobs:
           dart run build_runner build -d
           flutter build ios --release --no-codesign "${names[@]}" \
             --dart-define=APP_VERSION="$TAG" \
-            --dart-define=DROPBOX_APP_KEY="${DROPBOX_APP_KEY:-}"
+            --dart-define=DROPBOX_APP_KEY="${DROPBOX_APP_KEY:-}" \
+            --dart-define=APP_URL="$app_url"
 
       # Com uma extensão (a Live Activity, #205), as entitlements precisam
       # estar no binário: sem assinatura nenhuma, quem instala (BariStore,
