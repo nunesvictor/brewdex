@@ -7,6 +7,7 @@ import 'package:brewdex/core/web/browser.dart' show PickedFile;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -186,3 +187,13 @@ Future<void> _live(String method, Map<String, Object?>? arguments) async {
     // Sem Live Activity, o cronômetro segue igual.
   }
 }
+
+/// O login na janela de login do iOS (ASWebAuthenticationSession, #214):
+/// abre [url] e devolve o endereço da volta quando ela chega ao esquema
+/// [callbackScheme] (`brewdex://`). Cancelada ou sem a janela: uma exceção.
+Future<Uri> webAuth(Uri url, String callbackScheme) async => Uri.parse(
+  await FlutterWebAuth2.authenticate(
+    url: url.toString(),
+    callbackUrlScheme: callbackScheme,
+  ),
+);

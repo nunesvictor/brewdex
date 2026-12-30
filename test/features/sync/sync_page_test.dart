@@ -44,6 +44,20 @@ class FakeBrowser extends Browser {
 
   @override
   void replace(Uri url) => replaced.add(url);
+
+  /// O que a janela de login do iOS devolve para a URL aberta (#214); sem
+  /// ele, a pessoa cancelou.
+  Uri Function(Uri url)? back;
+  final authenticated = <(Uri, String)>[];
+
+  @override
+  Future<Uri> Function(Uri url, String callbackScheme) get authenticate =>
+      (url, scheme) async {
+        authenticated.add((url, scheme));
+        final back = this.back;
+        if (back == null) throw Exception('CANCELED');
+        return back(url);
+      };
 }
 
 /// O que o teste usa para montar o app com o sync.
@@ -651,11 +665,13 @@ void main() {
     );
   });
 
-  group('app do iPhone: o login termina colando o código (#193)', () {
+  group('app do iPhone: o plano B, colando o código (#193)', () {
+    /// A janela de login cancelada e o plano B: abrir o Dropbox e colar.
     Future<SyncSetup> connecting(WidgetTester tester) async {
       final setup = SyncSetup(inPage: false);
       await setup.pump(tester, location: Routes.sync);
       await tapText(tester, ptText.syncConnect);
+      await tapText(tester, ptText.syncOpenAgain);
       return setup;
     }
 
@@ -760,6 +776,10 @@ void main() {
       final setup = SyncSetup(inPage: false);
       await setup.pump(tester, location: Routes.sync, locales: [english]);
       await tapText(tester, enText.syncConnect);
+      expect(
+        enText.syncPasteCodeHelp,
+        startsWith("Didn't the Dropbox window come back to the app?"),
+      );
 
       expect(find.text('Paste the Dropbox code'), findsOneWidget);
       expect(find.text('Finish'), findsOneWidget);
@@ -771,6 +791,67 @@ void main() {
       await SyncSetup(inPage: false).pump(tester, location: Routes.sync);
 
       expect(find.text(ptText.syncConnect), findsOneWidget);
+    });
+  });
+
+  group('app do iPhone: o login volta sozinho (#214)', () {
+    /// A volta do Dropbox, com o `state` do login que a janela abriu.
+    Uri Function(Uri) backWith({String code = 'bom', String? state}) =>
+        (url) => Uri.parse('brewdex://oauth').replace(
+          queryParameters: {
+            'code': code,
+            'state': state ?? url.queryParameters['state']!,
+          },
+        );
+
+    testWidgets('a janela do iOS volta com o código e conecta', (tester) async {
+      final setup = SyncSetup(inPage: false);
+      setup.browser.back = backWith();
+      await setup.pump(tester, location: Routes.sync);
+      await tapText(tester, ptText.syncConnect);
+
+      final (url, scheme) = setup.browser.authenticated.single;
+      expect(scheme, 'brewdex');
+      expect(url.host, 'www.dropbox.com');
+      expect(
+        url.queryParameters['redirect_uri'],
+        'https://nunesvictor.github.io/brewdex/oauth.html',
+      );
+      expect(url.queryParameters['state'], isNotEmpty);
+      expect(setup.browser.opened, isEmpty);
+      expect(find.text(ptText.syncPasteCode), findsNothing);
+      expect(find.text(ptText.syncDropboxOf('Ana B.')), findsOneWidget);
+      expect((await setup.sessionStore.read()).connected, isTrue);
+    });
+
+    testWidgets('cancelada: o plano B, sem login pendente', (tester) async {
+      final setup = SyncSetup(inPage: false);
+      await setup.pump(tester, location: Routes.sync);
+      await tapText(tester, ptText.syncConnect);
+
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
+      expect(find.text(ptText.syncPasteCodeHelp), findsOneWidget);
+      expect(setup.browser.opened, isEmpty);
+      expect((await setup.sessionStore.read()).verifier, isNull);
+    });
+
+    testWidgets('volta sem código: o plano B', (tester) async {
+      final setup = SyncSetup(inPage: false);
+      setup.browser.back = (_) => Uri.parse('brewdex://oauth');
+      await setup.pump(tester, location: Routes.sync);
+      await tapText(tester, ptText.syncConnect);
+
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
+    });
+
+    testWidgets('volta de outro login: recusada, com o motivo', (tester) async {
+      final setup = SyncSetup(inPage: false);
+      setup.browser.back = backWith(state: 'outro');
+      await setup.pump(tester, location: Routes.sync);
+      await tapText(tester, ptText.syncConnect);
+
+      expect(find.text(ptText.syncErrorLoginElsewhere), findsOneWidget);
+      expect((await setup.sessionStore.read()).connected, isFalse);
     });
   });
 }

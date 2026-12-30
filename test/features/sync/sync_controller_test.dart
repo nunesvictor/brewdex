@@ -33,6 +33,7 @@ void main() {
     expect(container.read(syncSessionStoreProvider), isA<SyncSessionStore>());
     expect(container.read(deviceStorageProvider), isA<PrefsLocalStore>());
     expect(const Browser().inPage, isFalse);
+    expect(const Browser().authenticate, isNotNull);
     const browser = Browser(inPage: true);
     expect(browser.page, Uri.base);
     // Fora do navegador, sair da página não existe.

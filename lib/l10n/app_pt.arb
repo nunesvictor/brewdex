@@ -190,7 +190,7 @@
   "syncBenefitOffline": "Funciona sem internet: sincroniza quando a conexão voltar.",
   "syncConnect": "Conectar ao Dropbox",
   "syncPasteCode": "Cole o código do Dropbox",
-  "syncPasteCodeHelp": "O login do Dropbox abriu fora do app. Depois de permitir o acesso, o Dropbox mostra um código: copie e cole aqui. Só precisa fazer isso ao conectar.",
+  "syncPasteCodeHelp": "A janela do Dropbox não voltou para o app? Dá para conectar pelo código: toque em \"Abrir o Dropbox de novo\", permita o acesso e cole aqui o código que o Dropbox mostrar. Só precisa fazer isso ao conectar.",
   "syncCode": "Código",
   "syncFinishLogin": "Concluir",
   "syncOpenAgain": "Abrir o Dropbox de novo",

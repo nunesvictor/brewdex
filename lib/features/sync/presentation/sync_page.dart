@@ -420,7 +420,7 @@ class _PasteCodeState extends ConsumerState<_PasteCode> {
           alignment: WrapAlignment.spaceBetween,
           children: [
             TextButton(
-              onPressed: _sending ? null : controller.connect,
+              onPressed: _sending ? null : controller.connectWithCode,
               child: Text(l10n.syncOpenAgain),
             ),
             TextButton(
