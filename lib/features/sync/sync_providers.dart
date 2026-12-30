@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/config/app_url.dart';
 import 'package:brewdex/core/config/dropbox.dart';
 import 'package:brewdex/core/platform/native.dart' as native;
 import 'package:brewdex/core/router/app_router.dart';
@@ -164,14 +165,6 @@ final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
 /// #45) e desconectar. Como o do iShinyDex. No app do iPhone, o login volta
 /// pela janela de login do iOS (#214), com o código colado de plano B (#193).
 class SyncController extends Notifier<SyncState> {
-  /// Para onde o login do app do iPhone volta (#214): uma página do Pages
-  /// (`web/oauth.html`) que só repassa o código para `brewdex://oauth`, onde
-  /// a janela de login do iOS o pega. O Dropbox só aceita voltar para HTTPS
-  /// cadastrado no console.
-  static final Uri appRedirect = Uri.parse(
-    'https://nunesvictor.github.io/brewdex/oauth.html',
-  );
-
   /// O esquema que a janela de login do iOS espera.
   static const appScheme = 'brewdex';
 
@@ -198,6 +191,13 @@ class SyncController extends Notifier<SyncState> {
   SyncSessionStore get _store => ref.read(syncSessionStoreProvider);
   Browser get _browser => ref.read(browserProvider);
 
+  /// Para onde o login do app do iPhone volta (#214): a página `oauth.html`
+  /// do app publicado (`web/oauth.html`), que só repassa o código para
+  /// `brewdex://oauth`, onde a janela de login do iOS o pega. O Dropbox só
+  /// aceita voltar para HTTPS cadastrado no console. Sem o endereço do app
+  /// no build, `null`: o login vai direto pelo código.
+  Uri? get appRedirect => ref.read(appUrlProvider)?.resolve('oauth.html');
+
   /// A página do app, sem consulta nem rota: para onde o login volta.
   Uri get redirectUri {
     final page = _browser.page;
@@ -218,7 +218,7 @@ class SyncController extends Notifier<SyncState> {
     appKey: _appKey,
     redirectUri: switch ((_browser.inPage, code)) {
       (true, _) => redirectUri.toString(),
-      (false, false) => appRedirect.toString(),
+      (false, false) => appRedirect?.toString(),
       (false, true) => null,
     },
   );
@@ -286,6 +286,10 @@ class SyncController extends Notifier<SyncState> {
   /// sozinho (#214); cancelado ou sem a janela, a tela oferece o código
   /// (o plano B, [connectWithCode]).
   Future<void> connect() async {
+    if (!_browser.inPage && appRedirect == null) {
+      await connectWithCode();
+      return;
+    }
     final login = _login();
     final url = await login.begin();
     if (_browser.inPage) {

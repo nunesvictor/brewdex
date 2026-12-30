@@ -93,7 +93,8 @@ O cronômetro do coado e da prensa aparece na tela bloqueada e na Dynamic Island
 - **O App Group.** Um widget que leia dados do app precisaria de um App Group. O BariStore registra o grupo com outro nome e grava o nome real na chave `ALTAppGroups` do `Info.plist`, então o código tem que ler o nome dali. Ver nunesvictor/ishinydex#340.
 
 ## O login do Dropbox (#214)
-O Dropbox só volta para um endereço HTTPS cadastrado no console. Por isso, no app do iPhone, o login volta para `https://nunesvictor.github.io/brewdex/oauth.html`, uma página pequena que só repassa o código para `brewdex://oauth`. A janela de login do iOS (`ASWebAuthenticationSession`, pelo `flutter_web_auth_2`) reconhece o `brewdex://`, fecha e devolve o código ao app, que conclui o login (PKCE) como no PWA.
+O Dropbox só volta para um endereço HTTPS cadastrado no console. Por isso, no app do iPhone, o login volta para a `oauth.html` do PWA publicado (aqui, `https://nunesvictor.github.io/brewdex/oauth.html`), uma página pequena que só repassa o código para `brewdex://oauth`. A janela de login do iOS (`ASWebAuthenticationSession`, pelo `flutter_web_auth_2`) reconhece o `brewdex://`, fecha e devolve o código ao app, que conclui o login (PKCE) como no PWA.
 
 - **Cadastro, uma vez:** no console do Dropbox (App Console → o app → Settings → OAuth 2 → Redirect URIs), acrescentar `https://nunesvictor.github.io/brewdex/oauth.html`, ao lado do endereço do PWA.
+- **Sem endereço fixo:** o código não guarda o endereço do Pages (o `tool/build_pages.sh` recusa `github.io` em `lib/` e `web/`). O `ipa.yml` monta o endereço a partir do repositório e o passa com `--dart-define=APP_URL=...`. Sem ele, como no `flutter run`, o login vai direto pelo código.
 - **Plano B:** sem o cadastro, ou com a janela cancelada, a tela de sync oferece o login pelo código colado (#193).

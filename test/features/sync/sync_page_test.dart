@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:brewdex/app.dart';
 import 'package:brewdex/core/clock.dart';
+import 'package:brewdex/core/config/app_url.dart';
 import 'package:brewdex/core/config/dropbox.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/features/grinders/domain/grinder.dart';
@@ -67,6 +68,9 @@ class SyncSetup {
       store = storeWith(data ?? shotsData());
 
   final dropbox = FakeDropbox();
+
+  /// O endereço do app publicado, no build do app do iPhone (#214).
+  Uri? appUrl = Uri.parse('https://x.github.io/brewdex/');
   final FakeBrowser browser;
   final sessions = MemoryLocalStore();
   final MemoryLocalStore store;
@@ -80,6 +84,7 @@ class SyncSetup {
 
   List<Override> get overrides => [
     dropboxAppKeyProvider.overrideWithValue('chave'),
+    appUrlProvider.overrideWithValue(appUrl),
     syncDioProvider.overrideWithValue(dropbox.dio()),
     browserProvider.overrideWithValue(browser),
     syncSessionStoreProvider.overrideWithValue(sessionStore),
@@ -815,7 +820,7 @@ void main() {
       expect(url.host, 'www.dropbox.com');
       expect(
         url.queryParameters['redirect_uri'],
-        'https://nunesvictor.github.io/brewdex/oauth.html',
+        'https://x.github.io/brewdex/oauth.html',
       );
       expect(url.queryParameters['state'], isNotEmpty);
       expect(setup.browser.opened, isEmpty);
@@ -833,6 +838,19 @@ void main() {
       expect(find.text(ptText.syncPasteCodeHelp), findsOneWidget);
       expect(setup.browser.opened, isEmpty);
       expect((await setup.sessionStore.read()).verifier, isNull);
+    });
+
+    testWidgets('sem o endereço do app no build: direto pelo código', (
+      tester,
+    ) async {
+      final setup = SyncSetup(inPage: false)..appUrl = null;
+      await setup.pump(tester, location: Routes.sync);
+      await tapText(tester, ptText.syncConnect);
+
+      expect(setup.browser.authenticated, isEmpty);
+      final url = setup.browser.opened.single;
+      expect(url.queryParameters.containsKey('redirect_uri'), isFalse);
+      expect(find.text(ptText.syncPasteCode), findsOneWidget);
     });
 
     testWidgets('volta sem código: o plano B', (tester) async {
