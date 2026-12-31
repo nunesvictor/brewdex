@@ -31,7 +31,7 @@ O app não está na App Store. Ele é instalado por fora ("sideload"), assinado 
 4. **Na primeira vez, autorize o desenvolvedor** no iPhone: Ajustes → Geral → VPN e Gerenciamento de Dispositivos.
 
 Com um Apple ID gratuito:
-- **O app vale 7 dias.** A renovação não é sozinha: use o "Refresh all" na lista de apps do BariStore (leva segundos e não muda a versão), ou crie um Atalho do iOS que renove todo dia, como o site do BariStore explica.
+- **O app vale 7 dias.** Para não vencer, crie uma automação diária nos Atalhos do iOS com o "Refresh all" do BariStore, como o [guia de Atalhos do BariStore](https://github.com/barismd/BariStore/blob/main/docs/shortcut.md) explica: ela renova todos os apps sozinha, em segundos e sem mudar a versão. Testado em 2026-12-31: a renovação da meia-noite funcionou. Sem o Atalho, use o "Refresh all" na lista de apps do BariStore antes de vencer.
 - **No máximo 3 apps** instalados por fora ficam ativos ao mesmo tempo. O BariStore não conta; o iShinyDex, sim.
 - **Versão nova** aparece nas atualizações do BariStore, porque o app veio da fonte. Os dados ficam no aparelho e continuam na atualização.
 
