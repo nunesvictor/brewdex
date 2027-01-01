@@ -7,7 +7,8 @@ typedef LiveStep = ({int at, String title});
 
 /// O que a Live Activity mostra (#205): o método, o período ideal (o texto
 /// e os segundos), a hora do "Começar", as etapas com a hora e, para cada
-/// uma, o "etapa N de M" (#216); e os textos dos botões (#223).
+/// uma, o "etapa N de M" (#216) e o "aos 4:00" (#229); e os textos dos
+/// botões (#223).
 typedef LiveBrew = ({
   String method,
   String window,
@@ -15,6 +16,7 @@ typedef LiveBrew = ({
   ({int min, int max}) target,
   List<LiveStep> steps,
   List<String> stepOf,
+  List<String> stepAt,
   String restart,
   String stop,
 });

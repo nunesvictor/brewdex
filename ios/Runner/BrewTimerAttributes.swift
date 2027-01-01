@@ -34,6 +34,8 @@ struct BrewTimerAttributes: ActivityAttributes {
   var steps: [Step]
   /// "etapa 1 de 4", … : um texto por etapa, já traduzido (#216).
   var stepOf: [String]
+  /// "aos 0:30", … : a hora de cada etapa, já traduzida (#229).
+  var stepAt: [String]
   /// "Recomeçar" e "Parar", os botões da atividade (#223).
   var restart: String
   var stop: String

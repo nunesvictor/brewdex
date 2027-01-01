@@ -11,6 +11,7 @@ void main() {
     target: (min: 240, max: 300),
     steps: [(at: 0, title: 'Despeje 450 g de água')],
     stepOf: ['etapa 1 de 1'],
+    stepAt: ['aos 0:00'],
     restart: 'Recomeçar',
     stop: 'Parar',
   );

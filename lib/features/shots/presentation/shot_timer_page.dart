@@ -210,6 +210,10 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
         for (var i = 1; i <= _timedSteps.length; i++)
           l10n.liveActivityStepOf(i, _timedSteps.length),
       ],
+      stepAt: [
+        for (final (step: _, :at) in _timedSteps)
+          l10n.liveActivityAt(formatMinSec(at)),
+      ],
       restart: l10n.timerRestart,
       stop: l10n.timerStop,
     );

@@ -42,9 +42,8 @@ struct BrewTimerLiveActivity: Widget {
         DynamicIslandExpandedRegion(.bottom) {
           VStack(alignment: .leading, spacing: 6) {
             StepsBar(attributes: a, startedAt: context.state.startedAt)
-            Text(nextLine(a, context.state))
+            NextLine(attributes: a, state: context.state)
               .font(.footnote)
-              .lineLimit(1)
             ActionButtons(attributes: a)
           }
         }
@@ -58,15 +57,6 @@ struct BrewTimerLiveActivity: Widget {
         Text("☕")
       }
     }
-  }
-
-  /// A próxima etapa com a hora; na última, o período ideal.
-  private func nextLine(
-    _ a: BrewTimerAttributes, _ state: BrewTimerAttributes.ContentState
-  ) -> String {
-    let next = state.current + 1
-    guard next < a.steps.count else { return a.window }
-    return "\(brewMinSec(a.steps[next].at)) · \(a.steps[next].title)"
   }
 }
 
@@ -158,8 +148,45 @@ private struct ActionButtons: View {
       }
       .buttonStyle(.borderedProminent)
       .buttonBorderShape(.capsule)
+      .controlSize(.small)
       .font(.footnote.weight(.semibold))
       .lineLimit(1)
+    }
+  }
+}
+
+/// O número da etapa num círculo, como no app.
+@available(iOS 16.1, *)
+private struct StepNumber: View {
+  let index: Int
+
+  var body: some View {
+    Text("\(index + 1)")
+      .font(.system(size: 10, weight: .medium))
+      .frame(width: 15, height: 15)
+      .overlay(Circle().stroke(lineWidth: 1))
+  }
+}
+
+/// A próxima etapa, "aos 4:00 · ④ Desça o êmbolo" (#229); na última, o
+/// período ideal.
+@available(iOS 16.1, *)
+private struct NextLine: View {
+  let attributes: BrewTimerAttributes
+  let state: BrewTimerAttributes.ContentState
+
+  var body: some View {
+    let a = attributes
+    let next = state.current + 1
+    if next < a.steps.count && a.stepAt.indices.contains(next) {
+      HStack(spacing: 5) {
+        Text("\(a.stepAt[next]) ·")
+        StepNumber(index: next)
+        Text(a.steps[next].title)
+      }
+      .lineLimit(1)
+    } else {
+      Text(a.window).lineLimit(1)
     }
   }
 }
@@ -171,7 +198,9 @@ private struct LockScreenView: View {
 
   var body: some View {
     let a = attributes
-    VStack(alignment: .leading, spacing: 8) {
+    // Cabe nos 160 pontos que o iOS dá na tela bloqueada (#229): em vez da
+    // lista das etapas, a da vez e a próxima.
+    VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .firstTextBaseline) {
         Text("☕ \(a.method.uppercased())")
           .font(.subheadline.weight(.bold))
@@ -181,10 +210,10 @@ private struct LockScreenView: View {
           .layoutPriority(1)
         Spacer(minLength: 8)
         Clock(startedAt: state.startedAt)
-          .font(.system(size: 26, weight: .semibold))
+          .font(.system(size: 24, weight: .semibold))
           .foregroundStyle(cream)
       }
-      VStack(spacing: 3) {
+      VStack(spacing: 2) {
         StepsBar(attributes: a, startedAt: state.startedAt)
         HStack {
           if a.stepOf.indices.contains(state.current) {
@@ -196,26 +225,22 @@ private struct LockScreenView: View {
         .font(.caption2)
         .foregroundStyle(cream.opacity(0.7))
       }
-      VStack(alignment: .leading, spacing: 3) {
-        ForEach(Array(a.steps.enumerated()), id: \.offset) { index, step in
-          HStack(spacing: 8) {
-            Text(brewMinSec(step.at))
-              .monospacedDigit()
-              .frame(width: 36, alignment: .leading)
-              .opacity(0.75)
-            Text("\(index + 1)")
-              .font(.caption2)
-              .frame(width: 16, height: 16)
-              .overlay(Circle().stroke(lineWidth: 1).opacity(0.8))
-            Text(step.title).lineLimit(1)
+      VStack(alignment: .leading, spacing: 2) {
+        if a.steps.indices.contains(state.current) {
+          HStack(spacing: 6) {
+            StepNumber(index: state.current)
+            Text(a.steps[state.current].title).lineLimit(1)
           }
-          .font(.footnote.weight(index == state.current ? .semibold : .regular))
-          .foregroundStyle(index == state.current ? caramel : cream)
-          .opacity(index < state.current ? 0.45 : 1)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(caramel)
         }
+        NextLine(attributes: a, state: state)
+          .font(.caption)
+          .foregroundStyle(cream.opacity(0.75))
       }
       ActionButtons(attributes: a)
     }
-    .padding(16)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 12)
   }
 }

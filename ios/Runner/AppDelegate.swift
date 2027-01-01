@@ -70,6 +70,7 @@ enum BrewTimerChannel {
       windowMax: args["windowMax"] as? Int ?? 0,
       steps: steps,
       stepOf: args["stepOf"] as? [String] ?? [],
+      stepAt: args["stepAt"] as? [String] ?? [],
       restart: args["restart"] as? String ?? "",
       stop: args["stop"] as? String ?? "")
     let state = BrewTimerAttributes.ContentState(

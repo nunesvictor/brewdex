@@ -95,6 +95,7 @@ O cronômetro do coado e da prensa aparece na tela bloqueada e na Dynamic Island
   - No Dart, o `LiveActivity` (`core/live_activity.dart`) faz as chamadas, que ficam no `core/platform/native.dart`.
   - Os textos saem do Dart, nas duas línguas.
 - **Sem servidor de push.** O app só muda o conteúdo enquanto está aberto. O relógio (`Text(timerInterval:)`) e a barra (`ProgressView(timerInterval:)`) o iOS desenha sozinho. Por isso a atividade mostra todas as etapas com a hora.
+- **Cabe em 160 pontos (#229).** É a altura máxima na tela bloqueada, e o iOS corta o resto. Por isso não há a lista das etapas: só a da vez e a próxima ("aos 4:00 · ④ …").
 - **Os botões Recomeçar e Parar (#223, iOS 17+).** São `Button(intent:)` com o `BrewTimerIntent`, um `LiveActivityIntent` definido em `BrewTimerAttributes.swift`, nos dois alvos. O intent roda no processo do app, acordado no fundo; o `AppDelegate` repassa o toque ao Dart (`action` no canal `brewdex/live_activity`) e espera a resposta, para o iOS não congelar o app no meio. A hora do "Começar" fica no `ContentState`: o Recomeçar atualiza a mesma atividade, porque abrir uma nova com o app no fundo não vale. Se o app tinha sido fechado, ninguém atende, e a atividade fecha.
 - **A barra por etapa (#216).** Uma barrinha por etapa, cada uma um `ProgressView(timerInterval:)` do começo ao fim da sua etapa. A largura segue a raiz quadrada da duração, e o "etapa N de M" vem traduzido do Dart.
 - **Abrindo do zero,** o app fecha uma atividade que tenha sobrado.
