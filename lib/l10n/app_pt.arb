@@ -642,5 +642,6 @@
   "alertWindowEnd": "Passou do período ideal",
   "timerWindowUntil": "Período ideal até {time}",
   "liveActivityWindow": "período ideal {range}",
-  "liveActivityStepOf": "etapa {n} de {total}"
+  "liveActivityStepOf": "etapa {n} de {total}",
+  "liveActivityAt": "aos {time}"
 }
