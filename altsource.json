@@ -18,6 +18,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.3.2",
+          "date": "2027-01-01T22:46:33Z",
+          "localizedDescription": "Notas da versão: https://github.com/nunesvictor/brewdex/releases/tag/v1.3.2",
+          "downloadURL": "https://github.com/nunesvictor/brewdex/releases/download/v1.3.2/brewdex-v1.3.2-ios.ipa",
+          "size": 9379222,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "1.3.1",
           "date": "2026-12-30T14:48:52Z",
           "localizedDescription": "Notas da versão: https://github.com/nunesvictor/brewdex/releases/tag/v1.3.1",
