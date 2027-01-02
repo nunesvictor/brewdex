@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
@@ -37,6 +40,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Quanto depois de salvar chega o lembrete de avaliar (#232): o tempo de
+/// servir e começar a tomar.
+const tasteReminderDelay = Duration(minutes: 5);
 
 /// Nova extração do grão [beanId] ou, com [shotId], editar uma. Tela
 /// cheia, por cima da navegação.
@@ -341,12 +348,17 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
       _time.text = _brewed ? formatMinSec(result.seconds) : '${result.seconds}';
       if (result.yieldGrams case final grams?) _yield.text = _format(grams);
     });
-    await _save(tasteNow: result.tasteNow);
+    try {
+      await _save(tasteNow: result.tasteNow, remind: true);
+    } finally {
+      result.saved?.complete();
+    }
   }
 
   /// Salva; com [tasteNow] (o "Salvar e avaliar" do cronômetro), abre a
-  /// avaliação em vez do aviso.
-  Future<void> _save({bool tasteNow = false}) async {
+  /// avaliação em vez do aviso. Com [remind] (vindo do cronômetro, #232),
+  /// uma extração nova sem avaliar ganha o lembrete de avaliar.
+  Future<void> _save({bool tasteNow = false, bool remind = false}) async {
     final draft = _draft;
     final problems = checkShot(draft);
     setState(() => _problems = problems);
@@ -356,6 +368,8 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
+    final notifications = ref.read(alertNotificationsProvider);
+    final now = ref.read(clockProvider)();
     String? created;
     final saved = await runSave(context, () async {
       switch (widget.shot) {
@@ -375,6 +389,17 @@ class _ShotFormState extends ConsumerState<_ShotForm> {
     _close();
     // A avaliação vem depois de tomar (#88): o aviso lembra e leva até ela.
     if (created case final id?) {
+      if (remind) {
+        unawaited(
+          notifications.remindTaste(
+            id,
+            at: now.add(tasteReminderDelay),
+            title: l10n.tasteReminderTitle(draft.method.name),
+            body: l10n.tasteReminderBody,
+            route: Routes.tasteShot(widget.bean.id, id),
+          ),
+        );
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.shotSavedTasteLater),

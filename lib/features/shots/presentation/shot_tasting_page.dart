@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/l10n/l10n.dart';
 import 'package:brewdex/core/router/app_router.dart';
@@ -115,7 +118,10 @@ class _TastingFormState extends ConsumerState<_TastingForm> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
-    if (saved) _close();
+    if (!saved) return;
+    // Avaliada: o lembrete (#232), se ainda não chegou, não precisa vir.
+    unawaited(ref.read(alertNotificationsProvider).cancelTaste(widget.shot.id));
+    _close();
   }
 
   void _toggleFlavor(String id) => setState(

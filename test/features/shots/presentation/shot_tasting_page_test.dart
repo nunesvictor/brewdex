@@ -1,3 +1,4 @@
+import 'package:brewdex/core/alert_notifications.dart';
 import 'package:brewdex/core/clock.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/widgets/stamp.dart';
@@ -6,6 +7,7 @@ import 'package:brewdex/features/local/data/local_store.dart';
 import 'package:brewdex/features/local/domain/brew_data.dart';
 import 'package:brewdex/features/shots/domain/shot.dart';
 import 'package:brewdex/features/shots/domain/shot_rules.dart';
+import 'package:brewdex/features/shots/presentation/shot_tasting_page.dart';
 import 'package:brewdex/features/tasting/domain/balance.dart';
 import 'package:brewdex/features/tasting/domain/flavor_wheel.dart';
 import 'package:brewdex/features/tasting/presentation/balance_slider.dart';
@@ -29,8 +31,28 @@ Future<void> openTasting(
   location: location,
   locales: locales,
   size: size,
-  overrides: [clockProvider.overrideWithValue(() => today)],
+  overrides: [
+    clockProvider.overrideWithValue(() => today),
+    alertNotificationsProvider.overrideWithValue(
+      notifications = TapNotifications(),
+    ),
+  ],
 );
+
+/// Anota os lembretes cancelados e guarda quem atende os toques (#232).
+class TapNotifications extends AlertNotifications {
+  final cancelled = <String>[];
+  void Function(String route)? onTap;
+
+  @override
+  Future<void> cancelTaste(String shotId) async => cancelled.add(shotId);
+
+  @override
+  Future<void> listenTaps(void Function(String route) onTap) async =>
+      this.onTap = onTap;
+}
+
+TapNotifications notifications = TapNotifications();
 
 /// [shotsData] com a s1 mudada por [change].
 BrewData withS1(Shot Function(Shot) change) {
@@ -282,5 +304,34 @@ void main() {
         expect(balanceLabel(l10n, balance), isNotEmpty);
       }
     }
+  });
+
+  group('o lembrete de avaliar (#232)', () {
+    testWidgets('avaliar cancela o lembrete', (tester) async {
+      await openTasting(tester);
+      await tester.tap(find.byTooltip(ptText.shotRatingLabel(5)));
+      await tester.pump();
+      await tapOn(tester, find.text(ptText.actionSave));
+      expect(notifications.cancelled, ['s1']);
+    });
+
+    testWidgets('fechar sem avaliar não cancela', (tester) async {
+      await openTasting(tester);
+      await tester.tap(find.text(ptText.tastingLater));
+      await tester.pumpAndSettle();
+      expect(notifications.cancelled, isEmpty);
+    });
+
+    testWidgets('tocar na notificação abre a avaliação', (tester) async {
+      await openTasting(tester, location: Routes.home);
+      expect(find.byType(ShotTastingPage), findsNothing);
+      notifications.onTap!(Routes.tasteShot('b1', 's1'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShotTastingPage), findsOneWidget);
+      // Fechar volta ao grão, como vindo de dentro do app.
+      await tester.tap(find.text(ptText.tastingLater));
+      await tester.pumpAndSettle();
+      expect(find.byType(BeanDetailPane), findsOneWidget);
+    });
   });
 }

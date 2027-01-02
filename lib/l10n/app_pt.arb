@@ -643,5 +643,7 @@
   "timerWindowUntil": "Período ideal até {time}",
   "liveActivityWindow": "período ideal {range}",
   "liveActivityStepOf": "etapa {n} de {total}",
-  "liveActivityAt": "aos {time}"
+  "liveActivityAt": "aos {time}",
+  "tasteReminderTitle": "{method, select, frenchPress{Como ficou a prensa francesa?} pourOver{Como ficou o coado?} other{Como ficou o espresso?}}",
+  "tasteReminderBody": "Toque para avaliar."
 }

@@ -1,4 +1,5 @@
 import 'package:brewdex/core/l10n/l10n.dart';
+import 'package:brewdex/core/notification_taps.dart';
 import 'package:brewdex/core/router/app_router.dart';
 import 'package:brewdex/core/theme/app_theme.dart';
 import 'package:brewdex/core/theme/app_theme_mode.dart';
@@ -41,7 +42,10 @@ class BrewDexApp extends ConsumerWidget {
         color: Theme.of(context).colorScheme.surface,
         // O sync pelo Dropbox (#44, #45): ao abrir e ao voltar ao app. A
         // textura de papel (#140) vai por cima de todas as telas.
-        child: PaperTexture(child: SyncLifecycle(child: child!)),
+        // Tocar numa notificação abre a rota dela (#232).
+        child: PaperTexture(
+          child: SyncLifecycle(child: NotificationTaps(child: child!)),
+        ),
       );
     },
   );

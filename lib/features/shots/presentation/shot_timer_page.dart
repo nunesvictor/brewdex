@@ -40,7 +40,14 @@ typedef ShotTimerSetup = ({
 
 /// O que o cronômetro devolve: o tempo, o rendimento da balança (no
 /// espresso) e se a avaliação vem agora.
-typedef ShotTimerResult = ({int seconds, double? yieldGrams, bool tasteNow});
+/// O `saved`, quando vem, é completado pelo formulário depois de salvar:
+/// o "Parar" da Live Activity (#232) espera por ele.
+typedef ShotTimerResult = ({
+  int seconds,
+  double? yieldGrams,
+  bool tasteNow,
+  Completer<void>? saved,
+});
 
 /// O cronômetro de tela cheia (#143), para usar com a mão ocupada. Abre
 /// parado; "Começar" conta, "Parar" grava o tempo e pergunta quanto saiu.
@@ -153,8 +160,18 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     }
     switch (action) {
       case 'stop':
+        // Salva direto, como o "Salvar e provar depois" (#232): com o app
+        // no fundo, uma folha aberta se perderia se o iOS fechasse o app.
         await _stopAt(at);
-        unawaited(_finish());
+        if (!mounted) return true;
+        final saved = Completer<void>();
+        Navigator.of(context).pop<ShotTimerResult>((
+          seconds: _seconds,
+          yieldGrams: _brewed ? null : widget.setup.yieldGrams,
+          tasteNow: false,
+          saved: saved,
+        ));
+        await saved.future.timeout(_saveWait, onTimeout: () {});
       case 'restart':
         await _relaunch(at);
       default:
@@ -162,6 +179,9 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
     }
     return true;
   }
+
+  /// Quanto o "Parar" da Live Activity espera o formulário salvar.
+  static const _saveWait = Duration(seconds: 5);
 
   /// O "Recomeçar" da Live Activity (#223): diferente do da tela, já volta
   /// a contar, na mesma atividade (sem ela, a atividade sumiria).
@@ -330,6 +350,7 @@ class _ShotTimerPageState extends ConsumerState<ShotTimerPage> {
       seconds: seconds,
       yieldGrams: _brewed ? null : grams,
       tasteNow: tasteNow,
+      saved: null,
     ));
   }
 
