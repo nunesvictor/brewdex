@@ -22,7 +22,7 @@ As ideias ainda sem versão ficam no [backlog](backlog.md), de onde escolhemos o
 | v1.3.0 | lançada em 2026-12-30: login do Dropbox no app do iPhone sem colar o código, e a barra da Live Activity dividida por etapa | [v1.3.0.md](v1.3.0.md) |
 | v1.3.1 | lançada em 2026-12-30: botões Parar e Recomeçar na Live Activity | [v1.3.1.md](v1.3.1.md) |
 | v1.3.2 | lançada em 2027-01-01: a Live Activity cabendo na tela bloqueada | [v1.3.2.md](v1.3.2.md) |
-| v1.3.3 | em andamento: o Parar da Live Activity salva direto, e um lembrete pede a avaliação | [v1.3.3.md](v1.3.3.md) |
+| v1.3.3 | lançada em 2027-01-02: o Parar da Live Activity salva direto, e um lembrete pede a avaliação | [v1.3.3.md](v1.3.3.md) |
 | v1.0.3 | lançada em 2026-12-27 (o carimbo diz "curto" ou "longo" no lugar de "fora do estilo"); falta o teste no aparelho | [v1.0.3.md](v1.0.3.md) |
 | v1.0.2 | lançada em 2026-12-25 (o botão flutuante encolhe na rolagem; a barra flutuante da `v1.0.2-beta.1` foi testada e revertida); falta o teste no aparelho | [v1.0.2.md](v1.0.2.md) |
 | v1.0.1 | lançada em 2026-12-24 (ajustes do teste da v1.0 no aparelho: cartão do grão, régua dos números com a faixa do alvo, regra dos campos, ícone novo); falta o teste no aparelho | [v1.0.1.md](v1.0.1.md) |
