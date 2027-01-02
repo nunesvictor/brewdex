@@ -59,6 +59,21 @@ class FakeNotifications extends AlertNotifications {
 
   @override
   Future<void> cancel() async => cancelled++;
+
+  /// Os lembretes de avaliar (#232): a extração, a hora, o título e a rota.
+  final reminders = <(String, DateTime, String, String)>[];
+
+  @override
+  Future<void> remindTaste(
+    String shotId, {
+    required DateTime at,
+    required String title,
+    required String body,
+    required String route,
+  }) async => reminders.add((shotId, at, title, route));
+
+  @override
+  Future<void> listenTaps(void Function(String route) onTap) async {}
 }
 
 FakeNotifications notifications = FakeNotifications();
@@ -225,6 +240,8 @@ void main() {
     expect(shot.timeSeconds, 20);
     expect(shot.yieldGrams, 36);
     expect(find.byType(ShotTastingPage), findsOneWidget);
+    // Avaliando agora, sem lembrete (#232).
+    expect(notifications.reminders, isEmpty);
     // O espresso não tem guia: sem som (#189).
     expect((chime.prepared, chime.played), (0, 0));
   });
@@ -251,6 +268,12 @@ void main() {
     expect(shotById(savedData(store), 'novo')!.timeSeconds, 40);
     expect(find.byType(BeanDetailPane), findsOneWidget);
     expect(find.text(ptText.shotSavedTasteLater), findsOneWidget);
+    // Avaliar depois: o lembrete chega 5 minutos depois de salvar (#232).
+    final (id, at, title, route) = notifications.reminders.single;
+    expect(id, 'novo');
+    expect(at, now.add(const Duration(minutes: 5)));
+    expect(title, ptText.tasteReminderTitle('espresso'));
+    expect(route, Routes.tasteShot('b1', 'novo'));
   });
 
   testWidgets('o ✕ volta à receita sem salvar, mesmo contando', (tester) async {
@@ -757,8 +780,8 @@ void main() {
   });
 
   group('botões da Live Activity (#223)', () {
-    Future<void> pressRunning(WidgetTester tester) async {
-      await open(
+    Future<MemoryLocalStore> pressRunning(WidgetTester tester) async {
+      final store = await open(
         tester,
         Routes.newShot('b2', method: BrewMethod.frenchPress),
         native: true,
@@ -768,6 +791,7 @@ void main() {
       await tapText(tester, ptText.guideStartWith);
       await tester.tap(find.text(ptText.timerStart));
       await tester.pump();
+      return store;
     }
 
     testWidgets('os textos dos botões vão para a atividade', (tester) async {
@@ -777,18 +801,50 @@ void main() {
       expect(brew.stop, ptText.timerStop);
     });
 
-    testWidgets('parar: para na hora do toque e abre a folha', (tester) async {
-      await pressRunning(tester);
+    testWidgets('parar: salva direto, com a hora do toque (#232)', (
+      tester,
+    ) async {
+      final store = await pressRunning(tester);
       await wait(tester, 90);
       now = now.add(const Duration(seconds: 5));
       final at = today.add(const Duration(seconds: 92));
-      expect(await live.onAction!('stop', at), isTrue);
+      final handled = live.onAction!('stop', at);
       await tester.pumpAndSettle();
+      expect(await handled, isTrue);
 
       expect(live.calls.last, 'end');
-      expect(notifications.cancelled, 1);
-      expect(find.text(ptText.timerFrenchPressDone), findsOneWidget);
-      expect(timeShown('1:32'), findsWidgets);
+      // Os avisos param no toque e, de novo, ao fechar o cronômetro.
+      expect(notifications.cancelled, 2);
+      // Sem a folha: a extração já está salva, sem avaliação.
+      expect(find.text(ptText.timerFrenchPressDone), findsNothing);
+      final shot = shotById(savedData(store), 'novo')!;
+      expect(shot.method, BrewMethod.frenchPress);
+      expect(shot.timeSeconds, 92);
+      expect(shot.rating, isNull);
+      expect(find.byType(BeanDetailPane), findsOneWidget);
+      // E o lembrete de avaliar, 5 minutos depois.
+      final (id, remindAt, title, route) = notifications.reminders.single;
+      expect(id, 'novo');
+      expect(remindAt, now.add(const Duration(minutes: 5)));
+      expect(title, 'Como ficou a prensa francesa?');
+      expect(route, Routes.tasteShot('b2', 'novo'));
+    });
+
+    test('o lembrete de avaliar em inglês', () {
+      expect(
+        enText.tasteReminderTitle('frenchPress'),
+        'How did the French press turn out?',
+      );
+      expect(
+        enText.tasteReminderTitle('pourOver'),
+        'How did the pour-over turn out?',
+      );
+      expect(
+        enText.tasteReminderTitle('espresso'),
+        'How did the espresso turn out?',
+      );
+      expect(enText.tasteReminderBody, 'Tap to rate it.');
+      expect(ptText.tasteReminderTitle('pourOver'), 'Como ficou o coado?');
     });
 
     testWidgets('recomeçar: volta a contar, na mesma atividade', (

@@ -94,6 +94,99 @@ void playChime() {
 final _notifications = FlutterLocalNotificationsPlugin();
 var _notificationsReady = false;
 
+/// Quem abre a rota de uma notificação tocada (#232).
+void Function(String route)? _onNotificationTap;
+
+/// Os avisos do cronômetro usam os ids de 0 a 999; os lembretes de
+/// avaliar, de 1000 em diante (#232).
+const _alertIds = 1000;
+
+Future<void> _notificationsInit() async {
+  if (_notificationsReady) return;
+  await _notifications.initialize(
+    settings: const InitializationSettings(
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+    ),
+    onDidReceiveNotificationResponse: (response) {
+      final route = response.payload;
+      if (route != null) _onNotificationTap?.call(route);
+    },
+  );
+  _notificationsReady = true;
+}
+
+Future<bool> _notificationsAllowed() async =>
+    await _notifications
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, sound: true) ==
+    true;
+
+/// Um toque numa notificação com rota abre a rota (#232), também quando
+/// foi ele que abriu o app.
+Future<void> listenNotificationTaps(void Function(String route) onTap) async {
+  _onNotificationTap = onTap;
+  try {
+    await _notificationsInit();
+    final launch = await _notifications.getNotificationAppLaunchDetails();
+    final route = launch?.notificationResponse?.payload;
+    if ((launch?.didNotificationLaunchApp ?? false) && route != null) {
+      onTap(route);
+    }
+  } on Object {
+    // Sem o plugin, as notificações só abrem o app.
+  }
+}
+
+/// O lembrete de avaliar (#232): às [at], [title] e [body]; o toque abre
+/// [route]. Com o app aberto, aparece como as outras notificações.
+Future<void> scheduleReminder(
+  int id,
+  DateTime at, {
+  required String title,
+  required String body,
+  required String route,
+}) async {
+  try {
+    await _notificationsInit();
+    if (!await _notificationsAllowed()) return;
+    await _notifications.zonedSchedule(
+      id: _alertIds + id,
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      notificationDetails: const NotificationDetails(
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      title: title,
+      body: body,
+      payload: route,
+    );
+  } on Object {
+    // Sem notificação, a avaliação continua pendente no app.
+  }
+}
+
+/// Cancela o lembrete [id], se ainda não chegou.
+Future<void> cancelReminder(int id) async {
+  try {
+    await _notifications.cancel(id: _alertIds + id);
+  } on Object {
+    // Sem o plugin, não havia o que cancelar.
+  }
+}
+
+/// Cancela só os avisos do cronômetro: os lembretes de avaliar ficam.
+Future<void> _cancelAlerts() async {
+  for (final pending in await _notifications.pendingNotificationRequests()) {
+    if (pending.id < _alertIds) await _notifications.cancel(id: pending.id);
+  }
+}
+
 /// Agenda os avisos do cronômetro como notificações locais (#204). A
 /// permissão é pedida aqui, no primeiro "Começar" com avisos; recusada, o
 /// cronômetro segue como antes. Com o app aberto, a notificação não aparece
@@ -104,25 +197,9 @@ Future<void> scheduleAlerts(
   List<AlertNotification> alerts,
 ) async {
   try {
-    if (!_notificationsReady) {
-      await _notifications.initialize(
-        settings: const InitializationSettings(
-          iOS: DarwinInitializationSettings(
-            requestAlertPermission: false,
-            requestBadgePermission: false,
-            requestSoundPermission: false,
-          ),
-        ),
-      );
-      _notificationsReady = true;
-    }
-    final granted = await _notifications
-        .resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin
-        >()
-        ?.requestPermissions(alert: true, sound: true);
-    if (granted != true) return;
-    await _notifications.cancelAll();
+    await _notificationsInit();
+    if (!await _notificationsAllowed()) return;
+    await _cancelAlerts();
     for (final (id, alert) in alerts.indexed) {
       await _notifications.zonedSchedule(
         id: id,
@@ -150,7 +227,7 @@ Future<void> scheduleAlerts(
 /// Cancela os avisos que ainda não tocaram.
 Future<void> cancelAlerts() async {
   try {
-    await _notifications.cancelAll();
+    await _cancelAlerts();
   } on Object {
     // Sem o plugin, não havia o que cancelar.
   }

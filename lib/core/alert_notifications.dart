@@ -22,12 +22,26 @@ class AlertNotifications {
     this.web = kIsWeb,
     this.nativeSchedule = native.scheduleAlerts,
     this.nativeCancel = native.cancelAlerts,
+    this.nativeRemind = native.scheduleReminder,
+    this.nativeCancelReminder = native.cancelReminder,
+    this.nativeListenTaps = native.listenNotificationTaps,
   });
 
   final bool web;
   final Future<void> Function(DateTime start, List<AlertNotification> alerts)
   nativeSchedule;
   final Future<void> Function() nativeCancel;
+  final Future<void> Function(
+    int id,
+    DateTime at, {
+    required String title,
+    required String body,
+    required String route,
+  })
+  nativeRemind;
+  final Future<void> Function(int id) nativeCancelReminder;
+  final Future<void> Function(void Function(String route) onTap)
+  nativeListenTaps;
 
   /// As notificações cobrem os avisos com o app no fundo: um aviso que
   /// passou enquanto o app estava fechado já tocou.
@@ -43,6 +57,47 @@ class AlertNotifications {
   Future<void> cancel() async {
     if (web) return;
     await nativeCancel();
+  }
+
+  /// O lembrete de avaliar a extração [shotId] (#232): às [at], e o toque
+  /// abre [route], a avaliação.
+  Future<void> remindTaste(
+    String shotId, {
+    required DateTime at,
+    required String title,
+    required String body,
+    required String route,
+  }) async {
+    if (web) return;
+    await nativeRemind(
+      reminderId(shotId),
+      at,
+      title: title,
+      body: body,
+      route: route,
+    );
+  }
+
+  /// A extração [shotId] foi avaliada: o lembrete não precisa mais chegar.
+  Future<void> cancelTaste(String shotId) async {
+    if (web) return;
+    await nativeCancelReminder(reminderId(shotId));
+  }
+
+  /// Quem abre a rota de uma notificação tocada.
+  Future<void> listenTaps(void Function(String route) onTap) async {
+    if (web) return;
+    await nativeListenTaps(onTap);
+  }
+
+  /// Um número estável para a extração (FNV-1a, em 30 bits): o
+  /// `hashCode` de uma String pode mudar de uma execução para outra.
+  static int reminderId(String shotId) {
+    var hash = 0x811c9dc5;
+    for (final unit in shotId.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return hash & 0x3fffffff;
   }
 }
 
